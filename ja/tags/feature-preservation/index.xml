@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Feature Preservation | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/feature-preservation/</link><atom:link href="https://willpan.xyz/ja/tags/feature-preservation/index.xml" rel="self" type="application/rss+xml"/><description>Feature Preservation</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sun, 01 Sep 2024 00:00:00 +0000</lastBuildDate><item><title>Segmentation-Driven Feature-Preserving Mesh Denoising</title><link>https://willpan.xyz/ja/publications/wang-2024-mesh-denoising/</link><pubDate>Sun, 01 Sep 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2024-mesh-denoising/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>メッシュノイズ除去は、ノイズに汚染された三角形メッシュから清浄なメッシュを復元する処理であり、三次元モデリング、コンピュータアニメーション、工業デザインなどで用いられる。難しいのは、形状を規定する特徴（エッジ、境界、角）を保ちながらノイズを除去することである。&lt;/p>
+&lt;p>面法線に基づく多くのノイズ除去手法は、隣接面の向きが明確に異なる異方性の曲面に小さな重みを、向きが揃った等方性の曲面に大きな重みを与えることで特徴を扱う。しかし重みが小さくても、異方性曲面上の面はノイズ除去結果に影響し続ける。他の異方性手法は特徴が強いノイズに埋もれると苦戦し、低ランク行列に基づく手法は遅い。セグメンテーションでノイズ除去を誘導する先行研究も、領域間の鋭い特徴をほとんど保持できない、クラスタ数を手動で調整する必要がある、すでにフィルタリングしたメッシュをクラスタリングする、あるいは高ノイズレベルで不十分なままである、といった問題を抱えている。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は、ノイズを含むメッシュを特徴で区切られた領域に分割し、各領域を個別にノイズ除去する。これにより、ある面が別の領域の面と一緒にフィルタリングされることはない。ノイズの大きいメッシュ（平均エッジ長単位で σ&lt;sub>n&lt;/sub> ≥ 0.3 l&lt;sub>e&lt;/sub>）では面の向きが大きく歪み、反転することさえあるため、直接のセグメンテーションは信頼できない。その場合はまず凸最適化でメッシュを事前フィルタリングしてからセグメンテーションし、領域を元のノイズメッシュに写し戻す。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2024-mesh-denoising/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>重みだけでは不十分な理由。&lt;/strong> 法線ベースのフィルタでは、鋭いエッジの反対側の面は小さな重みを受けるものの更新には加わり続け、エッジ付近のノイズ除去結果に影響する。&lt;/li>
+&lt;li>&lt;strong>全エッジの検査。&lt;/strong> 2 面が共有する各エッジについて、両面の法線の余弦を大域閾値 N&lt;sub>thr&lt;/sub>（メッシュ全エッジの平均余弦）と比較し、2 つの三角形の 4 頂点から構成される面積ベースのエッジ演算子 D(e) の L2 ノルムをユーザ設定の閾値 D&lt;sub>thr&lt;/sub> と比較する。‖D(e)‖&lt;sub>2&lt;/sub> は平坦な三角形対では 0 で、二面角が鋭くなるほど大きくなる。&lt;/li>
+&lt;li>&lt;strong>シードからの領域成長。&lt;/strong> 法線の余弦が N&lt;sub>thr&lt;/sub> を上回るか ‖D(e)‖&lt;sub>2&lt;/sub> が D&lt;sub>thr&lt;/sub> を下回れば、シード面はエッジで接続された面に自身のラベルを渡し、新たにラベルを得た面が次のシードとなる。成長が止まると、未ラベルの面から新たなシードをランダムに選び、すべての面がいずれかの領域に属するまで続ける。&lt;/li>
+&lt;li>&lt;strong>小クラスタの精緻化。&lt;/strong> ノイズにより小さなクラスタが残ることがある。50 面未満のクラスタは解体され、その各面は 2-ring 近傍での法線余弦の合計が最大となる隣接ラベルを採る。&lt;/li>
+&lt;li>&lt;strong>領域ごとのノイズ除去。&lt;/strong> 既存のフィルタ（ここでは BNF、UNF、GNF、L1）が、同じ領域の面のみを用いて法線と頂点を更新する。各フィルタ自体のパラメータは変更しない。追加のパラメータは D&lt;sub>thr&lt;/sub> のみである。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-method.webp" alt="丸穴が 3 つある CAD 部品を例としたパイプライン図：ノイズメッシュが色分けされた領域にセグメンテーションされ、ノイズ除去される。破線枠は高ノイズ時の分岐で、メッシュを事前フィルタリングしてセグメンテーションし、領域を写し戻す。" loading="lazy">
+&lt;/a>&lt;figcaption>処理の流れ。低ノイズではノイズメッシュを直接セグメンテーションし、高ノイズ（破線枠）ではまず事前フィルタリングしてから領域を元のメッシュに写し戻す。その後、領域がノイズ除去を誘導する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-growing.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-growing.webp" alt="鋭いエッジにおける三角形メッシュの拡大パネル 6 枚：ピンクの領域 S1 が 1 つの三角形から下側の面に沿って成長し、続いて黄色の領域 S2 が上側の面に沿って成長する。" loading="lazy">
+&lt;/a>&lt;figcaption>鋭いエッジでの領域成長。シード S1 はエッジに達するまで広がり（1–3）、続いて新たなシード S2 が反対側の面を埋める（4–6）。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>6 つの合成テストモデルすべてで、比較手法中の頂点誤差 E&lt;sub>v&lt;/sub> が最小&lt;/strong>。Casting では素の L1 と同率（表 2）。&lt;br>&lt;strong>Dodecahedron、σ&lt;sub>n&lt;/sub> = 0.4 l&lt;sub>e&lt;/sub>：&lt;/strong> 既存のノイズ除去手法 BNF にセグメンテーション基盤を加えると E&lt;sub>v&lt;/sub> は 13.808 から 3.878（×10⁻³）へ、GNF では 6.832 から 2.695 へ低下（表 2）。&lt;br>&lt;strong>Icosahedron、σ&lt;sub>n&lt;/sub> = 0.4 l&lt;sub>e&lt;/sub>：&lt;/strong> BNF では MAE が 62.4 %（9.859° → 3.712°）、E&lt;sub>v&lt;/sub> が 72.0 % 低下（図 15）。&lt;/aside>
+&lt;p>定量評価では、真値が既知の 6 モデル（Cube、Casting、Double torus、Dodecahedron、Icosahedron、Cad）に、平均エッジ長でスケーリングしたゼロ平均ガウスノイズを加える。評価指標は面法線の平均角度誤差（MAE、単位は度）と頂点ベースのメッシュ間誤差 E&lt;sub>v&lt;/sub> である。比較対象は既存の 7 つのノイズ除去手法（L0、BNF、UNF、GNF、L1、HLO、TGV。BNF、UNF、GNF はそれぞれバイラテラル、ユニラテラル、ガイド付き法線フィルタ、L1 は L1 中央値フィルタ）で、オープンソースの 4 手法 BNF、UNF、GNF、L1 は元の版と同じパラメータでセグメンテーション基盤の中でも実行した。基盤を組み込むと、これら 24 のモデル–フィルタ組のうち 23 組で MAE が、22 組で E&lt;sub>v&lt;/sub> が低下する。MAE については常に最良というわけではなく競争力のある水準であり、Casting では TGV が、Double torus では L0 が最小の MAE を示す。特徴保持の向上は CAD 的な Cube、Dodecahedron、Icosahedron で最も明確に現れ、L0、BNF、TGV はこれらのエッジ沿いに大きな誤差を残す。&lt;/p>
+&lt;p>視覚的にも、基盤は合成メッシュとスキャンメッシュの両方で特徴を保持する。合成モデルでは、Octaflower の鋭い先端を曲面領域を保ったまま復元し、強いノイズ（σ&lt;sub>n&lt;/sub> = 0.4 l&lt;sub>e&lt;/sub>）下でも Fandisk の特徴を保つ。ノイズがガウス分布でない生のスキャンでは、Angel の羽根や Wilhelm の髪と唇を保持する。同じノイズ除去手法を誘導するセグメンテーション手法（K-means、VSA、SDF、提案手法）の中では、提案するセグメンテーションが全体の E&lt;sub>v&lt;/sub> を最も低くする（図 8）。基盤は UNF と GNF のパラメータへの感度も下げ（図 25–28）、精緻化ステップは凹みや粗いエッジを減らす（図 29）。著者らは限界を 1 つ挙げている。歯車モデルのように三角形分割が極めて疎で不規則なメッシュでは、セグメンテーションは妥当でも、ノイズ除去後の形状は特にエッジで元の形状を完全には復元できない（図 30）。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-dodecahedron.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-dodecahedron.webp" alt="Dodecahedron の結果：ノイズメッシュとそのセグメンテーション、続いて 8 つのノイズ除去結果（L0、BNF、UNF、GNF、L1、HLO、TGV、Ours）があり、その下に頂点誤差のカラーマップがある。Ours は一様に濃い青。" loading="lazy">
+&lt;/a>&lt;figcaption>ノイズ σ&lt;sub>n&lt;/sub> = 0.4 l&lt;sub>e&lt;/sub> の Dodecahedron。下段は頂点誤差 E&lt;sub>v&lt;/sub> を色で示す（青は低く、赤は高い）。「Ours」はノイズ除去の基盤に GNF を用いる。論文の図 12。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-gains.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-gains.webp" alt="ノイズを含む Icosahedron の 2 パネル：上段に BNF、UNF、GNF、L1 の誤差マップと値、下段にセグメンテーション基盤を加えた同じフィルタの結果があり、低減率がパーセントで示されている。" loading="lazy">
+&lt;/a>&lt;figcaption>Icosahedron：BNF、UNF、GNF、L1 のセグメンテーション基盤なし（上）とあり（下）での MAE（左、度）と E&lt;sub>v&lt;/sub>（右、×10⁻³）、および低減率（%）。論文の図 15。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-scan.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2024-mesh-denoising/fig-scan.webp" alt="生のスキャンによる Angel メッシュ：ノイズ入力、セグメンテーション、8 手法の結果。それぞれの上に翼の羽根の拡大図がある。" loading="lazy">
+&lt;/a>&lt;figcaption>生のスキャンによる Angel メッシュ：ノイズ入力、セグメンテーション、各手法の結果と羽根の拡大図。「Ours」はノイズ除去の基盤に L1 を用いる。論文の図 19。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Towards uniform point distribution in feature-preserving point cloud filtering</title><link>https://willpan.xyz/ja/publications/chen-2023-uniform-point/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/chen-2023-uniform-point/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>スキャナから得た生の点群はノイズを含むため、アップサンプリングや曲面再構成などの後段処理の前に通常フィルタリングされる。良いフィルタは、ノイズを含む点を本来の曲面上に戻し、鋭いエッジやコーナーを保ち、点を均一に分布させるべきである。既存手法はその一部しか満たせないことが多い。CLOP などの位置ベースの手法は平滑化に優れるが、法線を用いないため鋭い特徴をぼかしやすい。法線ベースの手法は鋭いエッジをよりよく保つが、フィルタ後の点の分布が不均一になりがちであり、反発項を含む手法の中にもエッジ付近に空隙を残すものがある。深層学習手法は真値付きのノイズを含む学習データを必要とし、局所パッチ単位で処理するため、反発損失を加えても分布は不均一になり、疎な入力や不均一にサンプリングされた入力の扱いも難しい。&lt;/p>
+&lt;p>本論文は、以前の低ランクフィルタリング手法のエッジ考慮型点更新を基礎とする。この更新を単独で用いると、点は鋭いエッジへ移動してそこに集中し、エッジの脇に空隙を残す。この空隙はアップサンプリングや曲面再構成などの後段処理に悪影響を与える。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-problem.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-problem.svg" alt="4 つの小さな模式図：青いサンプリング曲面の角付近にある黄と緑の 2 つの隣接点、赤い矢印の法線、2 点を結ぶベクトルと法線のなす角 α。" loading="lazy">
+&lt;/a>&lt;figcaption>鋭いエッジ付近でエッジ考慮型更新が点を動かす様子。(a, b) では黄の点を固定して緑の点を動かし、(c, d) では緑の点を固定して黄の点を動かす。点はエッジへ移動してそこに集中し、エッジ周囲に空隙を残す。論文の図 3 を基に再作図。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は二段階からなる。まず点の法線を平滑化し、次にその法線を用いて点の位置を更新する。位置の更新では二つの項の和を最小化する：幾何学的特徴を保ちつつノイズを含む曲面を近似するエッジ考慮型のデータ項と、点分布を制御する反発項である。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/chen-2023-uniform-point/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>ノイズを含む入力。&lt;/strong> 入力は法線付きのノイズを含む点群である。点座標しかない場合は、主成分分析（PCA）で初期法線を推定する。&lt;/li>
+&lt;li>&lt;strong>法線フィルタリング。&lt;/strong> バイラテラルフィルタで法線を平滑化する。フィルタ後の点の品質は、これらの法線の品質に大きく左右される。&lt;/li>
+&lt;li>&lt;strong>データ項。&lt;/strong> 各点とその局所パッチ内の各近傍点について、2 点を結ぶベクトルと両点の法線とのなす角を調整し、そのベクトルが両方の法線に直交するようにする。これにより点は本来の曲面上に戻り鋭い特徴が保たれるが、単独で用いると点がエッジへ押しやられ、空隙が残る。&lt;/li>
+&lt;li>&lt;strong>反発項。&lt;/strong> 点座標と法線に基づく反発項が、近傍点どうしを近傍点の法線に直交する方向へ押し離す。その重みは距離とともに滑らかに減衰し、パラメータ µ が反発の強さを決める。&lt;/li>
+&lt;li>&lt;strong>反復。&lt;/strong> 両項を各点に対する 1 回の勾配降下更新（論文の式 (6)）にまとめ、k 個の最近傍点からなるパッチ上で計算し、t 回反復する。大半の実験では k = 30、µ = 0.3、t = 5 を用いる（表 1）。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="八面体上の処理の流れ：赤いノイズを含む点、青いフィルタ後の法線、データ項と反発項の作用および 1、5、15 回反復後の結果を示すパネル、フィルタ後の点群、灰色の再構成メッシュ。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要：(a) ノイズを含む入力；(b) フィルタ後の法線；(c) 位置更新。特徴保存のためのデータ項と均一分布のための反発項を用い、複数回反復する；(d) フィルタ後の点群；(e) (d) から再構成したメッシュ。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">合成ノイズを加えた 5 つのモデルで、&lt;strong>平均 Chamfer 距離 5.80 × 10&lt;sup>−5&lt;/sup>&lt;/strong> となり、比較した 7 手法の中で最も低い（低いほど良い）。次点の RIMLS の平均は 7.12 × 10&lt;sup>−5&lt;/sup>（表 2）。&lt;br>&lt;strong>平均二乗誤差の平均 15.69 × 10&lt;sup>−3&lt;/sup>&lt;/strong> で、こちらも最も低い（表 3）。&lt;br>&lt;strong>1 モデルあたり 0.91–28.16 s&lt;/strong> で、計時した 9 モデルすべてで CLOP、TotalDenoising、PointCleanNet、Pointfilter より高速（表 5）。&lt;/aside>
+&lt;p>比較対象は、位置ベースの CLOP、法線ベースの GPF と RIMLS、および三つの深層学習手法 TotalDenoising、PointCleanNet、Pointfilter（それぞれ TD、PCN、PF と略記）である。定量評価には、0.5 % または 1.0 % のガウスノイズを加えた 5 つのモデル（Bunnyhi、Rockerarm、Icosahedron、Dodecahedron、Kitten）を用いた。本手法は 5 モデル中 4 モデルで Chamfer 距離が最も低く、3 モデルで平均二乗誤差が最も低い。生の走査点群（Nefertiti、BuddhaStele、Realscan、David）には真値がないため視覚的に比較した。論文によれば、本手法は鋭いエッジ、BuddhaStele の段差、顔の特徴などの細部を他手法よりよく保つ。著者らは誤差の低さをより均一な点分布に帰している：たとえば RIMLS は一部のケースで視覚的には同等の結果を示すが、分布が不均一なため多くのケースで誤差が大きい。反発項を除くと、一部の点がエッジに集中する。&lt;/p>
+&lt;p>さらに、点密度、0.5 % から 3.0 % のノイズレベル、不規則なサンプリング、穴のあるモデル、屋内シーンについてもテストした。著者らは二つの限界を挙げている：法線ベースの手法であるため入力法線の品質に依存すること、ノイズが非常に大きい場合には結果が劣化しうること（1.5 % ですでに 0.5 % や 1.0 % より難しい）。また、曲面を大きく損なう大きな穴は埋めにくく、最適な近傍サイズ k は点密度に強く依存する。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" alt="緑と赤で色付けしたウサギの点群：ノイズを含む入力と、CLOP、GPF、RIMLS、TD、PCN、PF、提案手法のフィルタ結果。下段に拡大パッチと灰色の再構成メッシュ。" loading="lazy">
+&lt;/a>&lt;figcaption>0.5 % の合成ノイズを加えた Bunnyhi：CLOP、GPF、RIMLS、TD、PCN、PF と提案手法 (h) のフィルタ後の点（上）と曲面再構成（下）。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-repulsion.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-repulsion.webp" alt="フィルタ後の 2 つの多面体点群と、その一つの角の拡大図：左では点がエッジに密集し、右では均一に分布している。" loading="lazy">
+&lt;/a>&lt;figcaption>反発項なし (a) とあり (b) のフィルタ結果。反発項がないと一部の点がエッジに集中し、あると分布がより均一になる。論文の図 16。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

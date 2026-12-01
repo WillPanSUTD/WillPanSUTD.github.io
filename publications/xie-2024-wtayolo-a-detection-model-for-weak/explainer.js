@@ -33,6 +33,20 @@ export default function mount(el, { kit, lang }) {
       keep: "重要特征：强化", drop: "冗余信息：抑制",
       det: "划痕", map: "mAP50 86.8%", gain: "比 YOLOv11n 提高 5.1%", params: "参数量不增加",
     },
+    ja: {
+      steps: [
+        "リチウム電池の表面は光を反射し、微弱な傷は検出しにくい。照度差ステレオ系は表面反射による干渉を効果的に低減する。",
+        "WTAConv モジュールが受容野を広げ、画像から傷の特徴を抽出する能力を高める。",
+        "チャネル注意と空間注意の機構が重要な特徴を強調し、冗長な情報を抑制する。",
+        "WTAYOLO が微細な傷を検出する。パラメータ数を増やさずに mAP50 は 86.8% に向上し、ベースラインの YOLOv11n より 5.1% 高い。",
+      ],
+      raw: "反射する表面", ps: "照度差 ステレオ", clean: "反射干渉を低減",
+      glare: "反射", scratch: "微弱な傷",
+      wta: "WTAConv", small: "小さな受容野", large: "拡大した受容野",
+      chan: "チャネル注意", spat: "空間注意",
+      keep: "重要な特徴：強調", drop: "冗長な情報：抑制",
+      det: "傷", map: "mAP50 86.8%", gain: "YOLOv11n より 5.1% 向上", params: "パラメータ数不変",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();

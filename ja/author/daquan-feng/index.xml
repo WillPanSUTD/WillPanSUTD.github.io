@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Daquan Feng | パン・ウェイ</title><link>https://willpan.xyz/ja/author/daquan-feng/</link><atom:link href="https://willpan.xyz/ja/author/daquan-feng/index.xml" rel="self" type="application/rss+xml"/><description>Daquan Feng</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Tue, 24 Nov 2026 00:00:00 +0000</lastBuildDate><item><title>CAD-guided large-FOV depth map stitching with inverse transformation fusion</title><link>https://willpan.xyz/ja/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/</link><pubDate>Tue, 24 Nov 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>産業用 3D センサの 1 回の走査は視野（FOV）が限られるため、FOV より大きいワークは複数のビューで計測してスティッチングする必要がある。著者らは、大型部品ではスティッチング誤差がしばしば計測誤差の大半を占めると指摘する。本研究で用いた線レーザプロファイラの繰り返し精度は 8 µm だが、対象フレームを重なりベースでスティッチングすると Cloud-to-Mesh RMSE は 0.7 mm を超える。ビュー間変換の誤差は、フレーム全幅やシール面の平面度など、複数ビューにまたがるすべての測定量に直接入り込む。&lt;/p>
+&lt;p>論文によれば、既存のパイプラインには三つの共通する弱点がある。重なり駆動の位置合わせは隣接ビュー間に十分な共通表面を必要とするが、視点の制約、遮蔽、短いタクトタイムのためにそれが得られないことが多い。キャリブレーションや軌道に基づくスティッチングは正確な外部パラメータを必要とし、ハードウェアの経年でドリフトする。そしてどちらも、特徴の少ない滑らかな表面や自己相似な表面を苦手とする。&lt;/p>
+&lt;p>試験部品は VR グラスフレームで、寸法 169 × 103 × 64 mm に対しセンサ FOV は 90 mm、すなわち FOV カバー比 κ ≈ 1.9 である。75 mm のベースラインで左・中・右の 3 ビューに分けて走査し、公称重なり率は 10%–15%、左右のビュー同士は全く重ならない。表面は自由曲面で湾曲しており、鋭いエッジはほとんどない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-scenario.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-scenario.webp" alt="運動プラットフォーム上の VR フレームの上方にラインスキャン 3D カメラがある。生の局所点群は処理ユニットで逆変換によりグローバル点群に変換され、ディスペンスと計測を行うロボットアームに渡される。" loading="lazy">
+&lt;/a>&lt;figcaption>応用シナリオ：運動プラットフォーム上のラインスキャン 3D カメラが VR フレームの局所点群を取得し、それらを 1 つの点群に融合して後段のロボットによるディスペンスと計測に用いる。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>核となる考え方は、CAD モデルを共通の橋渡しとして使うことである。各ビューは CAD モデルにそれぞれ独立に位置合わせされ、ビュー同士を位置合わせすることは一切ない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-pipeline.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>ポアソンディスクサンプリングによる CAD テンプレート。&lt;/strong> 走査データの 0.5 mm ボクセルサイズに合わせ、排除半径 r = 0.5 mm で CAD メッシュをサンプリングすると、26,315 点、中央値間隔 0.512 mm のテンプレートが得られる。次のステップの記述子は表面の占有を積分するため密度に敏感であり、著者らは密度の均一性が重要だと強調している。&lt;/li>
+&lt;li>&lt;strong>IVD キーポイント。&lt;/strong> Gelfand らの Integral Volume Descriptor（IVD）を開いた単一ビュー走査向けに改良する。点群を 1 mm でボクセル化し、各点の記述子を半径 2、4、8 mm の球内で占有されたボクセルの割合とする。凸エッジ、角、境界では低く、凹の遷移部では高くなる。キーポイントは、あるスケールで値がまれで、かつ 3 スケールのうち 2 スケールで顕著な点を、互いに 1.5 mm 以上離して選ぶ。これによりテンプレートで 728 個、各ビューで 196–199 個のキーポイントが残る。&lt;/li>
+&lt;li>&lt;strong>仮説生成と仮説プール。&lt;/strong> 2 × 10⁶ 回の反復で、3 つのシーンキーポイントを、記述子の近傍候補から選んだ 3 つのテンプレートキーポイントと対応付ける。点間距離と法線に関係する 3 つのコサインが許容範囲内で一致する三つ組だけを残し、SVD により剛体変換を閉形式で解く。最高スコアの変換だけを残すのではなく、互いに異なる（10° または 10 mm を超えて離れた）最大 16 個の仮説のプールを保持する。&lt;/li>
+&lt;li>&lt;strong>多仮説 ICP 検証。&lt;/strong> 走査点のうちテンプレートから 3 mm 以内にある割合でプールを再順位付けし、上位 6 仮説を曲率誘導 ICP で精密化する。この ICP は高曲率領域の点を 85%、それ以外を 35% 残す。最終姿勢は、カバレッジが最良値から 0.01 以内の候補のうち RMSE が最小のものとする。記述子と 5 段階の粗スコアは探索を誘導するだけであり、アブレーション実験はこのスコアを置き換えても性能が落ちないことを示している。&lt;/li>
+&lt;li>&lt;strong>逆変換融合。&lt;/strong> すべてのビューを CAD に位置合わせした結果を Mᵢ とし、Tᵢ = Mᵣ⁻¹ Mᵢ で各ビューを中央（参照）ビューの座標系に写像して点群を統合する。論文の誤差解析によれば、参照ビューの位置合わせ誤差は点群全体に共通する 1 つの剛体変換として働く。そのため長さ、スパン、形状偏差は変わらない。一方、逐次スティッチングでは各ペアの誤差が後続のすべてのビューに伝播する。&lt;/li>
+&lt;li>&lt;strong>深度マップ。&lt;/strong> 融合点群をプロファイラの横方向ピッチ 0.03 mm でラスタ化し、各画素に入る点をガウス点拡がり関数（PSF）で重み付けする。空の画素は空のまま残し、補間は行わない。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-pipeline.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-pipeline.webp" alt="パイプライン図：生の点群を前処理して局所点群とし、CAD モデルをポアソンディスクサンプリングしてグローバル CAD 点群とする。IVD、SVD、ICP による特徴マッチングで回転行列 M_L、M_M、M_R を得て、変換行列 T_LTM と T_RTM を計算し、最終的な CAD スティッチング結果を融合する。" loading="lazy">
+&lt;/a>&lt;figcaption>全体パイプライン：CAD サンプリング、IVD/SVD/ICP による各ビューのテンプレートへの位置合わせ、逆変換行列の計算、融合。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-sampling.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-sampling.webp" alt="赤・緑・青の 3 ビューの位置合わせ結果 3 例：最遠点サンプリングではテンプルが交差してねじれ、ボクセルグリッドサンプリングでは片方のテンプルが反対側に反転し、ポアソンディスクサンプリングではフレーム全体が揃う。" loading="lazy">
+&lt;/a>&lt;figcaption>3 種類の CAD テンプレートサンプリングによる位置合わせ：最遠点サンプリング（a）ではテンプルがずれ、ボクセルグリッドサンプリング（b）では片方のテンプルが反対側に反転し、ポアソンディスクサンプリング（c）ではフレーム全体が揃う。論文の図 10。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>キャリブレーションベースおよび重なりベースのスティッチングと比べ、Cloud-to-Mesh MAE は約 40%、RMSE はそれぞれ 11.5% と 22.7% 低下&lt;/strong>（MAE 0.2733 mm、RMSE 0.5454 mm）。スティッチ点群の 86.73% が CAD モデルから 0.5 mm 以内にあり、それぞれ 4.18 と 16.24 ポイント多い（表 6）。&lt;br>**左から右へのドリフトなし：**フレーム左右の RMSE は 0.5811 mm と 0.5464 mm であり、重なりベースのスティッチングは左から右へ 37% 以上悪化する（表 7）。&lt;br>&lt;strong>FPFH 記述子を用いた SC2-PCR++ と MAC++、公開済みのゼロショット重みを用いた GeoTransformer はいずれも少なくとも 1 ビューの位置合わせに失敗し、提案法は 3 ビューすべてを位置合わせした&lt;/strong>（表 9、10、12）。&lt;/aside>
+&lt;p>著者らはこれらの数値の意味を明確にしている。CAD モデルは位置合わせの事前情報であると同時に評価の基準でもあるため、統計量は公称 CAD 形状への適合度を測るものであり、構造的に CAD 誘導手法に有利である。三次元測定機（CMM）は用いていないため、物理部品の計測精度ではない。すべての定量結果は 1 つの VR フレームによる。3 手法の比較も計測ステーション全体の比較である。キャリブレーションベースラインは部品配置の異なる別の 2 カメラ構成を用い、重なりベースラインと提案法は同じ 3 ビューの走査を共有している。&lt;/p>
+&lt;p>&lt;strong>誤差分布。&lt;/strong> 提案法では低誤差（0–0.1 mm）の領域がフレームの大部分を占める。0.1–0.5 mm の誤差は高曲率の角や薄いエッジに集中する。0.5 mm を超える誤差は、テンプルのように自己遮蔽や視角がセンサを制限する箇所に散発的に現れるだけである。キャリブレーションベースラインには連続した中程度の誤差帯が見られ、重なりベースラインではスティッチング境界付近で誤差が増幅される。関心領域ではいずれも提案法の RMSE が最小であり、特徴の弱い鼻梁部では 0.3092 mm と、2 つのベースラインよりそれぞれ 48.7% と 52.2% 低い。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-error.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-error.webp" alt="色分けされた VR フレームとヒストグラムの 3 行。行は提案法、キャリブレーションベース、重なりベースの各手法で、列は全体偏差、総誤差ヒストグラム、0.5 mm でのカバレッジ、総公差ヒストグラムを示す。" loading="lazy">
+&lt;/a>&lt;figcaption>3 つのスティッチング手法の空間誤差解析：全体偏差、誤差ヒストグラム、Coverage@0.5 mm、公差ヒストグラム。論文の図 14。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>既発表の位置合わせ手法。&lt;/strong> 各手法をビューごとに同じ CAD テンプレートに対して実行し、同じ融合と評価を施した。FPFH 対応を用いた SC2-PCR++ は左右のビューを位置合わせし、ICP 後はそこでビューごとの精度が提案法と同等になった（MAE 0.492 mm と 0.419 mm、提案法は 0.494 mm と 0.423 mm）。しかし中央ビューを約 178° ずれた位置に置き、融合点群のカバレッジは 62.1% にとどまった。この滑らかな表面では、FPFH 対応のうち正しいマッチは 1.2–7.8% しかなかった。MAC++ は 0.5 mm 許容で 8,439 個の対応の中に正しいマッチが 1 つもなく、融合カバレッジは 0.8% だった。公開済みの 3DMatch/3DLoMatch 重みでゼロショット実行した GeoTransformer は 1.3% であった。著者らは、学習型記述子やファインチューニングした重みは試していないため、これはこれらの手法の一般的な能力を測ったものではないと注記している。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-compare.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-compare.webp" alt="灰色の CAD シルエットに重ねた融合 VR フレームの 6 パネル。距離に応じて青（0 mm）から赤（3 mm 以上）に着色：提案モデルは全体が青、Top-1 ICP では一部がカバーされない、SC2-PCR&amp;#43;&amp;#43; は中央ビューを誤配置、1 mm ボクセルの SC2-PCR&amp;#43;&amp;#43;、MAC&amp;#43;&amp;#43;、ゼロショット GeoTransformer はビュー全体を赤くずらしている。" loading="lazy">
+&lt;/a>&lt;figcaption>灰色の CAD テンプレートに重ねた融合済み 3 ビュー点群。距離で着色（≥ 3 mm で飽和）：（a）提案法、（b）最上位仮説だけに ICP を適用したアブレーション、（c、d）SC2-PCR++、（e）MAC++、（f）ゼロショット GeoTransformer。論文の図 19。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>アブレーションと感度。&lt;/strong> 最上位の仮説だけを ICP で検証すると、1 つのビューが誤った局所解に落ちるため、カバレッジは 87.59% から 75.28% に低下する。法線と方向の検査を省くと精度は保たれるが、位置合わせはビューあたり 5.88 s から 46.28 s に遅くなる。ウィンドウ規則を使わずカバレッジ最大の候補だけを選ぶと、結果がシードに依存する（最悪のシードで 71.18%）。5 段階スコアを単純なヒット率に置き換えても、測定可能な変化はない。11 パラメータのスイープでは、スコア、許容値、ICP の設定に広いプラトーが見られる一方、互いに結びついたボクセルサイズと IVD 半径には狭い最適域がある。精度は実測重なり率 5.0% まで維持され、2.9% で低下する。&lt;/p>
+&lt;p>&lt;strong>限界。&lt;/strong> 前処理後に σ = 0.1 mm のガウスノイズを加えるだけで、融合カバレッジは 62.5% に下がる。失敗は離散的に起こり、徐々に劣化するのではなく個々のビューが崩れる。そのため著者らは、融合前に各ビューの CAD に対する &lt;a href="mailto:Coverage@0.5">Coverage@0.5&lt;/a> mm を確認することを求めている。他の 6 つのワーク（主に目視で評価）では、スティッチングは正しく見える。自由曲面部品はカバレッジ 96.9% に達するが、基準は走査から組み立てたものである。取付プレートは 68.4% である。対称な穴配置を持つ部品や、3 回対称の大きな平面が主体の部品は失敗し、表面距離だけではそれらの対称な姿勢を区別できない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-depth.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-depth.webp" alt="左：黒背景上の VR フレーム全体のグレースケール深度マップ。右：同じ深度マップを青から赤の疑似カラーで表示し、画素軸とミリ単位の深度カラーバーを付けたもの。" loading="lazy">
+&lt;/a>&lt;figcaption>ガウス PSF 重み付きラスタ化によるスティッチ後フレームの深度マップ（a）とその疑似カラー表示（b）。論文はこの段階を目視でのみ評価している。論文の図 20。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-general.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-general.webp" alt="6 つのワークの前後比較：自由曲面部品、歯車、穴付き取付プレート、円盤状部品、リング状部品、ウサギ。それぞれ重なり合う色付きの部分走査と、スティッチ後の 1 つの点群として示されている。" loading="lazy">
+&lt;/a>&lt;figcaption>CAD 誘導スティッチング前後の他の 6 ワーク。主に定性的に評価している。論文の図 21。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Physically inspired geometry-to-photometry rendering and lightweight convolutional neural network for real-time weld defect detection</title><link>https://willpan.xyz/ja/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/</link><pubDate>Sat, 10 Oct 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>リチウムイオン電池トップカバーの溶接シームはセルの封止性能を左右し、その欠陥は電解液の漏れや熱暴走につながりうる。著者らの分析によれば、溶接部の自動検査が難しい理由は三つある。欠陥と正常な溶接部の高さの差はサブミリ程度にすぎず、反射性でテクスチャの乏しい金属表面では安定した輝度コントラストを生まないため、通常の 2D カメラ画像には利用可能な欠陥信号がほとんどない。三次元スキャナはこのずれを記録できるが、点群ネットワークは生産ラインには遅く重すぎる。さらに深度マップをそのまま 2D 畳み込みネットワークに入力すると、ネットワークが見るのはスカラーのグレースケール場であり、微小欠陥は見落とされやすい。&lt;/p>
+&lt;p>そこで本論文は三次元計測を維持しつつ、それを検出器に提示する方法を変える。決定論的で物理的に解釈可能なレンダリングにより深度マップをカラー画像に変換し、微小な幾何変化を強い測光コントラストに変えたうえで、軽量な 2D 検出器がその画像上で検出を行う。推論時にマルチセンサ融合や点群処理は不要である。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>フレームワークは二段階からなる（論文の図 1）：深度—法線誘導の照明レンダリングと、著者らが YOLO-WaveletTiny（YOLO-WT）と呼ぶネットワークによる検出である。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>深度取得。&lt;/strong> 三次元ラインレーザプロファイルスキャナ（OPT-LPC61）で溶接部を走査し、単一視点の深度マップを得る。実験全体を通じて多視点の位置合わせや融合は用いない。&lt;/li>
+&lt;li>&lt;strong>深度—RGB 写像。&lt;/strong> 固定のカラーマップではなく、各深度マップの統計量からルックアップテーブルを構築する。ヒストグラムのビン幅は Freedman–Diaconis 則 h = 2·IQR / ∛N で与え、ヒストグラムの累積分布を 0–255 のインデックス範囲に線形に写像し、区分的な RGB グラデーションで各インデックスを色に変換する。得られる疑似カラー画像は溶接部全体の深度の階層を表す。&lt;/li>
+&lt;li>&lt;strong>表面法線。&lt;/strong> 各画素について近傍画素へ向かう 2 本の対角ベクトルをつくり、その外積を正規化して表面法線とする。正常な溶接部では法線の向きがそろい、くぼみや凸部では法線が急変する。&lt;/li>
+&lt;li>&lt;strong>Phong シェーディング。&lt;/strong> 法線が Phong モデルを駆動する：環境光、拡散反射（N·L）、鏡面反射（(R·V)ⁿ）の三項を足し合わせて照明強度 I とし、レンダリング画像は I と疑似カラー画像の積となる。結果は法線の内積に依存するため、微小欠陥による小さな法線の乱れも大きな輝度変化をもたらす。レンダリングは C++ と OpenCV で実装し、パラメータ（論文の表 3）は経験値で、たとえば環境光の重み 0.1、拡散反射 0.5、鏡面反射 0.3、ハイライト指数 32 である。&lt;/li>
+&lt;li>&lt;strong>YOLO-WaveletTiny。&lt;/strong> 検出器は YOLOv11n をベースに二つのウェーブレットモジュールを加える。バックボーンの &lt;strong>WDSConv&lt;/strong> は 3×3 の深さ方向畳み込みを Haar ウェーブレット分解に置き換え、低周波 1 つと高周波 3 つのサブバンドを得て、各サブバンドに深さ方向畳み込みを施し、逆ウェーブレット変換で再構成した後、1×1 畳み込みで射影する。ネックの &lt;strong>IWUpsample&lt;/strong> は補間によるアップサンプリングを多段の逆ウェーブレット再構成に置き換え、微細な高周波の欠陥情報が特徴融合でぼやけないようにする。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" alt="フロー図：ラインレーザスキャナで電池トップカバーを走査して深度マップを得る。ルックアップテーブルによる深度—RGB 符号化で疑似カラー画像に変換する。光源、法線、反射、視線方向のもとで法線誘導の Phong シェーディングを行いレンダリング画像を得る。WDSConv と IWUpSample モジュールを含む YOLO-WaveletTiny が検出枠を出力する。" loading="lazy">
+&lt;/a>&lt;figcaption>全体のワークフロー：深度取得、ルックアップテーブルによる深度—RGB 符号化、法線誘導の Phong シェーディング、YOLO-WaveletTiny による検出。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-rendering.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-rendering.webp" alt="2 つの溶接サンプル、3 列：低コントラストの灰色の深度マップ、青・緑・赤の疑似カラー画像、溶接ビードのテクスチャと欠陥がはっきり浮かび上がるレンダリング画像。" loading="lazy">
+&lt;/a>&lt;figcaption>2 つの溶接サンプルの元の深度マップ、疑似カラー画像、レンダリング画像。疑似カラー画像は全体の深度コントラストを高め、レンダリング画像はさらに欠陥の局所的なテクスチャを際立たせる。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-network.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-network.webp" alt="3 つのパネル：バックボーン、ネック、3 つの検出ヘッドからなる YOLO-WaveletTiny の構造。チャネル分割、並列 WTConv 分岐、点単位畳み込みからなる WDSConv モジュール。再帰的なチャネル分割と逆ウェーブレット変換からなる IWUpSample モジュール。" loading="lazy">
+&lt;/a>&lt;figcaption>YOLO-WaveletTiny の構造（左）、WDSConv モジュール（中）、IWUpSample モジュール（右）。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>レンダリングだけで YOLOv11n ベースラインの mAP@50 が 85.1% から 91.0% に向上&lt;/strong>。疑似カラー画像では 85.7%、法線マップでは 88.9%。再現率は 74.6% から 87.3% に向上（表 8）。&lt;br>&lt;strong>完全な YOLO-WT は 247 万パラメータ、5.7 GFLOPs で mAP@50 93.8%、再現率 88.7% を達成&lt;/strong>。比較した検出器の中で mAP@50 と再現率が最も高く、モデルが最も小さい（表 10、表 12）。&lt;br>点群セグメンテーションネットワークと比べ、YOLO-WT は欠陥単位の F1 が最も高く（89.0%）、1 画像あたり 7.3 ms。三次元手法は 168.5 から 573.2 ms を要する（表 13）。&lt;/aside>
+&lt;p>データセットは自動車用電池トップカバー溶接部の実際の生産ライン検査から得たもので、6 種類の欠陥を含み、サンプル数は凸部 104 個からピンホール 381 個まで幅があり、クラスは明らかに不均衡である（表 2）。各サンプルは単一視点の深度マップで、640 × 640 画素に切り出し、8:1:1 で学習・検証・テスト集合に分割した。学習は 250 エポック、SGD、事前学習重みなしで行い、検出は RTX 3080 上で実行した。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-defects.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-defects.webp" alt="6 枚のレンダリングされた溶接画像。それぞれ赤い破線の拡大枠付き：虚偽はんだ、うろこ状溶接、凸部、破裂、ピンホール、くぼみ。" loading="lazy">
+&lt;/a>&lt;figcaption>6 種類の欠陥のレンダリング画像：虚偽はんだ、うろこ状溶接、凸部、破裂、ピンホール、くぼみ。論文の図 7。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>レンダリングが有効な理由。&lt;/strong> 論文はまず、各表現が欠陥と背景をどれだけ分離できるかを測定した（表 5）。レンダリング画像はエッジ勾配ゲインが最も高い（4.130）が、すべての指標で最高というわけではない：疑似カラー画像は平均強度コントラストが最大（0.064）で、鏡面反射成分単独では信号対雑音比が最も高い（1.557）。レンダリング画像はこの二指標でそれぞれ 0.051 と 0.771 であり、三指標を両立している。第二の分析では、16 × 16 画素のパッチ単位で法線方向のばらつきと局所 Michelson コントラストの相関を求めた（表 6）。レンダリング画像は全表現の中で最も強い相関を示した（Pearson 0.489、Spearman 0.737、Kendall 0.557）のに対し、疑似カラー画像はほとんど相関しなかった（Pearson 0.121）。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" alt="2 つの溶接サンプル、6 列。各列で欠陥を赤い破線枠で拡大：灰色の深度マップ、カラフルな法線マップ、疑似カラー画像、拡散反射成分、暗めの鏡面反射成分、最終的なレンダリング画像。" loading="lazy">
+&lt;/a>&lt;figcaption>6 種類の表現における欠陥領域の見え方。左から深度マップ、法線マップ、疑似カラー画像、拡散反射成分、鏡面反射成分、レンダリング画像。論文の図 8。&lt;/figcaption>
+&lt;/figure>
+&lt;p>6 つのレンダリングパラメータに対する Morris 感度分析によれば、環境光の重みと光源方向が三つの可視性指標すべてを支配し、拡散反射の重みとハイライト指数の影響は弱く安定しており、一般的な値に固定してよい（表 7）。深度マップにガウスノイズ、パルスノイズ、ランダムな遮蔽を加えると、強度コントラストと SNR は徐々に低下する。遮蔽下ではエッジゲインがかえって見かけ上上昇するが、これは欠落したブロックが偽のエッジを生むためである。著者らはこれを踏まえ、遮蔽のある走査ではエッジに基づく解析の前に穴埋めが必要だと結論づけている。&lt;/p>
+&lt;p>&lt;strong>シェーディングモデルの選択。&lt;/strong> 同じ YOLOv11n 検出器を用いて六つの古典的モデルを比較した（表 9）。Phong と Blinn-Phong が mAP@50 91.0% で並んで最高であり、Phong は適合率が最も高く（90.3%、Gooch と同率）、再現率は 87.3% である。Minnaert は mAP@50-95 がわずかに高く（46.5% 対 46.3%）、Rim Lighting は再現率が高い（88.2%）。Phong は CPU 上で六つの中で最も遅く、1 画像あたり 15.2 ms であるが、著者らは欠陥見逃しのコストを考えれば許容範囲だとしている。&lt;/p>
+&lt;p>&lt;strong>検出器。&lt;/strong> アブレーション（表 10）では、IWUpsample 単独で mAP@50 が 91.0% から 93.2% に向上し、計算量はわずかに増える。WDSConv 単独ではモデルが小さくなる（245 万パラメータ、5.6 GFLOPs）が精度は下がる（90.7%）。両者を組み合わせると mAP@50 93.8%、mAP@50-95 47.6%、再現率 88.7% に達し、ベースラインよりパラメータが 4.6%、計算量が 10.9% 少ない。1 画像あたりの遅延は 5.5 ms から 7.3 ms に増えるが、著者らは生産ラインのリアルタイム要件を依然満たすと判断している。適合率はわずかに低下する（89.9% 対 90.3%）：モデルは少数の誤検出と引き換えに見逃しを減らしており、著者らは検査ではこれが通常望ましいと指摘している。5 分割交差検証の mAP@50 は 94.8 ± 1.03% である（表 11）。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" alt="11 個の検出器について mAP@50 とパラメータ数（百万）を示した散布図。YOLO-WT は左上、約 250 万パラメータで 93.8%。RT-DETR モデルは右下、3200 万から 4300 万パラメータで約 78% から 83%。" loading="lazy">
+&lt;/a>&lt;figcaption>比較した検出器の mAP@50 とモデルサイズ。YOLO-WT は最少のパラメータで最高の mAP@50 を得る。論文の図 21。&lt;/figcaption>
+&lt;/figure>
+&lt;p>比較した 2D 検出器の中では（表 12）、YOLOv8n が mAP@50 92.3% で 2 位である。mAP@50-95 では YOLO-WT（47.6%）が DFINE-Nano（48.6%）、DEIM-Nano（48.3%）、DEIMv2-Nano（47.7%）にわずかに及ばないが、後三者はより大きく遅い（360 万から 370 万パラメータ、14.9 から 18.0 ms、対して 7.3 ms）。著者らは三つの限界を挙げている：レンダリングパラメータが単一の動作点に固定されていること、再現率と引き換えに適合率がやや低いこと、データが単一の生産ラインのみから得られていること。今後の課題は、パラメータの自動調整、適合率の向上、他の材料や溶接工程へのデータ拡張である。&lt;/p></description></item><item><title>Automatic geometric calibration and unwarping of rotating line-scan imaging systems using elliptical distortion of circular patterns</title><link>https://willpan.xyz/ja/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>ラインスキャンカメラは一度に 1 ラインだけを取得し、画像の 2 次元目は運動によって与えられる。したがって結像はその運動に依存し、キャリブレーションはそれを記述しなければならない。既存のラインスキャンキャリブレーション手法の多くは、物体がセンサの前を直線的に移動すると仮定している。しかし多くの検査システムは物体を回転させる。円筒ワークの検査、回転式の表面形状計測、回転対称部品のパノラマ撮像などである。この場合、各走査ラインは異なる角度で取得され、扇形走査（極座標）幾何となって 2D 輝度画像と 3D 高さプロファイルの両方が歪む。回転スキャナのキャリブレーション手法は通常、既知の角運動、機械的計測、ロータリーエンコーダに依存し、システムを複雑にする。&lt;/p>
+&lt;p>欠けている情報は歪みそのものに含まれている。回転走査の下では、キャリブレーションプレートの円孔は楕円として写り、画像内での楕円の中心とアスペクト比の変化が回転幾何を符号化している。円形ターゲットと楕円フィッティングを用いた先行研究もあるが、楕円の変形は投影や位置ずれの副次的な効果として扱われることが多く、走査幾何の記録としては利用されてこなかった。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-setup.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-setup.webp" alt="線画：円形の回転ステージの上方にラインスキャンカメラと 3D ラインレーザがある。円孔付きの正方形プレートがステージ上に偏心して置かれ、回転中心が示されている。右側はプレートの上面図（円の格子）で、その下に取得画像がある。湾曲した扇形の領域で、円が楕円になっている。" loading="lazy">
+&lt;/a>&lt;figcaption>構成：ラインスキャンカメラを回転ステージの上方に設置し、円孔付きの正方形キャリブレーションプレートをステージ上に偏心して置く。回転中にライン単位で走査すると扇形の画像が得られ、円孔は楕円に歪む。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は画像を極座標データとして扱う。画素の列は回転中心からの距離 r = x − x&lt;sub>c&lt;/sub>、行は回転角 θ = k(y − y&lt;sub>c&lt;/sub>) を表す。ここで k は角度サンプリング率（rad/行）である。回転中心 (x&lt;sub>c&lt;/sub>, y&lt;sub>c&lt;/sub>) と k は未知であり、3 つとも単純な円孔プレートの画像中の楕円から推定する。エンコーダ、機械的計測、補助センサは不要である。その後、一つの極座標–直交座標写像で 2D 画像と 3D 高さマップを補正する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-setup.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>走査。&lt;/strong> センサは静止し、プレートが回転ステージ上で回る。各走査ラインは新しい角度での画像の 1 行となるため、行は角度を、列は回転中心からの距離を記録する。&lt;/li>
+&lt;li>&lt;strong>円が楕円になる。&lt;/strong> この扇形走査写像の下で、各丸穴は位置に応じた形の楕円として写る。個々の楕円はノイズ、部分的な遮蔽、不完全なエッジの影響を受けうるが、楕円全体としては安定した傾向に従う。本手法は単一の精密な計測ではなく、この集合的な傾向からキャリブレーションパラメータを推定する。&lt;/li>
+&lt;li>&lt;strong>各穴に楕円をフィッティング。&lt;/strong> 穴領域を（手動または自動で）特定し、適応閾値で分割したうえで、画像勾配に沿ってエッジをサブピクセル精度に精密化する。外れエッジ点を除去した後、各輪郭に直接最小二乗法で楕円をフィッティングする。中心とアスペクト比 ρ&lt;sub>i&lt;/sub> = r&lt;sub>x,i&lt;/sub> / r&lt;sub>y,i&lt;/sub> を記録し、残差が大きい楕円やアスペクト比が不合理な楕円は棄却する。&lt;/li>
+&lt;li>&lt;strong>回帰で回転中心とサンプリング率を求める。&lt;/strong> アスペクト比は楕円中心の水平位置にほぼ線形に変化する（ρ = a·c&lt;sub>x&lt;/sub> + b）ため、直線がゼロを横切る位置が回転中心 x&lt;sub>c&lt;/sub> = −b/a となる。傾き a のわずかな誤差で x&lt;sub>c&lt;/sub> は大きくずれるため、直線はロバストにフィッティングする。まず RANSAC で大きな外れ値を除き、次に残差に基づく反復最小二乗精密化（ILS）で残差の大きい計測を除いて再フィッティングする。通常 2–3 回の反復で収束する。2 つ目の線形回帰として角度を楕円中心の垂直位置に対して回帰し（θ = k·c&lt;sub>y&lt;/sub> + d、d = −k·y&lt;sub>c&lt;/sub>）、傾きから角度サンプリング率 k、切片から垂直方向の中心 y&lt;sub>c&lt;/sub> を得る。&lt;/li>
+&lt;li>&lt;strong>展開補正。&lt;/strong> 推定した x&lt;sub>c&lt;/sub>、y&lt;sub>c&lt;/sub>、k を用いて補正画像の各画素を元画像へ写像し、双線形補間で値を求める。楕円は再び円に戻る。3D データでは、各高さ値を点 X = r cos θ、Y = r sin θ に変換し、高さ Z はそのまま保つ。レーザプロファイラの 2D 輝度画像と 3D 高さマップは同じ計測から得られるため、一つの変換で両方を補正できる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-detection.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-detection.webp" alt="金属プレートの生の扇形走査画像。暗い穴が何列も並び、右側は扁平な楕円、左側は縦長の楕円になっている。各穴には #1〜#56 の番号タグ、フィッティングした楕円の輪郭、中心の十字が付いている。" loading="lazy">
+&lt;/a>&lt;figcaption>生の扇形走査画像での自動楕円検出：検出された各穴に番号を付け、フィッティングした楕円とその中心を重ねて表示。論文の図 4b。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-4-regression.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-4-regression.webp" alt="Calibration Fit (Aspect Ratio vs Position) と題された散布図：縦軸はアスペクト比（0.60〜3.53）、横軸は位置 X（314〜3177 px）。緑のインライア点が右上がりの青い当てはめ直線に沿って並び、中央付近に直線から外れた赤い外れ値が 2 点ある。" loading="lazy">
+&lt;/a>&lt;figcaption>キャリブレーションフィット：各楕円のアスペクト比と水平位置の関係。インライア（緑）、外れ値（赤）、当てはめ直線（青）。直線をゼロまで延長すると回転中心が得られる。論文の図 5。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">アスペクト比回帰で&lt;strong>回転中心 x&lt;sub>c&lt;/sub> = −516.76 px、R² = 0.998&lt;/strong>。&lt;strong>角度サンプリング率 k = 0.00402 rad/pixel&lt;/strong>、全キャリブレーション穴での角度残差は 0.12° 未満（4.4 節）。&lt;br>&lt;strong>真円度誤差 ε は展開前の 0.21 ± 0.08 から展開後 0.02 ± 0.01 に低下&lt;/strong>。ε = |r&lt;sub>x&lt;/sub> − r&lt;sub>y&lt;/sub>| / r&lt;sub>x&lt;/sub> で、完全な円では 0（4.5 節）。&lt;br>&lt;strong>x&lt;sub>c&lt;/sub> の標準偏差は ILS で 0.5 px&lt;/strong>、RANSAC では 1.4 px、通常の最小二乗法では 3.8 px（表 3）。&lt;/aside>
+&lt;p>すべての実験は実機で行った。産業用レーザ三角測量プロファイラ 1 台（OPT Machine Vision LPF2-050、405 nm 青色レーザ、走査ラインあたり 3,200 点）をプログラマブル精密回転ステージの上方に設置した。プロファイラは静止し、キャリブレーションターゲットが一定速度で回転する。2D 輝度画像と 3D 高さプロファイルは同じ計測から記録される。材質（金属とセラミック）と穴配置の異なる 3 枚の円孔キャリブレーションプレートで、回転中心と角度サンプリングパラメータの一貫した推定値が得られた。楕円フィッティングの平均 RMS 代数誤差は 0.42 画素であった。展開補正により 2D 画像の円孔が回復し、同じ変換で再構成 3D 表面の残留幾何歪みが減り、空間的規則性が向上した。&lt;/p>
+&lt;p>用いる楕円が多いほど推定は安定する。50 回のランダム反復で、x&lt;sub>c&lt;/sub> の標準偏差は楕円 5 個で 2.1 px、10 個で 0.6 px、20 個で 0.3 px に低下し、自動検出と ILS の組み合わせでも 0.3 px に達した（表 1）。楕円の数を増やすより、視野内に広く分散させることの方が重要である。論文は、視野の少なくとも 30–50% を覆うよう均等に分布した約 8–30 個の楕円を推奨している。模擬的な部分遮蔽、ごま塩ノイズ、スペックルノイズ、デフォーカスぼけの下でも手法は安定していた（図 10）。走査角が約 10° を超えると回帰は安定し、ほとんどの実験で R² &amp;gt; 0.99 となった。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-5-2d-unwarping.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-5-2d-unwarping.webp" alt="左右に並んだ 2 枚のグレースケール画像。左は展開前：金属プレートの暗い穴が左側では縦長の楕円に引き伸ばされ、右へ行くほど丸くなり、湾曲した暗いエッジがある。右は展開後：黒背景上のくさび形の画像で、穴は丸く規則的な格子状に並ぶ。" loading="lazy">
+&lt;/a>&lt;figcaption>扇形走査画像の 2D 展開補正：展開前（左）と展開後（右）。楕円が円孔に戻る。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-6-3d-height-map.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-6-3d-height-map.webp" alt="4 つのパネル。上段：7×7 の穴格子を持つプレートの 2D ラインスキャン画像と紫色の 3D 高さマップで、どちらも扇形に曲がっている。下段：展開後の 2D 画像と補正後のピンク色の 3D 高さマップで、正方形のプレートとまっすぐで規則的な穴格子が見える。" loading="lazy">
+&lt;/a>&lt;figcaption>同じ補正を 3D データに適用。左列：2D ラインスキャン画像、右列：再構成 3D 高さマップ。上段：補正前、下段：補正後。論文の図 7。&lt;/figcaption>
+&lt;/figure>
+&lt;p>著者らは手法の限界も述べている。モデルは回転軸が撮像面に垂直であり、走査ラインがキャリブレーション円盤の中心を通ることを仮定しており、軸の傾き、ぶれ、走査ラインの横方向オフセットがある場合は追加パラメータが必要になる。走査角が非常に小さいと楕円がほぼ円になり、x&lt;sub>c&lt;/sub> と k は観測しにくくなる。レンズ歪みが強い場合は先に補正すべきであり、反ったプレートや非平面のプレートは楕円中心にバイアスを生じうる。3D データについては、補正は走査幾何による歪みのみを対象とし、レーザ平面のキャリブレーションや焦点距離の変動はモデル化していない。&lt;/p></description></item><item><title>Depth-adaptive calibration of line-laser 3D measurement systems using rational polynomial mapping and depth-independent misalignment compensation</title><link>https://willpan.xyz/ja/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>ラインレーザプロファイラは三角測量で表面形状を計測する。カメラが物体上のレーザ光条を観察し、光条の各画素 (u, v) をレーザ平面内の物理座標 (X, Z) に変換する。さらに移動ステージでワークを走査しながら多数のプロファイルをつなぎ合わせ、完全な三次元点群を得る。したがって計測精度はキャリブレーションで決まり、作業被写界深度全域で二種類の異なる誤差が精度を損なう。&lt;/p>
+&lt;p>第一は内部誤差である。従来のキャリブレーションは単一平面ホモグラフィ、すなわち厳密に線形な画素—物理座標写像に基づく。実システムでは、昇降ステージのわずかな傾き、ターゲットの局所的な非平坦性、半径方向・接線方向のレンズ歪み、光条中心抽出のノイズによって観測が理想的な透視モデルからずれ、純粋なホモグラフィではこの非線形なずれを表現できない。第二は外部誤差である。センサが移動軸と揃っていないと、つなぎ合わせた点群に系統的な剪断歪みが生じ、直交する矩形が平行四辺形になる。この剪断は内部パラメータや歪み係数の調整では除去できず、深度ごとに個別の補償パラメータを設ければパラメータ数が倍増する。既存の手順は通常、内部写像か外部の取付け幾何のいずれか一方のみを扱い、被写界深度全域での両者の複合的影響をモデル化することは少ない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-problem.webp" alt="4×4 のマスを赤線で囲んだ 2 枚のグレースケールのチェッカーボード走査画像。左は Proper installation と表示され、囲まれたマスは規則的な正方格子をなす。右は Tilted installation と表示され、囲まれた領域が歪み、水平線が傾き、角が直角でなくなっている。" loading="lazy">
+&lt;/a>&lt;figcaption>正しい取付け（左）と傾いた取付け（右）で走査したチェッカーボード。取付けの傾きにより、再構成された格子が平行四辺形になる。論文の図 2(b)。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は二つの誤差を二つの独立した段階で処理する。内部段階は一度きりの工場キャリブレーションで、各プロファイル内の画素—物理座標写像を確定する。外部段階は現場での補償で、つなぎ合わせた点群から取付けに起因する剪断を除去する。両段階は自動化された動作トリガ式のワークフローで連結され、ターゲットを手作業で多姿勢に置き直す必要はない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>深度範囲全体をサンプリング。&lt;/strong> カメラとラインレーザを精密 Z 軸ステージに搭載し、ステージを所定の位置へ順に移動させる。各高さでレーザ点灯／消灯の画像対を取得し、きれいな光条中心線を得る。実験では Z&lt;sub>1&lt;/sub>–Z&lt;sub>6&lt;/sub> の 6 深度を 30 mm 間隔で 150 mm の範囲にわたりサンプリングし、5 深度を当てはめに用い、Z&lt;sub>3&lt;/sub> をテスト用に残す。&lt;/li>
+&lt;li>&lt;strong>1 つの有理多項式写像を当てはめる。&lt;/strong> モデルは透視（ホモグラフィ）の骨格を保ち、高さ方向に二変数三次残差を加える。1 つの比にまとめると、三次の分子と共通の一次分母によって (u, v) を X と Z にそれぞれ写像し、係数は合計 22 個となる。分母を払うと問題は線形になり、全学習深度の対応点が 1 つの過剰決定系をなし、最小二乗法で解かれる。&lt;/li>
+&lt;li>&lt;strong>剪断のモデル化。&lt;/strong> 取付け誤差をロール α、ピッチ β、ヨー γ の三つの回転に分解する。ヨー角 γ があると、走査ステップ Δy によって点が横方向に Δx = Δy tan γ だけずれ、矩形が平行四辺形になる。試験したプッシュブルーム構成では、ピッチはレーザ平面をその軸方向まわりに回転させるだけで面内剪断を生じないため、β = 0 とする。&lt;/li>
+&lt;li>&lt;strong>α と γ を計測する。&lt;/strong> 空の載物台の走査結果に RANSAC で直線を当てはめ、基準線 L を得る。ロール角は公称高さ H、幅 W の標準高さブロックから求める：α = arctan((H′ − H) / W)。ここで H′ は L からの上面の実測平均高さである。ヨー角はチェッカーボードから求める。補正後のマスの隣接辺が直交するという条件から sin γ に関する二次方程式が得られる。内部の各 2 × 2 コーナーセルについて解き、その中央値を採用する。&lt;/li>
+&lt;li>&lt;strong>1 回の逆回転を全深度に適用。&lt;/strong> 各点を Z–Y–X 順の逆回転 R&lt;sub>x&lt;/sub>(α) R&lt;sub>y&lt;/sub>(β) R&lt;sub>z&lt;/sub>(γ) で写像する。β = 0 のとき R&lt;sub>x&lt;/sub>(α) R&lt;sub>z&lt;/sub>(γ) に簡約される。この補正は深度に依存しないため、Z&lt;sub>3&lt;/sub> で一度推定した角度を計測体積全体で再利用できる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="2 段のワークフロー図。Stage 1（工場キャリブレーション）：Z ステージ上のカメラとレーザ、複数の Z 位置でのチェッカーボード画像の積層、レーザ点灯／消灯画像、(u, v) の特徴抽出、X と Z の有理多項式の式、22 RPC と書かれた枠。Stage 2（現場補償）：チェッカーボードターゲットの走査、コーナーのカラー深度画像への写像、α、β、γ を示した偏向角の図、R x、R y、R z を含む座標補正式、補正前後のチェッカーボード画像。" loading="lazy">
+&lt;/a>&lt;figcaption>エンドツーエンドのワークフロー。第 1 段階（工場キャリブレーション）：Z ステージ上での多深度取得、レーザ点灯／消灯画像対、特徴抽出、22 個の RPC 係数の当てはめ。第 2 段階（現場補償）：走査したチェッカーボードを深度画像に写像し、偏向角を算出し、逆回転で座標を補正する。論文の図 5。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>テスト用に残した深度 Z&lt;sub>3&lt;/sub> で、X、Z 方向の平均絶対誤差が HALCON キャリブレーションベースラインよりそれぞれ 17.5%、11.8% 低い&lt;/strong>：8.745 対 10.600 µm、3.820 対 4.332 µm（表 5）。&lt;br>&lt;strong>傾いた取付けでの 25° 標準ブロックの角度計測誤差：0.7591° → 0.0387°&lt;/strong>（25° からの偏差、深度平均）、94.90% 低減（表 7）。&lt;br>&lt;strong>傾いた取付けでのチェッカーボード直交誤差：10.007° → 0.309°&lt;/strong>（隣接辺の直角からの偏差、深度平均）、96.92% 低減（表 8）。&lt;/aside>
+&lt;p>全実験で、プログラム可能な Z ステージとプッシュブルーム装置に載せた 1 台の市販ラインレーザプロファイラ（OPT-LPF2-006-01）を用いた。真値は認証済みの標準器から得た：1 mm ピッチの 49 × 49 ドット配列をもつ格子歪みターゲット、25 mm マスの金属チェッカーボード、25° 標準角度ブロック、高さブロック。内部段階では、HALCON ベースラインと提案写像に同一の画像積層、同一の光条中心抽出器、同一の学習／テスト深度分割を用いた。平均絶対誤差の低減に加え、提案写像は繰り返し精度を X で 33.8%、Z で 70.0% 改善した。最大の改善は Z の繰り返し精度で、これは高さ方向の非線形性に最も敏感な指標であり、三次残差はまさにその非線形性を吸収するよう設計されている。&lt;/p>
+&lt;p>残差次数の比較は三次の選択を支持する：二次残差は当てはめ不足となり、四次残差は学習誤差が最も低いものの、テスト誤差は X で 12.155 µm、Z で 5.130 µm に上昇し、三次残差の 8.745 µm と 3.820 µm を上回った（表 11）。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" alt="2 つの棒グラフ。左（低いほど良い）：灰色が HALCON ベースライン、青が提案手法で、R X は 7.18 対 4.75、R Z は 0.82 対 0.25、MAE X は 10.60 対 8.74、MAE Z は 4.33 対 3.82、単位はマイクロメートル。右（高いほど良い）：相対改善率はそれぞれ 33.8%、70.0%、17.5%、11.8%。" loading="lazy">
+&lt;/a>&lt;figcaption>テスト深度 Z&lt;sub>3&lt;/sub> における内部キャリブレーション精度：(a) HALCON ベースラインと提案 RPC 写像の繰り返し精度 R と平均絶対誤差、単位 µm；(b) 提案写像の相対改善率。論文の図 8。&lt;/figcaption>
+&lt;/figure>
+&lt;p>外部段階では、センサを意図的に傾けて取り付け（ロール α ≈ 5°、ヨー γ ≈ 10°）、6 深度すべてで三つの状態、すなわち正常取付け、傾斜・補償なし、傾斜・補償ありで計測し、各状態を 10 回繰り返した。正常取付けと比べ、傾斜により角度ブロック誤差は 18.84 倍、直交誤差は 31.87 倍に増大した。Z&lt;sub>3&lt;/sub> で推定して固定した角度で補償すると、両誤差とも正常取付けの水準（それぞれその 0.96 倍と 0.98 倍）に戻った。深度ごとの誤差低減率は、角度ブロックで 94.69%–95.04%、チェッカーボード直交性で 96.87%–96.97% に保たれ、同一の補償器が再調整なしにあらゆる深度に適用できる。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" alt="左：Z1 から Z6 の各深度における直交誤差の対数目盛折れ線グラフ。赤の傾斜・補償なしの線は 10° 付近にとどまり、灰色破線の正常取付けの線と青の傾斜・補償ありの線は 0.3° 付近で重なる。右：深度ごとの誤差低減率の棒グラフで、96.87% から 96.97% の間にあり、破線が平均 96.92% を示す。" loading="lazy">
+&lt;/a>&lt;figcaption>Z&lt;sub>1&lt;/sub>–Z&lt;sub>6&lt;/sub> の各深度におけるチェッカーボード直交誤差：(a) 三つの取付け状態（対数目盛）。補償後の曲線は正常取付けの基準曲線と重なる；(b) 各深度の誤差低減率。論文の図 12。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-clouds.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-clouds.webp" alt="細長い赤い棒を載せたチェッカーボードを高さで色分けした 6 枚の高さマップ。2 行 3 列に並び、列は Z1、Z2、Z3。上段は Uncompensated、下段は Compensated と表示。" loading="lazy">
+&lt;/a>&lt;figcaption>深度 Z&lt;sub>1&lt;/sub>–Z&lt;sub>3&lt;/sub> におけるチェッカーボードと角度ブロックのシーンのつなぎ合わせ点群。上段は補償なし、下段は補償あり。補償なしでは格子が非直交の平行四辺形に剪断され、補償後は直交格子に戻る。赤い物体は 25° 標準角度ブロック。論文の図 14（全 6 深度を含む）から切り出し。&lt;/figcaption>
+&lt;/figure>
+&lt;p>両段階とも欠かせない。外部補償器を無効にすると、写像誤差は完全な手順と同等だが、角度誤差と直交誤差は補償なしの水準にとどまる。HALCON の写像に外部補償器を組み合わせると、幾何誤差は 0.0506° と 0.519° まで下がるが、完全な手順の 0.0387° と 0.309° を上回り、写像誤差はベースライン水準に戻る（表 10）。補償器はメーカーの公称取付け公差 5° を超えても有効であった：深度 Z&lt;sub>3&lt;/sub>、ヨー約 10° の条件でロールを 20° まで増やしても、補正後の角度誤差は 0.037°–0.101°、直交誤差は 0.16°–0.59° に収まった（表 9）。1 回の完全なキャリブレーションの数値計算は約 2.3 s で、全体の約 11 分は主に物理的な走査に費やされる（表 12）。&lt;/p>
+&lt;p>著者らはこれらの結果の適用範囲を、試験した 1 台の装置とその作業距離範囲に限定している。2 台目のカメラでの検証、他の標準角度、独立した再取付けにおける推定角度の再現性は今後の課題としている。&lt;/p></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>連結成分解析（CCA）は、値の近い隣接画素を 1 つの領域にまとめる処理であり、工業欠陥検出、深度マップのフィルタリング、医用組織の識別における基本的なステップである。センサの高解像度化に伴い、工業ラインではメガピクセル級の画像を数ミリ秒で、セグメンテーションの忠実度を損なわずに処理することが求められる。&lt;/p>
+&lt;p>既存の選択肢はどちらか一方を犠牲にする。領域成長や塗りつぶし（flood fill）といった CPU 上の逐次アルゴリズムはグレースケール輝度を直接扱い、微細な構造や緩やかな勾配を保つが、高スループットの生産ラインには遅すぎる。OpenCV の &lt;code>connectedComponents&lt;/code> のような高速な GPU アルゴリズムは二値画像向けに設計されている。先に二値化（例えば大津の閾値処理）が必要で、輝度情報が捨てられる。その結果、低コントラストの欠陥や輝度の近い隣接する深度平面は統合されるか失われる。&lt;/p>
+&lt;p>著者らによれば、二値向け GPU アルゴリズムをグレースケールに適応させるのは容易ではない。二値画像は主に疎で明確な塊からなるが、グレースケール画像には密で連続的な勾配がある。輝度差が閾値以下の隣接画素を連結すると、画素間の一時的な等価関係がはるかに多く生じる。ラベル伝播や並列 union-find では、これがグローバルメモリ上の激しいアトミック競合を招き、並列化による高速化を打ち消してしまう。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法はすべて GPU 上で動作し、生のグレースケール値または深度値を直接扱う。隣接する 2 画素は、輝度差が閾値 τ 以下であれば同じ領域に属する。画素単位で統合するのではなく、まず画像を小さな局所領域に分割し、それらが接する位置を見つけ、はるかに小さい領域 ID の空間で統合する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>局所分割。&lt;/strong> 各画素は、ラスタ順ですでに走査済みの 4 近傍（左上、上、右上、左）を調べる。この固定の優先順位で、輝度差が τ 以下の最初の近傍に接続し、該当がなければ自身がルートとなる。全画素が並列に判定する。その後、ポインタジャンピング（経路圧縮）で各画素にルートの ID を与える。マスクは後方しか見ないため、U 字形などの形状は複数の暫定領域に分かれる。&lt;/li>
+&lt;li>&lt;strong>境界検出。&lt;/strong> これらの領域をどこで接続すべきかを見つけるため、各画素は下側の 3 近傍（左下、下、右下）を調べる。ラベルが異なるが輝度差が τ 以内の近傍があれば、その領域 ID の組を 1 回のアトミックなインデックス加算でエッジリストに書き込む。エッジは領域隣接グラフを形成し、その規模は画像よりはるかに小さい。&lt;/li>
+&lt;li>&lt;strong>大域領域マッピング。&lt;/strong> 領域 ID 上のマッピング表は恒等写像から始まる。各エッジについて大きい ID を小さい ID に対応付け、チェーンを現在のルートまでたどるため、複数の領域と接続する領域も最終的に 1 つの成分にまとまる。最後の平坦化パスで各エントリがルートを直接指すようにし、画像を 1 回走査して各画素のラベルをルートに置き換える。&lt;/li>
+&lt;li>&lt;strong>特徴集約。&lt;/strong> 面積などの領域統計量は、まず各 GPU ブロックの共有メモリ内の小さなハッシュ表で数え、ブロックごとに 1 回だけグローバルメモリに加算する。これによりグローバルなアトミック操作の回数は画素ごとに 1 回から、おおよそ領域・ブロックごとに 1 回に減り、整数の総和は厳密かつ決定的になる。最小面積に満たない成分は同じパスで除外できる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="フロー図：建物のグレースケール写真が 3 つの枠に入る。輝度条件による近傍走査での領域分割、領域界面の走査による境界検出（領域ペアのリストを出力）、領域 ID の大域マッピングによる領域統合。特徴集約の後、多数の色付き領域に分かれた建物が出力される。" loading="lazy">
+&lt;/a>&lt;figcaption>パイプラインの概要：領域分割、境界検出、領域統合、そして特徴集約。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-partition.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-partition.webp" alt="左：注目画素と、優先順に 1 から 4 の番号を付けた 4 つの因果近傍を示す画素グリッド。中：素集合森で、A から B、C へのチェーンがポインタジャンピングによりルート r を中心とする平坦な木に短縮される。右：4 つの色付き暫定領域 R1 から R4 に分割されたグリッド。" loading="lazy">
+&lt;/a>&lt;figcaption>局所分割：各画素は因果マスク内で最初に見つかる類似近傍に接続し、ポインタジャンピングで得られた木を平坦化して暫定領域とする。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-boundary.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-boundary.webp" alt="左：上側の領域 u と下側の領域 v を持つラベルマップ。中：境界上の画素 p を拡大し、領域 v にある下側 3 近傍の輝度が近いかを調べる。右：(u, v) の組からなるエッジリストが領域隣接グラフを形成する。" loading="lazy">
+&lt;/a>&lt;figcaption>境界検出：ある画素と別領域にある下側近傍の輝度が近い場合、その領域ペアをエッジリストに書き込む。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：番号付き領域からなる領域隣接グラフ。中：マッピング表で領域 6 は 4 を、4 は 1 を指し、平坦化後は 6 が直接 1 を指す。右：統合された成分がラベル 1 を持つ最終ラベル画像。" loading="lazy">
+&lt;/a>&lt;figcaption>大域的な領域統合：マッピング表が領域 ID のチェーンを 1 つのルートに解決し、画像を 1 パスで再ラベリングする。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>1920 × 1080 の深度画像で 1.567 ms。逐次領域成長は 155.79 ms、flood fill は 156.60 ms&lt;/strong>（表 4 の画像 1）。スループットは約 1.32 ギガ画素/秒。&lt;br>&lt;strong>グレースケールの細部を保持&lt;/strong>：同じ画像で、二値化してからラベリングする OpenCV パイプラインは 27 成分、領域成長は 2,543 成分、提案手法は 2,586 成分を検出した（表 4）。領域成長を基準とすると、8 枚の深度マップでの平均 IoU は 99.98% である。&lt;br>&lt;strong>処理時間はシーンの複雑さにほとんど依存しない&lt;/strong>：同サイズの 8 枚で 1.567～1.704 ms に収まり、領域成長は 152.55～284.79 ms の範囲で変動する（表 4）。&lt;/aside>
+&lt;p>アルゴリズムは CUDA C++ で実装し、NVIDIA GeForce RTX 3060 と Intel Core i5-12500 CPU で評価した。時間は 100 回の平均で、データ転送は含まない。テスト画像は 400 × 300 から 4000 × 3000 画素の工業用深度マップとグレースケール画像である。比較対象は、二値画像を必要とする GPU 上の OpenCV &lt;code>connectedComponents&lt;/code> と、提案手法と同様にグレースケールで動作する CPU 上の逐次領域成長および flood fill である。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="工業用深度画像の 3 行（ドットとリングのある板、コネクタ、キーボードのキー）と 5 列（深度画像、OpenCV 二値ラベリング、flood fill、領域成長、提案手法）。各領域は異なる色で示される。OpenCV は各画像の大部分を 1 つの領域に統合し、グレースケール手法は各部分を分離する。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 多円構造、(b) 工業部品、(c) キーボードのキーでの定性比較：OpenCV 二値ラベリング、グレースケールのベースラインである flood fill と領域成長、提案手法。論文の図 5。&lt;/figcaption>
+&lt;/figure>
+&lt;p>著者らによれば、二値パイプラインは閾値処理の後に微妙なグレースケール成分を過剰に統合するか見逃すのに対し、提案手法はより細かな領域分割を与える。二値画像をラベリングする OpenCV のほうが依然としてずっと速く、1920 × 1080 で 0.194 ms に対し提案手法は 0.865 ms である（表 2）。グレースケールのベースラインに対しては、どの解像度でも差が大きい。4000 × 3000 では提案手法が 8.659 ms、領域成長が 763.75 ms を要する。400 × 300 から 4000 × 3000 まで画素数は 100 倍に増えるが、処理時間は 0.355 ms から 8.659 ms へ 24.4 倍の増加にとどまる。&lt;/p>
+&lt;p>正しさの確認として、二値入力・閾値 1 の条件では、3 枚のテスト画像で 475、12,484、91,737 個という成分数が OpenCV および古典的な 2 パスアルゴリズムと完全に一致した（表 3）。IoU 比較で領域成長との間に見られるわずかな差について、著者らは CPU と GPU の浮動小数点の違いによるものとしている。&lt;/p>
+&lt;p>1920 × 1080 画像での段階別の内訳（表 5）を見ると、初期ラベリング 0.608 ms、境界検出とマッピング 0.693 ms、大域領域 ID 統合はわずか 0.028 ms、統計付きの最終再ラベリング 0.165 ms である。閾値 τ はセグメンテーションの細かさを決める。処理時間は成分数にほとんど依存しないため、レイテンシの代償なしに調整できる。統合は推移的なので、隣接画素間の各段差が τ 以内である限り、緩やかな輝度の傾斜は 1 つの成分のままとなる。著者らは今後の課題として、適応的閾値、トポロジーを考慮した境界規則、マルチ GPU への拡張を挙げている。&lt;/p></description></item></channel></rss>

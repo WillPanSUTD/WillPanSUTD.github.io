@@ -28,6 +28,19 @@ export default function mount(el, { kit, lang }) {
       alloc: "a ∝ Var(H)，b ∝ Var(S)，c = 16 − a − b",
       scheme: "或采用固定方案，如方案 1：(6, 4, 6)",
     },
+    ja: {
+      steps: [
+        "8 ビット RGB 画素を取り、3 チャネルを [0, 1] に正規化する。",
+        "HSV 空間へ変換する：色相 H（角度）、彩度 S、明度 V。",
+        "出力画素の 16 ビットを a + b + c ビットに分け、H、S、V を格納する。各成分の分散に応じて配分するか、固定方式を用いる。ここでは方式 1：a = 6、b = 4、c = 6。",
+        "H、S、V をそれぞれのビット幅に量子化し、上位から H、S、V の順に連結して 16 ビットのグレースケール値を得る。",
+        "復号は逆操作：シフトとマスクで各フィールドを取り出し、HSV から RGB へ戻す。誤差は量子化のみに由来する。",
+      ],
+      pixel: "RGB 画素", div: "÷ 255", gray: "16 ビット濃淡",
+      input: "入力", decoded: "復号",
+      alloc: "a ∝ Var(H)、b ∝ Var(S)、c = 16 − a − b",
+      scheme: "または固定方式、例：方式 1 (6, 4, 6)",
+    },
   }, lang);
 
   const { ink, body, mute, rule } = kit.palette();

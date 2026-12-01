@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Tracking | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/tracking/</link><atom:link href="https://willpan.xyz/ja/tags/tracking/index.xml" rel="self" type="application/rss+xml"/><description>Tracking</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Nov 2023 00:00:00 +0000</lastBuildDate><item><title>Kinematic target surface sensing based on improved deep optical flow tracking</title><link>https://willpan.xyz/ja/publications/lu-2023-kinematic-tracking/</link><pubDate>Wed, 01 Nov 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2023-kinematic-tracking/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフトプロフィロメトリ（PSP）は、プロジェクタ 1 台とカメラ 1 台で三次元形状を計測する。プロジェクタが位相をずらした正弦波縞を少なくとも 3 枚物体に投影し、カメラが別の角度から物体の高さによる縞の変形を記録し、その画像群から求めた位相によって表面を得る。複数枚の画像を組み合わせるため環境光や表面反射率の影響が除かれ、PSP は高い精度と頑健性をもつ。しかし PSP は縞画像の撮影中に物体が静止していることを要求する。撮影の合間に物体が動くと画像どうしが対応しなくなり、位相計算に誤差が入る。&lt;/p>
+&lt;p>物体の運動が回転行列と並進ベクトルとして分かっていれば、運動を位相計算に組み込んで誤差を除くことができる。難しいのは、縞に覆われた画像からその運動を測ることである。初期の研究は物体表面に貼ったマーカーを追跡し、後続の研究は SIFT 特徴を用いた。周期的な縞は SIFT にとって「ノイズ」であり誤対応を招くため、SIFT ベースの手法はカラーカメラの 1 つの色チャネルに縞を投影し、特徴抽出の前にそのチャネルを除去する。これにはモノクロカメラより高価でフレームレートも低いカラー機器が必要となる。縞画像上で直接物体を追跡する手法もあるが、二次元並進に限られ、回転する物体は追えない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-problem.webp" alt="縦の明るい縞に覆われた同じカプセル形状の物体のグレースケール画像 2 枚を左右に並べ、多数の色線で結んだもの。数本の斜めの線は対応しない点どうしを結んでいる。" loading="lazy">
+&lt;/a>&lt;figcaption>運動物体の縞画像に SIFT を適用した例：対応付けられた特徴点（色線）の多くが誤っている。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は安価なモノクロカメラで、縞画像そのものの中で物体を追跡し、回転を含む任意の二次元運動に対応する。改良 RAFT オプティカルフローネットワークが物体上の各画素の移動先を推定し、選別ステップで正確な推定だけを残し、得られた運動を位相計算に組み込む。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2023-kinematic-tracking/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>運動が PSP の前提を崩す。&lt;/strong> 縞は固定されたまま物体が撮影の合間に回転・並進するため、同じ画素が画像ごとに表面の異なる位置を見ることになる。論文はこれを、各縞画像で移動後の座標における参照位相を評価することでモデル化する。&lt;/li>
+&lt;li>&lt;strong>内積の代わりに NCC で相関を計算。&lt;/strong> 特徴エンコーダが連続する 2 枚の縞画像を 1/8 解像度の特徴マップに変換し、コンテキストエンコーダは 1 枚目の画像のみを処理する。元の RAFT はすべての特徴ペアを内積で比較するが、縞照明下では特徴点が縞を横切る際に周囲の光強度分布が変わる。改良ネットワークは局所的な照明変化を正規化する正規化相互相関（NCC）を用いて、4 次元相関ボリュームと 4 層の相関ピラミッドを構築する。&lt;/li>
+&lt;li>&lt;strong>フローの反復更新。&lt;/strong> ゼロフローから出発し、GRU ベースの更新演算子が相関ピラミッドを参照して、複数回の反復でフローを修正する。1/8 解像度の結果をフル解像度にアップサンプリングし、各画素の変位を得る。&lt;/li>
+&lt;li>&lt;strong>正確な点のみを残す。&lt;/strong> まず RANSAC で明らかな外れ値を除く。次に回転行列と並進ベクトルを当てはめ、それで各点を変換し、追跡位置からしきい値（例：0.5 画素）以上離れた点を捨てる。残る点がすべてしきい値を満たすまで当てはめと検査を繰り返す。&lt;/li>
+&lt;li>&lt;strong>運動情報を用いた再構成。&lt;/strong> 最終的な回転行列と並進ベクトルが物体の運動を記述し、そこから運動物体の正しい位相を計算して表面を得る。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-method.webp" alt="ネットワーク構成図：Frame2 と Frame1 と記された 2 枚の縞画像が特徴エンコーダとコンテキストエンコーダに入力される。特徴マップは NCC ノードで 4 次元 NCC ボリュームとなり、参照演算子 L C を伴う GRU 更新ブロックの連鎖が 0 から反復して、カラー表示のオプティカルフローマップを出力する。" loading="lazy">
+&lt;/a>&lt;figcaption>改良 RAFT ネットワーク：特徴エンコーダとコンテキストエンコーダ、4 次元 NCC 相関ボリューム、オプティカルフローを出力する GRU による反復更新。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>5 つの運動物体で RMS 誤差 0.082–0.098 mm&lt;/strong>。各物体が静止した状態での再構成を真値とした（表 1）。&lt;br>縞の分離にカラーカメラを要する &lt;strong>SIFT ベースの手法（0.078–0.089 mm）と同等&lt;/strong>（表 1）。&lt;br>運動の当てはめには、&lt;strong>オプティカルフローの精度が高い点（約 1.2 万点）のみ&lt;/strong>を用いる（3 節）。&lt;/aside>
+&lt;p>システムは 1280 × 720 のプロジェクタと同解像度のカメラからなり、4 ステップ PSP を用いる。学習用に運動前後の縞画像 2000 組を撮影し、8:1:1 で学習・検証・テストセットに分けた。ラベルは同じ位置で撮影した縞のない画像から得た。これらの画像で SIFT により回転と並進を求め、そこから各画素の運動を導出する。学習損失は 900 エポック後に 0.25 画素に収束した。推定変位が SIFT ベースの真値から半画素以内の点を正しい点とすると、NCC で改良したネットワークは縞画像上で元の RAFT より多くの正しい点を得た（図 10）。&lt;/p>
+&lt;p>同じ学習済みネットワークをさらに 4 つの物体に適用し（図 13）、いずれも運動中に再構成できた。どの物体でも提案手法の RMS 誤差は SIFT ベースの手法をわずかに上回るが、著者らはこれを同等と評価しており、カラー機器が不要になる。本手法が対象とするのは平面内の二次元運動であり、複雑な三次元運動をする物体の表面再構成は今後の課題とされている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-results.webp" alt="同じカプセル形状の物体のグレースケール縞画像 2 枚。正しく追跡された点を青で示す。左は青い点がまばらに散らばり、右は青い点が物体全体を密に覆っている。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 元の RAFT ネットワークと (b) NCC を導入した改良版が推定した正しい点（青）。論文の図 10。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-surfaces.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-surfaces.webp" alt="4 行の画像。各行の左は運動物体の縞画像のペアで、対応点が緑の線で結ばれている。右は再構成した物体のカラー三次元表面プロットで、高さと X、Y 軸はミリメートル単位。" loading="lazy">
+&lt;/a>&lt;figcaption>さらに 4 つの運動物体：縞画像ペア間の正しい対応点（a、c、e、g）と再構成された表面（b、d、f、h）。論文の図 13。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

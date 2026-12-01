@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Vein Identification | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/vein-identification/</link><atom:link href="https://willpan.xyz/ja/tags/vein-identification/index.xml" rel="self" type="application/rss+xml"/><description>Vein Identification</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Tue, 01 Oct 2024 00:00:00 +0000</lastBuildDate><item><title>VeinTr: Robust end-to-end full-hand vein identification with transformer</title><link>https://willpan.xyz/ja/publications/lu-2024-veintr/</link><pubDate>Tue, 01 Oct 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2024-veintr/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>手の静脈認証は、近赤外光で撮影した手の静脈パターンから個人を識別する。典型的なシステムは 4 つのステップからなる。手の位置を検出し、関心領域（ROI）を抽出し、そこから特徴を抽出し、データベースに登録された手と照合する。初期の研究は手作業で設計した幾何的・統計的記述子を用いたが、照明変化やノイズなどの擾乱に弱かった。近年の手法は畳み込みニューラルネットワークで特徴を学習する。&lt;/p>
+&lt;p>しかし学習ベースの手法でも、依然として ROI、多くは手のひらから切り出した領域を対象としている。これには 2 つの問題がある。第一に前処理が複雑で、認証精度は ROI 抽出の頑健さに左右されるが、実応用でこれを確保するのは難しい。第二に、切り出しによって情報が失われる。手全体の静脈パターンは個人ごとに固有であり、その一部だけから構築した特徴表現は、パターン全体を使う表現に劣る可能性がある。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-veintr/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2024-veintr/fig-problem.webp" alt="横に並んだ 3 枚の近赤外の手の画像。暗い背景に灰色の手があり、手のひらと指にかすかに暗い静脈の線が見える。" loading="lazy">
+&lt;/a>&lt;figcaption>手全体の近赤外画像。左から論文で用いた 3 つのデータセット CASIA、Tongji/TPV、PLUSVein から 1 枚ずつ。論文の図 2 より。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>VeinTr は ROI 抽出を省き、手全体の画像をそのまま入力とする。識別は特徴抽出と、照合画像（probe）とデータベースとのマッチングの 2 ステップのみである。特徴抽出器は畳み込みによる局所特徴エンコーダ、軽量 Transformer、MLP ベースの大域特徴デコーダを組み合わせたもので、ネットワーク全体を距離学習タスクとしてエンドツーエンドで学習する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2024-veintr/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2024-veintr/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>ROI を切り出さない。&lt;/strong> 従来のパイプラインは手を検出して手のひらの ROI を切り出してから特徴を抽出するため、ROI 外の静脈は失われる。VeinTr は手全体の画像をそのまま入力する。&lt;/li>
+&lt;li>&lt;strong>局所特徴の抽出。&lt;/strong> 畳み込みブロック（畳み込み、バッチ正規化、PReLU）が局所特徴を抽出しつつ 256×256 の入力を縮小し、3 つの残差ブロックでそれを強化して 64×64×64 の局所特徴マップを得る。&lt;/li>
+&lt;li>&lt;strong>アテンションによる大域集約。&lt;/strong> 特徴マップを 16×16 のパッチ 16 個に分割し、平坦化して低次元に射影する。8 ヘッドのマルチヘッドアテンション 3 層が各パッチを他のすべてのパッチと関連付け、受容野を局所から手全体へと広げる。&lt;/li>
+&lt;li>&lt;strong>手 1 つにつき 1 つの特徴。&lt;/strong> 大域特徴デコーダがアテンション出力を平坦化し、バッチ正規化付きの 2 層 MLP を通して 512 次元の手の静脈特徴を得る。学習には ArcFace 損失を用い、同じ手の特徴を近づけ、異なる手の特徴を遠ざける。&lt;/li>
+&lt;li>&lt;strong>照合画像とデータベースのマッチング。&lt;/strong> 登録済みの手の正規化特徴がデータベース行列 D を構成する。照合する手は類似度スコアが最大の ID C に割り当てられる。C = argmax(D · ‖VeinTr(p)‖) であり、‖·‖ は正規化を表す。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-veintr/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2024-veintr/fig-method.webp" alt="パイプライン図：近赤外の手の画像が 2 つの畳み込み層、残差モジュール、アテンションモジュール（各 ×3）を通って特徴ベクトル V となり、C = argmax(D·‖V‖) でデータベースと照合される。下部に残差モジュールとアテンションモジュールの詳細。" loading="lazy">
+&lt;/a>&lt;figcaption>VeinTr のパイプライン。2 つの畳み込み層と残差モジュールが手全体から局所特徴を抽出し、アテンションモジュールが大域的に集約し、得られた特徴 V をデータベースと照合する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>CASIA で 850 nm では正認識率 99.85 %、940 nm では 99.92 %&lt;/strong>。手作業特徴の 6 手法、深層学習の 6 手法との比較で最高（表 1）。&lt;br>&lt;strong>等価エラー率（他人受入率と本人拒否率が等しくなる点）は 0.10 % と 0.09 %&lt;/strong>。最良の手作業特徴手法 NMRT は 0.51 %、PVSNet は 3.71 %（表 1）。&lt;br>&lt;strong>CASIA で学習し、再学習なしで TPV では 98.17 %、PLUSVein では 97.62 %&lt;/strong>（表 2）。&lt;/aside>
+&lt;p>比較手法はいずれも手のひらまたは指の ROI を用いており、手全体を使うのは VeinTr のみである。CASIA では手作業特徴の手法がすべて正認識率 90 % を超えており、従来手法 NAF は 99.83 % と 99.50 % とほぼ飽和しているため、正認識率での VeinTr の優位は小さい（0.02 ポイントと 0.42 ポイント）。等価エラー率では NMRT より 0.41 ポイント、PVSNet より 3.61 ポイント低い（表 1）。データセット間の実験では、VeinTr を 1 つのデータセットで学習し、3 つすべてでテストした。CASIA または TPV で学習したモデルは、どのテストセットでも正認識率 90 % 超を保った。PLUSVein ははるかに小規模（ボランティア 42 名の画像 420 枚）で、これで学習したモデルの汎化性能は低く、CASIA で 89.76 %、TPV で 81.43 % であった。&lt;/p>
+&lt;p>アブレーション（すべて CASIA で学習）により、ネットワークの両部分がいずれも不可欠であることが示された。アテンション層を除くと正認識率は CASIA で 83.43 %、TPV で 65.14 %、PLUSVein で 55.10 % に、残差ブロックを除くと 95.12 %、75.07 %、83.67 % に低下した（表 3）。アテンション層が 3 層のとき CASIA では飽和し、TPV と PLUSVein では最高となる。4 層目、5 層目を加えると逆に低下し、著者らはこれを過学習によるものとしている。残差ブロック 3 層は認識率と計算コストの折衷として選ばれた。著者らは今後、手全体の静脈情報と手全体の掌紋データの融合を計画している。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-veintr/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2024-veintr/fig-results.webp" alt="CASIA、TPV、PLUSVein の正認識率を示す 2 つの折れ線グラフ。左はアテンション層数（1〜5）に対するもので、CASIA は 3 層で飽和し、TPV と PLUSVein は 3 層でピークとなり 4、5 層で低下する。右は残差層数（1〜5）に対するもので、3 本の曲線は 3 層まで急に上昇し、その後はわずかに変化するのみ。" loading="lazy">
+&lt;/a>&lt;figcaption>アテンション層数（左）と残差層数（右）に対する正認識率。モデルは CASIA で学習し、CASIA、TPV、PLUSVein でテスト。論文の図 3 と図 4。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

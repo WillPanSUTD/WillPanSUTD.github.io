@@ -43,6 +43,24 @@ export default function mount(el, { kit, lang }) {
       shifts: "F*，四步相移", wrapped: "包裹相位", surf: "前表面",
       rms: "RMS 误差 0.0388–0.0437 mm（表 1）",
     },
+    ja: {
+      steps: [
+        "透明物体に投影された縞は 3 つの経路でカメラに届く：前面での反射（F）、背面での 1 回反射（B）、前後面間の多重反射（M）。3 つは画像上で重なり合う。",
+        "撮影された各縞画像は S = F + B + M + A であり、A は背景光である。前面を反映するのは F（と背景光）だけなので、S から推定値 F* をサンプリングするネットワーク p を学習する。",
+        "学習：物体表面に現像剤を吹き付けて（清浄な前面縞が得られる）前面縞画像 x0 を撮影し、エイリアス縞画像 y と対にする。x0 にガウスノイズ e を段階的に加え（T = 2600 ステップ）、U-Net がノイズ付き縞画像、ステップ t、y を入力として加えたノイズを予測するよう学習する。",
+        "サンプリング：純粋なガウスノイズから始める。各ステップで、学習済みネットワークが撮影したエイリアス縞画像 y を条件にノイズを推定して除去し、t ← t − 1 とし、t = 0 で前面縞画像 F* を得る。",
+        "推定した縞画像を通常の 4 ステップ位相シフト法に入力し、ラップ位相を求めて前面の三次元形状を再構成する。4 つのテスト物体の再構成 RMS 誤差は 0.0388–0.0437 mm。",
+      ],
+      proj: "プロジェクタ", cam: "カメラ", obj: "透明物体", front: "前面", back: "背面",
+      lf: "前面反射", lb: "背面反射", lm: "多重反射",
+      sumHead: "カメラの 1 画素が受光", bg: "A：背景光",
+      target: "目標", goal: "サンプル F* ∼ p(S; θ)", sumLab: "撮影した S",
+      noise: "ノイズ", dev: "現像剤の吹付後", alias: "エイリアス縞", net: "U-Net",
+      loss: "損失 L = ‖e − e*‖", sched: "β：0.0001 → 0.002、T = 2600",
+      pure: "純ノイズ", cond: "条件 y（撮影したエイリアス縞）", loop: "t ← t − 1、t = 0 まで",
+      shifts: "F*、4 段位相シフト", wrapped: "ラップ位相", surf: "前面",
+      rms: "RMS 誤差 0.0388–0.0437 mm（表 1）",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();
@@ -158,7 +176,7 @@ export default function mount(el, { kit, lang }) {
         [[CF, "F", L.lf], [CB, "B", L.lb], [CM, "M", L.lm]].forEach(([c, k, lab], j) => {
           const y = 186 + j * 32;
           line(g, [LX, y - 6], [LX + 28, y - 6], { stroke: c, w: 5 });
-          text(g, LX + 38, y, k + (lang === "zh" ? "：" : ": ") + lab, { size: 16, anchor: "start", fill: ink });
+          text(g, LX + 38, y, k + ((lang === "zh" || lang === "ja") ? "：" : ": ") + lab, { size: 16, anchor: "start", fill: ink });
         });
         text(g, LX, 282, "+ " + L.bg, { size: 17, anchor: "start", fill: body });
         text(g, LX, 322, "S = F + B + M + A", { size: 20, anchor: "start", fill: accent, weight: 700, opacity: kit.easeOut(seg01(t, 0.6, 1)) });
@@ -197,7 +215,7 @@ export default function mount(el, { kit, lang }) {
       if (i === 2) {
         // Fig. 5 (training): e and x0 mix into x_t; p_theta(x_t, t, y) predicts e*; loss compares e and e*
         const ab = 1 - 0.75 * e; // noise level grows as the forward process runs
-        const TS = 72, SEP = lang === "zh" ? "：" : ": ";
+        const TS = 72, SEP = (lang === "zh" || lang === "ja") ? "：" : ": ";
         tile(g, 24, 22, TS, null);
         text(g, 60, 114, ["e" + SEP + L.noise], { size: 16, fill: body });
         tile(g, 24, 134, TS, F0);

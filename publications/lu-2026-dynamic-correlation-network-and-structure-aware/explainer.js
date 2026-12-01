@@ -31,6 +31,20 @@ export default function mount(el, { kit, lang }) {
       spm: "超点匹配", gx: "P 的 patch", gy: "Q 的 patch", masked: "掩码", lsa: "线性自注意力",
       rowcol: "行 × 列 softmax", topk: "双向 top-k", svd: "逐 patch SVD", best: "最优 (R, t)", aligned: "已对齐",
     },
+    ja: {
+      steps: [
+        "部分的に重なる 2 つのスキャン P と Q の間に任意の相対回転がある。学習時の回転拡張では SO(3) 全体を覆えず、未知の向きでは特徴相関とそれに基づくマッチングが不安定になりうる。",
+        "各 k 近傍で、DCN は各近傍点へのオフセット、近傍の平均オフセット、両者の外積からベクトルニューロン特徴を作る。これらのベクトルはスキャンとともに回転するが、ノルムは変わらない。",
+        "チャネル再配分ネットワークが回転不変なノルムをカーネル群（論文では 4 個）への softmax スコアに変え、各近傍点のカーネルはスコアによる重み付き和となる。カーネル選択は回転で変わらない。",
+        "マッチしたスーパーポイントがそれぞれ局所 patch を定める。SAPM は patch 内で線形自己注意により各点の記述子を精緻化し、隣接スーパーポイントに属する点はマスクで除く。",
+        "行方向と列方向のマスク付き softmax を信頼度行列に統合し、双方向 top-k の要素を密な対応とする。patch ごとに SVD で姿勢仮説を求め、最良のものを残す。RANSAC は不要。",
+      ],
+      P: "P（ソース）", Q: "Q（ターゲット）", rot: "未知の回転", rt: "R, t ?",
+      knn: "k 近傍", rotate: "回転", inv: "‖ 不変", vec: "ベクトルは回転",
+      cra: ["チャネル", "再配分"], softmax: "softmax", gamma: "スコア γ", kern: "カーネル群",
+      spm: "粗い照合", gx: "P の patch", gy: "Q の patch", masked: "マスク", lsa: "線形自己注意",
+      rowcol: "行 × 列 softmax", topk: "双方向 top-k", svd: "patch ごとの SVD", best: "最良 (R, t)", aligned: "位置合わせ済み",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();

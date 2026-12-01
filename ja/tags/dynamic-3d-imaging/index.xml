@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Dynamic 3D Imaging | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/dynamic-3d-imaging/</link><atom:link href="https://willpan.xyz/ja/tags/dynamic-3d-imaging/index.xml" rel="self" type="application/rss+xml"/><description>Dynamic 3D Imaging</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 18 Nov 2026 00:00:00 +0000</lastBuildDate><item><title>Three-dimensional reconstruction of moving objects using learning-based asynchronous structured light</title><link>https://willpan.xyz/ja/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/</link><pubDate>Wed, 18 Nov 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>縞投影プロフィロメトリ（FPP）は、一連の正弦波縞パターンを物体に投影し、別の視点から撮影して三次元形状を計測する。表面の高さが縞を変形させ、その位相が奥行きを符号化する。複数のパターンを用いるため環境光や不均一な反射率に強いが、投影シーケンス全体の間、物体が静止していることを前提としている。物体が動くとフレーム間の位相シフトが変わり、再構成に位相誤差が入る。&lt;/p>
+&lt;p>運動物体を扱う手法の一系統は、縞画像の中で物体を追跡し、その運動を回転行列と並進ベクトルで表す。Lu らは当初、物体に貼ったマーカーを用い、同じグループが後に SIFT アルゴリズムで追跡を自動化した。SIFT は縞画像から直接運動を抽出できないため、この手法は RGB カメラの色チャネルを使って物体の特徴を縞から分離していたが、カラーカメラはモノクロカメラより高価でフレームレートも低い。改良 RAFT オプティカルフロー法は縞画像を直接扱えるが、論文によれば大量のデータと長い学習時間を要する。&lt;/p>
+&lt;p>これらの手法はいずれも厳密な同期に依存している。プロジェクタが各パターンを表示した直後にカメラが撮影しなければならない。論文はこの要件の欠点を 3 つ挙げている。カメラとプロジェクタの距離が離れると同期信号の伝送に失敗しうること、同期リンクが電磁干渉を受けやすいこと、そして両機器に追加の同期回路が必要だが、多くの市販の民生機器にはそれがないことである。しかし同期をとらないと、カメラの露光中にプロジェクタがパターンを切り替えることがあり、画像に 2 枚のパターンが混ざって大きな位相誤差を生む。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-problem.webp" alt="プロジェクタとカメラの間の赤い接続線に × 印があり、両者は車の模型に向けられている。左に二値の入力パターン、右に撮影された縞画像。下段にはプロジェクタのタイミング行の 6 つの色ブロックと、短いブロックがそれぞれ 2 色にまたがるカメラの行があり、非同期のタイミングがエイリアシングを招くと記されている。" loading="lazy">
+&lt;/a>&lt;figcaption>非同期のカメラ–プロジェクタシステムにおけるエイリアシング：同期接続がないとカメラの露光がパターンの切り替えにまたがり、撮影画像には隣接する 2 枚のパターンが混ざる。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法には 2 つの学習モジュールがある。各エイリアス画像をきれいな縞パターンに戻す拡散モデルと、縞画像の中で直接フレーム間の物体の運動を追跡する COTR（COrrespondence TRansformer）ネットワークである。追跡した運動はその後、位相シフトの方程式に組み込まれる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>エイリアシングの形成。&lt;/strong> 論文は各カメラ画素を、露光時間にわたって、物体で反射した投影パターンと 2 つの背景光項を積分するものとしてモデル化する（式 1）。プロジェクタのパターン切り替えがカメラの時間サンプリングより速いと、投影項が 2 枚のパターンの一部ずつを積分し、エイリアス縞画像となる。&lt;/li>
+&lt;li>&lt;strong>拡散モデルの学習。&lt;/strong> 同期撮影で得たきれいな縞画像を x₀、エイリアス画像を条件 y とする。x₀ に T ステップかけてガウスノイズを加え、U-Net がノイズ画像 xₜ、ステップ t、y から加えたノイズを予測するよう学習する。条件は 2 か所で入る。入力でチャネル方向に xₜ と連結し、さらに U-Net 内部で特徴ごとの線形変調（FiLM）を通して与える。自己注意はボトルネック（1/16 解像度）と最初の 2 つのアップサンプリング段（1/8）の 3 か所のみに置く。著者らは、加えるノイズは学習上の手段であってエイリアシングの物理のモデルではなく、エイリアシング自体は決定論的な時間積分であると強調している。&lt;/li>
+&lt;li>&lt;strong>拡散モデルによる分離。&lt;/strong> サンプリングは純粋なガウスノイズから始まる。各ステップで U-Net が xₜ、t、y からノイズを推定し、逆拡散を 1 ステップ進め、きれいな縞画像が残るまで繰り返す。T = 3000 では、完全なノイズ除去に RTX 3090 GPU 1 枚で画像あたり約 2.8 s かかる。DDIM サンプリングで 500 ステップにすると約 0.5 s で、PSNR の低下は 0.8 dB 未満である。&lt;/li>
+&lt;li>&lt;strong>COTR による追跡。&lt;/strong> COTR は、ある画像のクエリ点 x を別の画像の対応点 x′ に写像し、整数画素ではなく連続的なサブピクセル座標を、任意の数のクエリ点について出力する。両画像を 256 × 256 に縮小し、共有の CNN バックボーンがそれぞれを 16 × 16 × 256 の特徴マップに変換し、2 つのマップを位置エンコーディングとともに結合する。Transformer エンコーダが 2 画像を関係付け、デコーダと全結合層が x′ を出力する。学習ラベルを得るため、著者らは同じ位置で縞のない通常画像も撮影し（図 10）、そこで SIFT を実行して回転行列と並進ベクトルを計算し、この運動ラベルを縞画像に移した。そのうえで運動前後の縞画像ペアで COTR を学習した。&lt;/li>
+&lt;li>&lt;strong>運動補償した位相。&lt;/strong> すべてのマッチが十分に正確とは限らないため、RANSAC で正しく高精度なマッチを選ぶ。そこから物体の運動を表す回転行列と並進ベクトルを求め、運動物体の縞モデル（式 6）に代入して、式 (7)–(11) により正しいラップ位相を得て、物体を再構成する。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-method.webp" alt="2 部構成の図。学習：きれいな縞画像 x0 とノイズ f を合成してノイズ画像 xt とし、エイリアス画像 y とともに U-Net に入力して予測ノイズを出力し、損失 L で f と比較する。サンプリング：ノイズから始め、学習済み U-Net が y を用いてノイズを予測し、式により x(t-1) を得て、T &amp;gt; 1 の間ループし、最後にきれいな縞画像 x0 を得る。" loading="lazy">
+&lt;/a>&lt;figcaption>条件付き拡散モデルの前向き学習と逆向きサンプリング：エイリアス画像 y を条件として U-Net が加えたノイズを予測し、推論時は純粋なノイズからきれいな縞画像までループする。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;p>論文は 2 つの学習モジュールの前提も述べている。追跡は、局所的に剛体的な運動でフレーム間の変位が小さいことを仮定しており、非剛体の変形や急で激しい運動では精度が下がりうる。拡散モデルは、縞が周期的な正弦波であり、エイリアシングが主に 2 つの位相の線形な重ね合わせであることを仮定している。縞周波数が既知で安定している場合に適し、周波数の急変や縞の大きな歪みがあると精度が落ちうる。また、十分な位相変化と運動パターンを含む学習データにも依存する。&lt;/p>
+&lt;p>&lt;strong>実験装置とデータ。&lt;/strong> システムは産業用カメラ（2048 × 1536）、DLP プロジェクタ（1280 × 1024）、トリガ制御回路を備えた自作のマイクロコントローラ（MCU）からなる。プロジェクタが MCU に信号を送り、MCU は設定した遅延 Δt だけ待ってからカメラをトリガする。Δt = 0 で通常のエイリアスのない縞が、それ以外の遅延では程度を制御したエイリアシングが得られる。縞の周期は 70、64、59 画素で、それぞれ位相シフト 0.5π の 4 枚のパターンからなる。データセットは 4800 サンプルで、学習用 4000 は 200 の物体位置から、テスト用 800 は別の 40 位置から得た。運動は並進ステージと回転台で与え、0.5–5 mm/s の水平・垂直方向の並進、±15° 以内の回転、並進と回転の組み合わせである。テストセットの速度と角度の範囲は学習時よりわずかに広い。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-setup.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-setup.webp" alt="左：金属フレームに取り付けたプロジェクタの基板とカメラ、その下に白い車の模型と MCU の回路基板。右：縦縞に照らされた車の模型のグレーの縞画像。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) プロジェクタ、カメラ、MCU、物体からなる実験装置、(b) 撮影した縞パターンの例。論文の図 8。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">**分離した縞画像は同期撮影ときわめて近い：**あるテスト画像で PSNR 46.10 dB、MSE 1.67、SSIM 0.98、別の画像で 45.60 dB、1.72、0.97（表 1）。&lt;br>**運動する 4 物体で RMS 誤差 0.090–0.098 mm。**参照は物体を静止させて同期撮影した再構成。SIFT ベースの手法は 0.084–0.098 mm。論文は両者を同等としているが、4 物体中 3 物体では SIFT ベースの手法のほうが誤差が小さい（表 2）。&lt;/aside>
+&lt;p>&lt;strong>縞の復元。&lt;/strong> 拡散モデルは学習セットに含まれないサンプルでテストした。同期画像と予測画像の位相差マップとそのヒストグラムは、差が小さいことを示している（図 9）。T = 3000 ステップは経験的に選んだもので、それ以上増やしても PSNR の改善は 0.1 dB 未満、減らすと復元精度が明らかに低下した。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-recovery.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-recovery.webp" alt="複数パネルのグリッド：同期画像と予測画像と記された車の模型の縞画像 2 組。その横に、カラーバー −0.05〜0.05 の一様に濃い青の位相差マップ 2 枚と、ゼロ付近に集中したヒストグラム 2 つ。" loading="lazy">
+&lt;/a>&lt;figcaption>エイリアス縞画像の復元：(a, c) 同期画像、(b, d) 拡散モデルによる予測画像、(e, g) 位相差マップ、(f, h) 差のヒストグラム。論文の図 9。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>追跡と再構成。&lt;/strong> 縞照明下の車の模型で、COTR は運動前後のフレーム間で点を対応付け（図 11a）、運動補償した再構成によって密な点群と高さマップが得られる（図 11d、e）。論文によれば、学習は約 7,000 イテレーションで収束し、約 33 h を要した。さらに 3 体の彫像（物体 2–4）も再構成し、y 方向に沿った高さプロファイルを示している（図 12）。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-tracking.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-tracking.webp" alt="左上：車の模型の縞画像 2 枚を並べ、青いマッチ点を緑の線で結んだもの。右上：0.10 からゼロ近くへ下がる学習損失曲線。下段：白い車の模型の写真、その灰色の三次元点群、カラーの三次元高さマップ。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 縞画像で COTR が見つけた対応点、(b) 学習損失、(c) 追跡した物体、(d) その三次元点群、(e) その三次元高さマップ。論文の図 11。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>精度。&lt;/strong> RMS 誤差の真値は、各物体を静止させて同期撮影した三次元再構成である。提案手法の誤差は 0.090、0.097、0.094、0.098 mm、SIFT ベースの手法は 0.098、0.090、0.084、0.088 mm であり、提案手法が低いのは物体 1 のみである。本手法がもたらすのは誤差の低減ではなく、同期なしで、縞画像そのものの中で物体を追跡しながら同程度の精度に達することである。論文は、エイリアス画像から直接再構成した場合の誤差を報告しておらず、2 つのネットワークのアブレーションも行っていない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-objects.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-three-dimensional-reconstruction-of-moving-objects-asynchronous/fig-objects.webp" alt="彫像ごとに 1 行、計 3 行：胸像の写真、赤い線を引いたカラーの三次元再構成、その線に沿った高さ Z と Y の関係のプロット。" loading="lazy">
+&lt;/a>&lt;figcaption>物体 2–4（a、d、g）、その三次元再構成の高さマップ（b、e、h）、y 方向に沿った断面の高さプロファイル（c、f、i）。論文の図 12。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Deep transformer-enhanced dynamic structured light for three-dimensional moving object imaging</title><link>https://willpan.xyz/ja/publications/li-2025-deep-transformer/</link><pubDate>Mon, 15 Dec 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/li-2025-deep-transformer/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフトプロフィロメトリ（PSP）は、既知量ずつ位相をずらした正弦波縞を順に投影し、撮影画像の位相から物体表面の三次元形状を復元する。環境光や表面反射率の変化に強い一方、少なくとも 3 枚の画像を必要とし、撮影中は物体が静止していなければならない。物体が動くと、同じ表面点がフレームごとに異なるプロジェクタ画素で符号化され、異なるカメラ画素で観測されるため、フレーム間の位相ステップは想定値からずれる。その結果、リップル、位相アンラップの誤り、さらには再構成の失敗が生じる。&lt;/p>
+&lt;p>投影・撮影の高速化で問題は緩和されるが、ハードウェアコストが大きく増え、運動の影響も残る。多くの誤差推定手法は奥行き方向の運動しか扱わず、他方向の運動による画素ずれには対処しない。Lu らの追跡型補償モデルは X–Y 面内の運動には有効だが Z 方向運動への対応は限られ、画像全体の単一の並進のみを推定する手法は画素レベルの局所的な運動差を捉えられない。物体が任意方向に動くとき、各表面点はそれぞれ固有の変位をもち、したがって固有の位相誤差をもつ。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/li-2025-deep-transformer/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/li-2025-deep-transformer/fig-problem.webp" alt="構造化光システムの模式図：DLP プロジェクタが DMD 面を通して縦縞を運動する彫像に投影し、カメラが像面で撮影する。表面点 S_m が S&amp;#39;_m に移動し、投影位置と観測位置がずれる。(b)(c) は同じ三次元運動を X、Y、Z 座標系で示し、S_m から S_0 への面内運動と S_0 から S&amp;#39;_m への垂直方向の運動に分解している。" loading="lazy">
+&lt;/a>&lt;figcaption>縞投影下で運動する彫像。(a) 表面点 S&lt;sub>m&lt;/sub> が S′&lt;sub>m&lt;/sub> に移動し、異なる位置のプロジェクタ画素で符号化され、カメラの異なる画素で観測される。(b–c) 三次元運動を X–Y 面内の運動（S&lt;sub>m&lt;/sub> から S&lt;sub>0&lt;/sub>）と Z 方向の面外運動（S&lt;sub>0&lt;/sub> から S′&lt;sub>m&lt;/sub>）に分解する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は標準的な 4 ステップ位相シフトを保ちつつ、2 つの要素を加える。1 つは、ある縞画像の各画素が後続の画像でどこへ移ったかを見つける学習ベースのトラッカー、もう 1 つは追跡後に残る位相誤差の画素単位モデルである。どちらも 5 フレームの短いスライディングウィンドウ内で動作する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/li-2025-deep-transformer/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/li-2025-deep-transformer/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>運動起因の位相誤差のモデル化。&lt;/strong> プロジェクタが 4 ステップ位相シフト縞（隣接間 π/2）を繰り返し投影し、カメラが運動物体を撮影する。各表面点の運動を 2 つに分ける。面内変位は点を別の画素 (Δu, Δv) へ移し、Z 方向の変位は追加の位相誤差を生む。総位相誤差は両者の和である。&lt;/li>
+&lt;li>&lt;strong>Transformer による画素追跡。&lt;/strong> 画像列を 5 フレームのウィンドウに分け、中央のフレームをキーフレームとする。元の事前学習重みで初期化し縞画像で微調整した COTR（COrrespondence TRansformer）ネットワークが、キーフレームのクエリ画素を残り 4 フレームに対応付ける。重みを共有する CNN バックボーンが両画像から特徴を抽出し、Transformer エンコーダ–デコーダがそれらを関係付け、MLP ヘッドが各対応点を予測する。&lt;/li>
+&lt;li>&lt;strong>フレームの位置合わせと Z 誤差の求解。&lt;/strong> 対応点から画素単位の写像が得られ、ウィンドウ内の 5 フレームを位置合わせして同じ表面点をフレーム間で追跡する。短いウィンドウ内では Z 方向速度を一定とみなすので、フレームごとに同じ大きさの追加位相誤差 ε が加わり、ウィンドウ内第 n フレーム（n = 1〜5、キーフレームは n = 3）の Z 成分は (n − 3)ε となる。5 フレームの輝度を組み合わせると物体位相 Φ と ε に関する 3 本の方程式が得られる。ε が小さいときこれらは線形方程式 K&lt;sub>1&lt;/sub>ε + K&lt;sub>0&lt;/sub> = 0 に帰着し、画素ごとに解くことで補正後の位相 Φ が求まる。&lt;/li>
+&lt;li>&lt;strong>位相アンラップと再構成。&lt;/strong> 補正後のラップ位相を 3 周波数位相シフトアルゴリズム（低周波縞 2 組を高周波縞と交互に投影）でアンラップし、校正済みのカメラ–プロジェクタモデルで三次元形状に変換する。&lt;/li>
+&lt;li>&lt;strong>ウィンドウのスライド。&lt;/strong> ウィンドウを 1 フレームずつ進め、新たに取得した画像ごとに直前 4 フレームと組み合わせて物体の新しい三次元形状を得る。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/li-2025-deep-transformer/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/li-2025-deep-transformer/fig-method.webp" alt="パイプライン図：キーフレームを含む縞画像のスライディングウィンドウが COTR 運動追跡ブロックに入力される。5 フレームの縞画像上で追跡された点が位相シフト推定ステップに入り、位相シフト誤差マップ ε とラップ位相画像を出力し、続いて位相アンラップを経て彫像のカラー三次元再構成結果を得る。" loading="lazy">
+&lt;/a>&lt;figcaption>フレームワークの概要。COTR が各スライディングウィンドウ内でキーフレームと他フレームの対応点を追跡し、位相シフト推定ステップが誤差マップ ε とラップ位相を求め、アンラップを経て三次元再構成する。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>運動するセラミック平板で RMSE 0.072 mm&lt;/strong>。標準 PSP は 1.401 mm、Guo、Lu、Wang の手法は 1.352–2.028 mm（3.2 節、図 6）。&lt;br>&lt;strong>運動する &amp;ldquo;Aphrodite&amp;rdquo; 像で RMSE 0.096 mm&lt;/strong>。PSP は 1.129 mm（3.3 節、図 8）。&lt;br>学習に使っていない 5 物体で、微調整した COTR の&lt;strong>縞画像の対応誤差（AEPE）は 0.47–0.83 px&lt;/strong>、オプティカルフローは 12.32–21.06 px（表 1）。&lt;br>複合運動の実験で、トラッカーに COTR を用いた場合の&lt;strong>三次元再構成 RMSE は 0.092 mm&lt;/strong>、微調整した FlowFormer、GMFlow、RAFT ではそれぞれ 0.157、0.181、0.490 mm（表 2）。&lt;/aside>
+&lt;p>システムは 512 × 512 画素・30 fps の高速カメラと DLP プロジェクタからなる。COTR の微調整のため、著者らは彫刻、玩具、工業部品を砂を入れた浅い箱（深さ約 5 cm）に置き、45 の動的シーンをそれぞれ 60 通りの運動で撮影して、運動前後の縞画像 2,700 組（学習 2,400 組、検証 300 組）を得た。真値の対応は、各姿勢で追加投影した白画像のペアに対し、頑健な局所オプティカルフロー法で密な変位場を計算して得た。学習は約 1,400 エポックで収束し、約 42 時間を要した。&lt;/p>
+&lt;p>セラミック平板は並進ステージにより、カメラ光軸に対して 40° の方向に 1 mm 刻みで動かし、12 ステップ位相シフト計測を真値とした。標準 PSP には明瞭なリップル歪みが現れる。Guo の手法はその一部を平滑化し、Lu の手法は X–Y 面内の運動のみを補償し、Wang の手法は位相シフト誤差を単純化するため誤差がかえって大きくなる。刻みを ±1、±2、±3 mm とした場合も、提案手法の RMS 誤差は常に 0.1 mm 未満であった（図 6(f)）。彫像では、PSP に縞状のアーチファクトとエッジでの不連続が現れ、Guo の手法はエッジ付近に大きな誤差が残り、Lu の手法は Z 方向運動を補償しないため周期的なリップルが残る。提案手法は輪郭をより正確に復元した。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/li-2025-deep-transformer/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/li-2025-deep-transformer/fig-results.webp" alt="セラミック平板実験：(a) 平板、カメラ、プロジェクタと 40° の運動方向の模式図、(b) t1〜t6 の縞画像の時系列、(c) PSP、Guo、Lu、Wang の手法と提案手法による 5 枚のカラー深度マップ、(d) RMS 1.401、1.384、1.352、2.028、0.072 mm と記した誤差ヒストグラム、(e) 断面プロファイル、(f) 運動の刻み −3〜3 mm で深度 RMS 誤差は約 0.06〜0.1 mm。" loading="lazy">
+&lt;/a>&lt;figcaption>運動するセラミック平板。(a–b) 実験装置と撮影過程、(c) PSP、Guo、Lu、Wang の手法と提案手法の再構成結果、(d) 真値に対する誤差ヒストグラム、(e) y = 325 画素での断面プロファイル、(f) 運動の刻み −3〜3 mm における提案手法の RMS 誤差。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/li-2025-deep-transformer/fig-statue.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/li-2025-deep-transformer/fig-statue.webp" alt="PSP、Guo の手法、Lu の手法、提案手法、真値による彫像の再構成結果。各手法に 2 か所の拡大領域があり、PSP と Guo の手法には穴と縞が見られる。下段は断面プロファイルと、彫像上の位相誤差 ε（ラジアン）のカラーマップ。" loading="lazy">
+&lt;/a>&lt;figcaption>光軸に対して 40° の方向に運動する &amp;ldquo;Aphrodite&amp;rdquo; 像。(a) 各手法の再構成結果と 2 か所の拡大領域、(b) 画素行 y = 268 に沿った断面プロファイル、(c) 提案手法が推定した、Z 方向運動による画素ごとの位相誤差 ε。論文の図 8。&lt;/figcaption>
+&lt;/figure>
+&lt;p>著者らは他にも多様なシーンで手法を検証した。静止した彫像と回転する彫像からなる複数物体シーン、表面が滑らかでテクスチャの乏しい回転ファンモデル、連続回転台上の彫像、そして並進と回転を同時に行う物体である。並進と回転の複合運動では、回転により外周部に最大約 1 rad の位相偏差が加わるが、本手法は表面の大部分で精度を保つ。著者らは限界も指摘している。Z 方向の並進が大きすぎると位相誤差の推定はなお失敗しうる（図 12 の枠内）。対策として投影レートの向上や、幾何拘束またはグレイコードに基づくアンラップとの組み合わせを提案している。誤差推定が 5 フレームのウィンドウに依存するため、本手法が安定して動作するのはフレーム間の運動が小さい場合であり、通常のフレームレートで低速〜中速の運動には十分だが、高速に動く物体には高フレームレートのカメラとプロジェクタが必要となる。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/li-2025-deep-transformer/fig-complex.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/li-2025-deep-transformer/fig-complex.webp" alt="高さで色付けした彫像の三次元再構成結果 2 行。各結果に 2 視点があり、右側に位相誤差マップ。下段の 2 番目のパネルと誤差マップにはオレンジ色の枠があり、誤差マップ上で大きな負の誤差を示す領域を示している。" loading="lazy">
+&lt;/a>&lt;figcaption>並進と回転の複合運動。上段：回転と X 方向の並進、下段：回転と Z 方向の並進。(a, d) 従来の PSP、(b, e) 提案手法、(c, f) 推定した位相誤差マップ ε。枠は Z 方向の変位が大きすぎて誤差推定がなお破綻する領域を示す。論文の図 12。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

@@ -27,6 +27,18 @@ export default function mount(el, { kit, lang }) {
       gpu: "GPU", conv: ["8 个", "卷积核"], blocks: "线程块", parallel: "所有像素并行计算",
       absmin: "ABSMIN", iterate: "迭代", iter: "迭代次数", x: "沿直线的位置", y: "灰度",
     },
+    ja: {
+      steps: [
+        "曲率フィルタは画像 U を画素グリッド上の曲面とみなし、各画素をその 3 × 3 近傍から更新する。",
+        "3 × 3 近傍で隣接画素を通る8つの接平面を列挙する。d1 … d8 は中心画素からそれらへの投影距離。",
+        "GPU 上では、各距離を画像の畳み込みとして全画素について同時に計算する。最も重いこの8回の畳み込みは共有メモリで高速化する。",
+        "ABSMIN は画素ごとに絶対値最小の距離 dm を残し、画素を U + dm で更新して次の反復へ進む。",
+        "反復ごとに画像の曲面が正則化され、1本の直線に沿った輝度プロファイルが滑らかになる（論文の図 4、図 5 参照）。",
+      ],
+      image: "画像", zoom: "3 × 3 近傍", height: "曲面 Ψ(x) = (x, U(x))",
+      gpu: "GPU", conv: ["8つの", "畳み込み核"], blocks: "スレッドブロック", parallel: "全画素を並列計算",
+      absmin: "ABSMIN", iterate: "反復", iter: "反復回数", x: "直線上の位置", y: "輝度",
+    },
   }, lang);
 
   const { ink, body, accent, mute, bg } = kit.palette();

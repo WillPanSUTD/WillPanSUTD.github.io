@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Pascal Lefevre | パン・ウェイ</title><link>https://willpan.xyz/ja/author/pascal-lefevre/</link><atom:link href="https://willpan.xyz/ja/author/pascal-lefevre/index.xml" rel="self" type="application/rss+xml"/><description>Pascal Lefevre</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>A Grayscale-Compatible Color Encoding via 8-bit HSV Bit-Packing and Lightweight Refinement</title><link>https://willpan.xyz/ja/publications/pan-2026-a-grayscale-compatible-color-encoding-via/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2026-a-grayscale-compatible-color-encoding-via/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>カラー画像をグレースケールに変換すると、画像はコンパクトになりグレースケール処理系と互換になるが、色度はすべて失われる。カラー化ネットワークはグレー画像だけから色を取り戻そうとする。一般に規模が大きく、入力に明示的な色の手がかりがないため、生成される色は学習した事前知識に由来し、実際の場面と食い違うことがある。&lt;/p>
+&lt;p>可逆グレースケール手法は、画素値の変更（可逆データ隠蔽）や学習した可逆ネットワークによって、8 ビットのグレースケール様画像の中に色を隠す。得られる画像はグレースケール画像のように見えるが、標準グレースケールとビット単位で一致する保証はなく、ニューラル版は通常より重いエンコーダ–デコーダネットワークを必要とする。本論文は別の設計点をとる。上位バイトが標準 BT.601 グレースケール&lt;em>そのもの&lt;/em>である 16 ビット単一チャネルのキャリアを用い、2番目のバイトを明示的な色ヒントに充てる。これは意図的に厳密な 8 ビット保存の代替ではない。画素あたり 8 ビットではなく 16 ビットを使うが、RGB の 24 ビットよりは少ない。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>エンコーダは学習パラメータのない固定のビットパッキング規則である。デコーダはまずパッキングされたビットから粗いカラー画像を決定的に再構成し、次に小さな U-Net がそれを精密化する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2026-a-grayscale-compatible-color-encoding-via/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>上位バイトにグレー。&lt;/strong> 各画素について、標準 ITU-R BT.601 のグレースケール値（0.299 R + 0.587 G + 0.114 B を 8 ビットに丸めたもの）を 16 ビット語の最上位 8 ビットに格納する。&lt;/li>
+&lt;li>&lt;strong>色相と彩度の量子化。&lt;/strong> 画素の色相（OpenCV の範囲 0–179）と彩度（0–255）をそれぞれ 4 ビットに量子化する。この均等な配分 H4S4 はビット配分のアブレーションで選んだ。&lt;/li>
+&lt;li>&lt;strong>下位バイトへのパッキング。&lt;/strong> 4 ビットの色相と 4 ビットの彩度を下位バイト（計 8 ビット）に詰め、HSV ヒントとする。語を 8 ビット右シフトすると標準グレースケールが正確に戻る。グレーの PSNR は無限大、グレーの SSIM は 1.0 である。&lt;/li>
+&lt;li>&lt;strong>直接デコーダ。&lt;/strong> 学習なしで、語を分解し、色相と彩度を逆量子化し、グレー値を V として、HSV から RGB に戻す。これで粗いカラー画像が得られる。&lt;/li>
+&lt;li>&lt;strong>残差による精密化。&lt;/strong> 主モデル（UNet-residual）は 0.47 M パラメータの2段 U-Net である。粗い RGB とグレー、色相、彩度の各プレーン（計 6 チャネル）を入力とし、0.25 倍した残差を加え、結果を有効範囲にクリップする。同規模の直接予測版2つをアブレーションとする。UNet-gray はグレープレーンのみ、UNet-hints はグレー、色相、彩度（3 チャネル）を入力とする。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="処理の流れの図。2羽のオウムの RGB 写真がグレースケールのように見える 16 ビット画像に符号化され、RGB に復号される。下には、グレー 8 ビット、色相 4 ビット、彩度 4 ビットからなる 16 ビット語と、性質をまとめた3つの枠。" loading="lazy">
+&lt;/a>&lt;figcaption>フレームワークの概要。パラメータのない決定的なエンコーダが、量子化した HSV ヒントを、上位バイトが標準グレースケールである 16 ビット画像の下位バイトに詰める。ハイブリッドデコーダ（直接逆変換と 0.47 M パラメータの U-Net）が RGB を復元する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>グレースケールプレーンは BT.601 とビット単位で一致&lt;/strong>：構成上、グレーの PSNR = ∞、SSIM = 1.0（II-E 節、表 XI）。&lt;br>U-Net に与える明示的な色度ヒントを画素あたり 0 ビット（UNet-gray）から 8 ビット（UNet-hints）に増やすと、&lt;strong>Kodak 24 の PSNR は 23.89 dB から 40.64 dB に上がり、CIEDE2000 ΔE00 は 10.40 から 1.63 に下がる&lt;/strong>（表 VIII）。&lt;br>256 × 256 で UNet-hints は &lt;strong>0.47 M パラメータ、14.77 GFLOPs、1474 FPS&lt;/strong>（残差版は 757 FPS）。8 ビットキャリアを用いる可逆グレースケールのベースライン2つは、WIN 2025 が 2.34 M / 76.75 GFLOPs / 68 FPS、Zhao 2021 が 14.63 M / 129.05 GFLOPs / 18 FPS（表 VI）。Kodak 24 の PSNR は WIN 2025 のほうが UNet-hints より高い。&lt;/aside>
+&lt;p>すべてのネットワークは PASCAL VOC 2012 の 5,000 枚のサブセット（訓練/検証 80/20）で学習し、256 × 256 で Kodak 24、DIV2K 検証セット（100 枚）、McMaster 18 で試験した。色の大部分は下位バイトのヒントが運ぶ。グレー、色相、彩度を入力とする U-Net（UNet-hints）は Kodak 24 で 40.64 dB、DIV2K で 38.10 dB、McMaster で 35.41 dB に達するが、同じネットワークにグレープレーンだけを与えると 23.89、22.98、18.61 dB にとどまる。ネットワークなしの直接デコーダだけでは Kodak 24 で 26.05 dB。残差版は 37.88、37.60、31.26 dB である。著者は、彩度の高い McMaster 画像での差を残差スケール 0.25 に帰している。これが弱い直接再構成をどこまで補正できるかを制限するためである。再測定したベースラインの中では、WIN 2025 が多くの指標でより高い（Kodak 24 で 40.96 dB、DIV2K で 38.16 dB、McMaster で 39.43 dB）。著者は、ベースラインは 8 ビット、本手法は 16 ビットのキャリアを使うため、これらの比較はレートで正規化されていないと強調している。&lt;/p>
+&lt;p>この形式は 16 ビット画像の非可逆処理に弱い。品質 90 の JPEG は残差パイプラインの Kodak での PSNR を 37.88 dB から 22.02 dB に、σ = 0.5 のガウスぼけは 16.32 dB に下げる。どちらもヒントバイトのビットを混ぜるか捨てるためである。ヒントバイトを完全に捨てると、出力はほぼグレースケールの画像に戻る（22.79 dB、SSIM 0.931）。そのため著者は、16 ビット PNG のように 16 ビット画像を可逆に保つ処理系でこの形式を使うことを勧めている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" alt="明示的な色度サイド情報のビット数（0〜8）を横軸とする2つの折れ線グラフ。Kodak 24 の PSNR はグレーのみから H1S1、H2S2、H3S3、H4S4 へと上がり、CIEDE2000 は下がる。オレンジの点は明示ビット 0 の位置にある Zhao 2021 と WIN 2025。" loading="lazy">
+&lt;/a>&lt;figcaption>Kodak 24 でのレート歪み。明示的ヒントを 0 ビット（グレーのみ）から 8 ビット（H4S4）に増やしたときの PSNR (a) と CIEDE2000 ΔE00 (b)。Zhao 2021 と WIN 2025 は 8 ビットのグレースケール様キャリアに色を暗黙的に符号化するため、明示ビット 0 の位置に描いている。論文の図 15。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" alt="Kodak の写真4枚（帽子、家々、少女、オウム）を5列で比較。真値、直接デコーダ、UNet-gray（ほぼグレー）、UNet-hints、UNet-residual で、各結果の下に PSNR がある。" loading="lazy">
+&lt;/a>&lt;figcaption>Kodak 24 の4枚の画像に対する直接デコーダ、UNet-gray、UNet-hints、UNet-residual の再構成と画像ごとの PSNR。ヒントがない場合（UNet-gray）、出力はグレースケールに近い。論文の図 10。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

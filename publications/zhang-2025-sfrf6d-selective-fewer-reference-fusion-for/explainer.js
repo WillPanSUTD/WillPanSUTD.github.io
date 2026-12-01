@@ -35,6 +35,21 @@ export default function mount(el, { kit, lang }) {
       dir: "方向向量：参考点 − 查询点", dropped: "被遮挡：剔除",
       hyp: "位姿假设", cmp: "与查询比较", sa: "自注意力评分", best: "最终位姿",
     },
+    ja: {
+      steps: [
+        "入力：既知の姿勢を持つ物体の少数の RGB-D 参照画像（既定は 4 枚）と、物体が部分的に遮蔽された RGB-D クエリ画像 1 枚。全過程で CAD モデルは使わない。",
+        "粗い三次元形状：クエリの視点に最も近い参照画像をアンカーとし、その深度マップから初期の部分点群を得る。他の視点は既知の姿勢（R·p + t）で同じ世界座標系に変換して形状を補い、物体を [−1, 1] の範囲にスケーリングする。",
+        "粗い位置合わせ：点群の中心と主成分分析（PCA）の主軸から初期の位置と回転を得る。さらに位置合わせの IoU を最大化するよう回転とスケールを調整し、粗い姿勢を得る。",
+        "幾何誘導スパース注意：粗い姿勢で参照点をレンダリングする。参照点とクエリ点の間の正規化方向ベクトルが Top-K マスクを作り、注意は可能性のある対応だけを残し、遮蔽された点や対応しない点は除外される。",
+        "精緻化と選択：まずスケールと姿勢を精緻化し、各姿勢仮説をレンダリングしてクエリ画像と比較する。自己注意モジュールが全仮説の比較ベクトルをまとめて評価し、Top-K 選別で最終的な 6D 姿勢を得る。",
+      ],
+      refs: "参照 4 枚 · 既知の姿勢", query: "クエリ RGB-D", occl: "遮蔽物", nocad: "CAD モデル不要",
+      anchor: "アンカー（最近視点）", others: "他の視点：R·p + t", norm: "[−1, 1] に縮尺",
+      centre: "中心", pca: "PCA 主軸", obs: "クエリ", iou: "IoU を最大化", coarse: "粗い姿勢",
+      rendered: "描画した参照点", qpts: "クエリ点", dense: "全点対", topk: "Top-K：可能な対応",
+      dir: "方向ベクトル：参照点 − クエリ点", dropped: "遮蔽：除外",
+      hyp: "姿勢仮説", cmp: "クエリと比較", sa: "自己注意で評価", best: "最終姿勢",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();
@@ -185,7 +200,7 @@ export default function mount(el, { kit, lang }) {
         const C = { cx: 150, cy: 186, s: 84, a: 0 };
         cloud.forEach((p) => dot(g, place(C, p), 2.6, body, 0.6));
         dot(g, [C.cx, C.cy], 5, accent);
-        kit.svg("rect", { x: C.cx - 14 - (lang === "zh" ? 36 : 56), y: C.cy + 8, width: lang === "zh" ? 38 : 58, height: 20, fill: bg, "fill-opacity": 0.9 }, g);
+        kit.svg("rect", { x: C.cx - 14 - ((lang === "zh" || lang === "ja") ? 36 : 56), y: C.cy + 8, width: (lang === "zh" || lang === "ja") ? 38 : 58, height: 20, fill: bg, "fill-opacity": 0.9 }, g);
         text(g, C.cx - 14, C.cy + 22, L.centre, { size: 15, anchor: "end", fill: accent, weight: 600 });
         const ax = kit.easeOut(seg01(t, 0, 0.5));
         arrow(g, [C.cx, C.cy], [C.cx + 100 * ax, C.cy], { stroke: accent, w: 2.2 });

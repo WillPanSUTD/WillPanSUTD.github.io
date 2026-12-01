@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>H Li | パン・ウェイ</title><link>https://willpan.xyz/ja/author/h-li/</link><atom:link href="https://willpan.xyz/ja/author/h-li/index.xml" rel="self" type="application/rss+xml"/><description>H Li</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sun, 01 Sep 2024 00:00:00 +0000</lastBuildDate><item><title>SemReg: Semantics-Constrained Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2024-semreg/</link><pubDate>Sun, 01 Sep 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2024-semreg/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>点群レジストレーションは、同じシーンを部分的に重なって撮影した 2 つの 3D スキャンを揃える回転と並進を求め、1 つに統合するための処理である。近年の学習ベース手法は、各点をその周囲の形状で記述し、クロスアテンションで 2 つのスキャン間に情報を交換させてから点を対応付ける。しかし形状だけでは曖昧なことが多く、ベッドと机の部分スキャンは幾何的によく似て見えることがある。さらにクロスアテンションでは、一方のスキャンのあらゆる領域が他方のあらゆる領域と相互作用し、一方の椅子と他方の机のように重なりそうにない組も含まれる。こうした余計な相互作用が誤対応を招く。&lt;/p>
+&lt;p>RGB-D カメラで取得した屋内スキャンにはカラー画像が付随しており、意味理解は 3D 幾何よりも 2D 画像の方がはるかに成熟している。先行のクロスモーダル手法 PCR-CG は画像の色を 3D 特徴に加えたが、用いるのは色のみで画像の意味内容は使っておらず、特徴の一貫性も不十分なままである。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-problem.webp" alt="室内点群 2 組の点特徴と対応線の比較：左の PCR-CG は赤線が多く、右の SemReg は緑線が中心。" loading="lazy">
+&lt;/a>&lt;figcaption>PCR-CG（左）と SemReg（右）の点特徴（色は t-SNE 投影による）と対応結果。緑線は正しい対応、赤線は誤対応。SemReg の特徴は各物体内で一貫しており、対応の大半が正しい。論文の図 1 より。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>SemReg は 2D–3D クロスモーダルネットワークである。形状特徴には標準的な 3D バックボーンをそのまま用い、RGB フレームから得た意味信号を加えて、アテンション内部、マッチング時、学習損失の 3 か所で活用する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2024-semreg/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>2 つのスキャンとそのカラーフレーム。&lt;/strong> 入力は部分的に重なる点群のペアで、それぞれ RGB 画像を伴う。KPConv バックボーンが各点群をダウンサンプリングし、局所形状特徴を抽出する。&lt;/li>
+&lt;li>&lt;strong>画像からの意味特徴。&lt;/strong> 重みを固定した事前学習済み DINOv2 ネットワークが RGB 画像から特徴を抽出する。深度とカメラパラメータを用いてこれらを 3D 点に投影し、セルフアテンションで形状特徴に加える。&lt;/li>
+&lt;li>&lt;strong>意味事前分布によるクロスアテンションの誘導。&lt;/strong> ソースの各点について、SemReg は意味特徴が自身とよく似たターゲット点を探し、それぞれを中心に 3D 距離に関するガウス分布を置く。これらのガウス分布の混合が Gaussian Mixture Semantic Prior（GMSP）であり、クロスアテンションを重み付けして、特徴の相互作用が主に意味的に近い領域間で起こるようにする。&lt;/li>
+&lt;li>&lt;strong>意味的に近い領域内でのマッチング。&lt;/strong> Semantics Constrained Matching モジュールは、意味事前分布が 2 点を無関係な領域に属すると示す場合、その候補ペアのスコアを 0 にする。学習時には Semantics Aware Focal Loss が意味的に関連するペアのみを教師とする。&lt;/li>
+&lt;li>&lt;strong>残った対応からの姿勢推定。&lt;/strong> 最終的な回転と並進は対応点から RANSAC で推定し、さらに ICP で精緻化できる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" alt="アーキテクチャ図：RGB フレームと点群 X、Y が KPConv、2 つの SGFI ブロック、SCM ブロックを通り、下部に GMSP、SGFI、SCM の詳細パネル。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。KPConv が多階層の形状特徴を抽出し、GMSP が 2D 意味特徴を事前分布 θ に変換する。2 つの Semantics Guided Feature Interaction（SGFI）ブロックがこれをセルフアテンションとクロスアテンションで用い、Semantics Constrained Matching（SCM）が最終的な対応を出力する。論文の図 3 より。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>3DMatch で 94.7 %、3DLoMatch で 75.9 % のレジストレーション再現率&lt;/strong>。いずれも比較した全手法中で最高（表 1）。&lt;br>ICP による精緻化後は &lt;strong>95.4 % と 77.4 %&lt;/strong>（表 2）。&lt;br>4 つの意味コンポーネント（意味制約マッチング、意味考慮 focal loss、意味セルフアテンション、GMSP 誘導クロスアテンション）をすべて標準的なものに置き換えると、再現率は &lt;strong>92.1 % と 66.5 %&lt;/strong> に低下（表 3）。&lt;/aside>
+&lt;p>評価には屋内 RGB-D ベンチマーク 3DMatch と、その低重複サブセット 3DLoMatch（重複率 10–30 % のスキャンペア）を用いた。レジストレーション再現率は、推定変換の誤差（RMSE）が 0.2 m 以内のスキャンペアの割合である。SemReg は両サブセットで首位となり、3DMatch では SIRA-PCR を、3DLoMatch では GeoTransformer を上回った。論文の ICP 精緻化比較では、次点手法との差は 1.5 ポイントと 2.9 ポイントに広がる。意味コンポーネントは重複が小さいほど効果が大きく、3DLoMatch では再現率 9.4 ポイント分、3DMatch では 2.6 ポイント分に寄与する。重複率わずか 12.53 % で共通する物体が椅子 1 脚のみという極端な例でも、意味事前分布はターゲットスキャン内の椅子を特定してレジストレーションに成功し、GeoTransformer は失敗した。&lt;/p>
+&lt;p>SemReg は粗いレベルでマッチングを行い、1 ペアあたりの対応数は 0.1K–1K で、GeoTransformer などの密な手法の 6K–7K より少ない。そのためインライア率（真値変換の下で 0.1 m 以内にある対応の割合）は一部の比較手法より低いが、レジストレーション再現率は高い。屋外 KITTI データセットでの結果は補足資料に掲載されている。本手法はスキャンと位置合わせされた RGB 画像を必要とするため、単独の点群には直接適用できない。著者らは将来の対処法として、点群から画像をレンダリングすることを提案している。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-results.webp" alt="青と黄の室内スキャンペア 3 組：入力、真値、特徴と対応の可視化、Lepard と SemReg のレジストレーション結果。" loading="lazy">
+&lt;/a>&lt;figcaption>室内スキャンペア 3 組：(a) 入力、(b) 真値、(c) 特徴と対応、(d) 推定レジストレーション。いずれも Lepard と SemReg を比較。論文の図 5 より。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-lowoverlap.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-lowoverlap.webp" alt="低重複の例：真値、赤いクエリ点のある灰色のソーススキャン、椅子領域が赤く示された暗色のターゲットスキャン、ずれた GeoTransformer の結果、正しく揃った SemReg の結果。" loading="lazy">
+&lt;/a>&lt;figcaption>重複率わずか 12.53 % で、共通するのは椅子のみのペア。ソース上のクエリ点（b の赤い点）に対し、意味事前分布はターゲット内の椅子を強調する（c の赤い領域）。GeoTransformer は位置合わせを誤り（d）、SemReg は正しく揃える（e）。論文の図 6 より。&lt;/figcaption>
+&lt;/figure></description></item><item><title>3D reconstruction of moving object by double sampling based on phase shifting profilometry</title><link>https://willpan.xyz/ja/publications/zhang-2023-double-sampling/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2023-double-sampling/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフト形状計測（PSP）は、高精度、ロバスト性、全視野計測を特長とする、最もよく使われる三次元計測技術の 1 つである。プロジェクタが位相をずらした正弦波縞パターンを少なくとも 3 枚物体に投影し、カメラが別の角度からそれを観測する。物体の高さが縞を歪ませ、変形した縞の位相とシステムパラメータから三次元形状を算出する。複数の画像が必要なため、従来の PSP では再構成中に物体が静止している必要がある。縞の投影・撮影中に物体が動くと誤差が入り込む。&lt;/p>
+&lt;p>先行研究には、物体の運動を追跡してそれによる誤差を補償するもの、隣接フレームの三次元データ間で運動を推定するもの、シフトしたグレイコードを用いた高速撮像系を使うものがある。物体の始状態と終状態から運動を推定する手法は等速運動に限られ、1 枚の縞パターンから位相を復元する深層学習手法はネットワークの学習に時間がかかりリアルタイム実行が難しい。そこで著者らは、リアルタイムの位相シフト計測に適した運動誤差補償手法を探る。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-problem.webp" alt="MATLAB のプロット 2 枚。左 (a)：450 × 450 画素格子上の上面図の高さマップ。大部分が濃い青で、水色の縦筋が散在し、x = 255 付近に明るい黄色の縦線が 1 本ある。右 (b)：縦軸が 10 の 17 乗でスケーリングされた三次元曲面プロット。平らなブロックではなく、高く薄い壁といくつかの断片化した板が現れている。" loading="lazy">
+&lt;/a>&lt;figcaption>従来の PSP で再構成した運動物体のシミュレーション画像：(a) 再構成結果、(b) 同じ結果を別の角度から見たもの。結果には大きな誤差が含まれる。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は画像の撮影方法と位相の計算方法を変える。カメラは投影される縞パターンごとに 2 回トリガされるため、同じ縞の下で撮った 2 枚の画像は物体の運動だけが異なる。追跡により運動が既知であれば、最小二乗モデルが連続する 3 枚の画像から物体の位相を復元し、重なり合う 3 枚組ごとに位相マップが 1 枚得られる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2023-double-sampling/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>縞 1 枚につき 2 回撮影。&lt;/strong> カメラとプロジェクタにトリガ制御装置を追加する。プロジェクタは N 枚の縞画像を設定した速度で投影し、各投影周期内でカメラを 2 回トリガする。縞 I&lt;sub>1&lt;/sub> の投影中に I&lt;sub>11&lt;/sub> と I&lt;sub>12&lt;/sub> を、I&lt;sub>2&lt;/sub> の投影中に I&lt;sub>21&lt;/sub> と I&lt;sub>22&lt;/sub> を撮影し、以下同様に続ける。&lt;/li>
+&lt;li>&lt;strong>運動と位相シフトの分離。&lt;/strong> 同じ投影縞の下で撮影した 2 枚（I&lt;sub>11&lt;/sub> と I&lt;sub>12&lt;/sub> など）の間には PSP の位相シフトがなく（δ&lt;sub>1&lt;/sub> = 0）、物体の運動だけが異なる。異なる縞の下で撮影した画像には PSP の位相シフト δ&lt;sub>2&lt;/sub> = 2π/N も加わる。そこで 3 枚の画像 I&lt;sub>11&lt;/sub>、I&lt;sub>12&lt;/sub>、I&lt;sub>21&lt;/sub> をまとめて解析する。&lt;/li>
+&lt;li>&lt;strong>運動の追跡。&lt;/strong> 物体を追跡し、その運動を表す回転行列と並進ベクトルを得る。そこから、各点の運動前後の位置を対応づける座標変換 (f&lt;sub>n&lt;/sub>, g&lt;sub>n&lt;/sub>) が導かれる。&lt;/li>
+&lt;li>&lt;strong>最小二乗による位相の解法。&lt;/strong> 3 枚の画像をそれぞれ A + B cos(ϕ + δ&lt;sub>k&lt;/sub>) + C sin(ϕ + δ&lt;sub>k&lt;/sub>) と書く。A、B、C は未知数、ϕ は変換後の座標における基準面の位相である。3 枚（N = 3）にわたる二乗誤差を最小化すると X = [A B C]&lt;sup>T&lt;/sup> に関する線形方程式 D X = E が得られ、物体による位相変化は φ = tan&lt;sup>−1&lt;/sup>(−C/B) となる。その後、位相とシステムパラメータから物体を再構成する。&lt;/li>
+&lt;li>&lt;strong>画像の多重化。&lt;/strong> 連続する 3 枚ごとに物体位相マップが 1 枚得られるため、組は重なり合い、新しい画像ごとに新しいフレームが始まる。従来の PSP では各フレームに 3 枚の投影パターンが必要である。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-method.webp" alt="時間軸に沿った 4 行のタイミング図。プロジェクタのトリガ：各投影の開始時に短いパルス 1 つ。プロジェクタの照射：I1、I2（ともに赤で塗りつぶし）、I3 と記された長いハイ期間。カメラ撮影：各照射期間内に短いパルス 2 つ。I11 と I12（黄色）、I21（黄色）と I22、I31 と I32 と記されている。カメラのトリガ：投影 1 回につきパルス 2 つ、撮影と破線で揃えられている。" loading="lazy">
+&lt;/a>&lt;figcaption>カメラとプロジェクタのトリガシーケンス。カメラは各投影縞の間に 2 枚を撮影する。黄色で強調した I&lt;sub>11&lt;/sub>、I&lt;sub>12&lt;/sub>、I&lt;sub>21&lt;/sub> が、まとめて解析する 3 枚である。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-multiplex.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-multiplex.webp" alt="縞画像の模式図 2 つ。上 (a)：I1、I2、I3、I1、I2、I3 と記された縞画像 6 枚。括弧が最初の 3 枚を Frame1、次の 3 枚を Frame2 にまとめる。下 (b)：I1、I2、I3、I1 の下にそれぞれ 2 枚ずつ、計 8 枚の縞画像。ずらして配置した括弧が重なり合う画像の組を Frame1〜Frame6 にまとめる。" loading="lazy">
+&lt;/a>&lt;figcaption>縞投影の戦略：(a) 従来の PSP で再構成されるフレーム。(b) 提案手法で再構成されるフレーム。重なり合う画像の組ごとに 1 フレームが得られる。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>縞パターン間で 10 画素移動するシミュレーション物体&lt;/strong>：提案手法はブロックを再構成できるが、同じ画像に従来の PSP を適用すると大きな誤差が生じる（図 5、図 6）。&lt;br>&lt;strong>投影縞 1 枚につき画像 2 枚&lt;/strong>、カメラとプロジェクタに付けたトリガ制御装置で撮影（図 1）。&lt;br>縞画像の多重化により &lt;strong>連続する 3 枚ごとに物体位相マップ 1 枚&lt;/strong>（図 2）。&lt;br>カメラが縞 1 枚につき 2 回撮影するため、&lt;strong>撮影フレームレートはプロジェクタの最高フレームレートの 2 倍&lt;/strong>。&lt;/aside>
+&lt;p>本手法はシミュレーションで検証している。静止物体と、2 枚の縞パターンごとに左から右へ 10 画素移動する物体について縞パターンをシミュレーションした。比較のため、静止時のパターンは従来の PSP で再構成する。運動時には、同じ投影縞の下で撮影した画像には物体の運動のみが含まれ、異なる縞の下の画像には縞の位相シフトと運動の両方が含まれる。物体を追跡して運動の回転行列と並進ベクトルを計算し、提案モデルで位相を計算し、多重化により 3 枚ごとに物体位相マップを得る。異なるフレームでのこれらの位相マップから、運動するブロックの高フレームレートな三次元再構成が得られる（図 5）。同じ画像に従来の PSP を適用すると大きな誤差が現れる（図 6）。&lt;/p>
+&lt;p>結論で著者らは、本手法は新たに導出した式と、3 ステップ位相シフトのうち最初の 2 枚の縞パターンの投影だけで運動物体を再構成でき、PSP の利点を失わずに低コストで撮影フレームレートを 2 倍にできると述べている。従来の PSP との比較は図 5 と図 6 で視覚的に示されている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-results.webp" alt="上 (a)：黄、青、緑の位相マップ 4 枚。縦縞と内側の正方形領域があり、各フレームに 1 枚。左下 (b)：450 × 450 画素格子上の上面図の高さマップ。濃い青の枠の中に黄色の正方形。右下 (c)：上面が黄色の平らなブロックの三次元曲面プロット。" loading="lazy">
+&lt;/a>&lt;figcaption>提案手法による運動物体の再構成：(a) 異なるフレームでの位相マップ、(b) 再構成結果、(c) 再構成結果を別の角度から見たもの。論文の図 5。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

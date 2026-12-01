@@ -31,6 +31,20 @@ export default function mount(el, { kit, lang }) {
       patches: "局部块", normals: "法向", penc: "点编码器 + 权重回归器", nenc: "法向编码器",
       pull: "实线：拉近 · 虚线：推远", reg: "法向回归器",
     },
+    ja: {
+      steps: [
+        "中心点を囲む N 個の最近傍点からなる局所パッチ。ここでは鋭いエッジをまたぐ。パッチは単位球へ正規化され、PCA で求めた回転 R で整列される。",
+        "すべての点を同じ重みで法線を回帰すると、関連の低い近傍点が予測を真の法線から引き離してしまう。",
+        "重み回帰器が各点の重みを予測する。目標は中心点と各近傍点の法線のなす角の余弦の 2 乗で、法線が中心点と一致する点ほど重みが高い。",
+        "対照事前学習：重み付きパッチ特徴と中心点の真の法線をそれぞれ符号化し、各「パッチ–法線」対を引き寄せ、同じバッチ内の他の対からは遠ざける。",
+        "微調整：重み付き特徴 F′ = W ⊙ F を法線回帰器に入力し、予測を R⁻¹ で元の向きへ戻すと、真の法線にほぼ一致する。",
+      ],
+      centre: "中心点", edge: "鋭いエッジ", knn: "N 個の最近傍点", norm: "正規化 · 回転 R",
+      gt: "真の法線", uni: "一様な重み", wpred: "学習された重み",
+      low: "低", high: "高", weight: "重み", target: "目標の重み",
+      patches: "パッチ", normals: "法線", penc: "点エンコーダ + 重み回帰器", nenc: "法線エンコーダ",
+      pull: "実線：引き寄せ · 破線：遠ざけ", reg: "法線回帰器",
+    },
   }, lang);
 
   const { ink, body, accent, mute } = kit.palette();
@@ -96,8 +110,8 @@ export default function mount(el, { kit, lang }) {
   };
   const gtArrow = (g, e) => arrow(g, C, tip(dir(0), 30 + 70 * e), { stroke: GT, w: 3 });
   const weightLegend = (g, opacity) => {
-    text(g, 430, 332, `${L.weight}${lang === "zh" ? "：" : ":"}`, { anchor: "start", size: 19, fill: body, opacity });
-    const x0 = lang === "zh" ? 502 : 506;
+    text(g, 430, 332, `${L.weight}${(lang === "zh" || lang === "ja") ? "：" : ":"}`, { anchor: "start", size: 19, fill: body, opacity });
+    const x0 = (lang === "zh" || lang === "ja") ? 502 : 506;
     kit.svg("circle", { cx: x0, cy: 325, r: 6, fill: mute, opacity }, g);
     text(g, x0 + 11, 332, L.low, { anchor: "start", size: 19, fill: body, opacity });
     kit.svg("circle", { cx: x0 + 60, cy: 325, r: 6, fill: HIGH, opacity }, g);

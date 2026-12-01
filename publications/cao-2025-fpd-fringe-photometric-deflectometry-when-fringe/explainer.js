@@ -48,6 +48,27 @@ export default function mount(el, { kit, lang }) {
       missS: "漏检划痕", missF: "漏检脏污", both: "划痕与脏污均检出",
       scratch: "划痕", smudge: "脏污",
     },
+    ja: {
+      steps: [
+        "1 回の撮像サイクル：プロジェクタは照度差ステレオ（PS）用の二値パターンと、デフレクトメトリ（PMD）用の水平・垂直の正弦波縞を順に投影する。カメラは 12 枚を撮影する。対象は光沢ロゴと鏡面反射の弱い本体を持つ表面である。",
+        "PMD 分岐：各画素は 4 回位相シフトした縞を見る。平均から A、縞の変調から鏡面反射成分 S を求め、D = A − S が拡散反射成分となる。縞の位相から勾配マップ P を得る。",
+        "PS 分岐：二値パターン下の画像を 1 つの強度行列に積み重ねる。その特異値分解（SVD）から画素ごとの表面法線を求め、法線から平均曲率マップ H を計算する。",
+        "反射特性に基づく重み：画素ごとに w_PMD = S / (S + D)、w_PS = D / (S + D)。ロゴのような光沢画素は PMD を、拡散寄りの画素は PS を信頼する。",
+        "融合：R = w_PMD·P + w_PS·H。PS 単独では光沢ロゴ上の傷を、PMD 単独では本体の指紋汚れを見逃す。融合マップは両方を保ち、Smart3 で両方とも検出される。",
+      ],
+      projector: "プロジェクタ", camera: "カメラ", plate: "スマホ背面",
+      binary: "二値", fx: "縞-x", fy: "縞-y", toPS: "→ PS", toPMD: "→ PMD",
+      cycle: "1 サイクル 12 枚", logo: "光沢ロゴ", body: ["鏡面反射の", "弱い本体"],
+      shift: "シフト番号 n", intensity: "強度", logoPx: "ロゴ画素", bodyPx: "本体画素",
+      mean: "A = 平均", modS: "S は変調 / A から", diffuse: "D = A − S", gloss: "光沢度 S / A", phase: "位相 → 勾配 P",
+      lights: "二値パターン画像", matrix: "行列 M", rows: "画像数 × 画素数", svd: "SVD",
+      normals: "法線 n", curv: "平均曲率 H",
+      wPMD: ["w", { sub: "PMD" }, " = S / (S + D)"], wPS: ["w", { sub: "PS" }, " = D / (S + D)"], high: "高", low: "低",
+      glossy: "光沢 → PMD", diff: "拡散 → PS",
+      mapP: "P（PMD）", mapH: "H（PS）", mapR: "R（FPD）", fuse: ["R = w", { sub: "PMD" }, "·P + w", { sub: "PS" }, "·H"],
+      missS: "傷を見逃す", missF: "汚れを見逃す", both: "傷と汚れを検出",
+      scratch: "傷", smudge: "汚れ",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();

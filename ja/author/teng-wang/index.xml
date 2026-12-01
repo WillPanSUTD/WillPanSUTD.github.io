@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Teng Wang | パン・ウェイ</title><link>https://willpan.xyz/ja/author/teng-wang/</link><atom:link href="https://willpan.xyz/ja/author/teng-wang/index.xml" rel="self" type="application/rss+xml"/><description>Teng Wang</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Jan 2025 00:00:00 +0000</lastBuildDate><item><title>A Reversible Grayscale Method Based on Bit-Field Multi-Channel Fusion Encoding</title><link>https://willpan.xyz/ja/publications/wang-2025-a-reversible-grayscale-method-based-on/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2025-a-reversible-grayscale-method-based-on/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>グレースケール画像は計算量、記憶容量、伝送コストを削減できるため広く使われている。しかし多くの応用では後で元の色が再び必要になるため、変換は可逆であるべきである。すなわち、グレースケール画像が RGB 画像を復元するのに十分な色情報を保持していなければならない。&lt;/p>
+&lt;p>ヒストグラムシフトやウェーブレットパケットによるデータ隠蔽などの従来の可逆グレースケール化手法は、色の手がかりを輝度チャネルに埋め込む。通常は変換領域での追加の制約や複数の補助チャネルを必要とし、計算量とメモリが増える。深層学習手法は高い再構成忠実度に達するが、推論遅延が大きく、モデルが大きく、解釈性が限られ、学習データへの依存が強い。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は学習を必要としない。各 RGB 画素を HSV 色空間に変換し、色度成分（色相 H、彩度 S）と輝度成分（明度 V）を分離する。3 成分を a + b + c = 16 となる a、b、c ビットに量子化し、1 つの 16 ビットグレースケール画素のビットフィールド（H を上位ビット、V を下位ビット）に並べて書き込む。復号ではシフトとマスクでフィールドを読み戻す。全体の処理は量子化とビット演算のみからなり、量子化誤差を除いて厳密に可逆である。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2025-a-reversible-grayscale-method-based-on/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>正規化。&lt;/strong> 8 ビット RGB 画素の 3 チャネルを 255 で割り、[0, 1] に収める。&lt;/li>
+&lt;li>&lt;strong>RGB から HSV へ。&lt;/strong> 標準的な変換により、0°〜360° の角度で表す色相 H、彩度 S、明度 V を得る。H はさらに [0, 1) にスケーリングする。&lt;/li>
+&lt;li>&lt;strong>16 ビットの配分。&lt;/strong> 出力画素の 16 ビットを、H に a ビット、S に b ビット、V に c ビットと分ける。配分は画像の統計に従わせることができ、a と b を H と S の分散に比例させ、残りを c とする。論文は 4 つの例示方式も示しており、バランス型の方式 1 は (6, 4, 6) を用いる。&lt;/li>
+&lt;li>&lt;strong>量子化と詰め込み。&lt;/strong> H、S、V は知覚的に敏感な範囲を重視する非線形（ガンマ）写像を経て、それぞれ 2&lt;sup>a&lt;/sup>、2&lt;sup>b&lt;/sup>、2&lt;sup>c&lt;/sup> 段階に量子化され、I&lt;sub>G&lt;/sub> = (H&lt;sub>q&lt;/sub> ≪ (b + c)) | (S&lt;sub>q&lt;/sub> ≪ c) | V&lt;sub>q&lt;/sub> として詰め込まれる。結果は単一チャネルの 16 ビットグレースケール画像である。&lt;/li>
+&lt;li>&lt;strong>復号。&lt;/strong> ビットマスクとシフトで H&lt;sub>q&lt;/sub>、S&lt;sub>q&lt;/sub>、V&lt;sub>q&lt;/sub> を取り出し、逆量子化と標準的な HSV→RGB 変換で 8 ビット RGB 画素に戻す。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="パイプライン図。上段：木骨造の家並みを写した元の RGB 写真が Normalize、RGB to HSV、Bit-field Encode のブロックを経て可逆グレースケール画像になる。下段（赤）：グレースケール画像が Bit-field Decode、Fusion to HSV、HSV to RGB のブロックを経て再構成 RGB 画像になる。" loading="lazy">
+&lt;/a>&lt;figcaption>可逆グレースケール化の枠組み：符号化（正規化、RGB→HSV、ビットフィールド符号化）で RGB 画像を可逆グレースケール画像に変換し、復号（ビットフィールド復号、HSV への融合、HSV→RGB）でカラー画像を復元する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;p>(a, b, c) の選び方は、チャネル間で精度をどう配分するかのトレードオフである。人は色相の変化に敏感なため、著者らは目に見える色ずれを避けるために a ≥ 5（色相 32 段階）、バンディングを防ぐために c ≥ 6（明度 64 段階）を推奨している。色の少ない画像では b を減らせる。色相は円環的なので、非線形量子化により 0°/360° 付近の誤差を小さく保ち、Floyd–Steinberg 誤差拡散で残りの量子化誤差を空間的に分散させる。&lt;/p>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">方式 1 で &lt;strong>Kodak 画像 1 枚あたり符号化 3.71 ms、復号 7.01 ms&lt;/strong>。IDN は 175.30 / 125.24 ms、CNN ベース手法は 2486.75 / 2453.82 ms（表 II）。&lt;br>方式 1 で &lt;strong>Kodak の PSNR 34.80 dB、SSIM 0.9726&lt;/strong>。値は高いほど良く、PSNR は IDN（42.16 dB）や CNN ベース手法（37.40 dB）より低い（表 II）。&lt;br>方式 1 で &lt;strong>Urban100 / BSD500 / McMaster の PSNR は 34.06 / 34.48 / 32.20 dB&lt;/strong>、符号化・復号時間は 2.80〜3.82 ms（表 III）。&lt;/aside>
+&lt;p>評価には 4 つのデータセットを用いた：Kodak PhotoCD（24 枚）、Urban100（都市シーン 100 枚）、BSD500（自然風景 500 枚）、McMaster（18 枚）。学習ベースの可逆グレースケール化手法 2 つ（IDN と CNN ベース手法）と、MAE、PSNR、SSIM、FSIM、LPIPS で比較し、計時は AMD Ryzen 9 7945HX と NVIDIA GeForce RTX 4060 で行った。4 つのビット配分方式のうち、方式 1 (6, 4, 6) が最もバランスがよい。方式 2 (5, 5, 6) は Kodak で 4 方式中最高の SSIM（0.9779）に達し、方式 4 (6, 5, 5) は符号化 3.21 ms、復号 4.49 ms で最も速い。16 ビットファイルは Kodak でわずかに小さくもあり、方式 1 で 633.20 KB、IDN は 721.47 KB、CNN ベース手法は 660.87 KB である（表 II）。&lt;/p>
+&lt;p>この速度は忠実度を犠牲にしている。Kodak では IDN の PSNR が 42.16 dB、CNN ベース手法が 37.40 dB であるのに対し、本手法は 34.80 dB であり、著者らは最近の可逆データ隠蔽手法が 43.69 dB を報告していることにも言及している。著者らは本手法を、エッジや組込みシステムなど資源の限られた環境向けの軽量で解釈可能な代替手段と位置づけ、品質差を縮めるための適応的配分アルゴリズムと可逆圧縮、さらに遅延を削減するための FPGA/ASIC 実装を今後の課題としている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" alt="Kodak 写真 3 行（山間の渓流、漕ぎ手の乗った黄色いラフト、彩色された家）。それぞれ元画像、本手法のグレースケール画像、IDN、CNN ベース手法、方式 2 の提案手法によるカラー再構成を示す。" loading="lazy">
+&lt;/a>&lt;figcaption>Kodak 画像 3 枚での視覚比較：(k) 元画像、(l) 本手法のグレースケール画像、(m) IDN、(n) CNN ベース、(o) 方式 2 の提案手法。論文の図 2。&lt;/figcaption>
+&lt;/figure></description></item><item><title>FPD: Fringe Photometric Deflectometry when Fringe Meets Photometric Stereo</title><link>https://willpan.xyz/ja/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>多くの工業部品の表面は、純粋なマット面でも純粋な鏡面でもない。たとえばスマートフォンの背面では、光沢の強いロゴが鏡面反射の弱い表面上にあり、傷や指紋汚れなどの欠陥をその両方で見つける必要がある。確立された 2 つの光学手法は、それぞれ半分しかカバーしない。照度差ステレオ（PS）は複数の照明方向で撮影した画像から表面法線を復元する。拡散（ランバート）領域ではよく機能するが、鏡面ハイライトが現れると性能が落ちる。位相計測デフレクトメトリ（PMD）は正弦波縞の反射から表面勾配を計測する。鏡面では高精度だが、縞コントラストが低いマット領域では信頼性に欠ける。&lt;/p>
+&lt;p>その結果、鏡面ハイライトや拡散テクスチャが支配的な場合、既存の検査手法は微細な欠陥を見逃しやすい。両手法を統合した先行研究は少なく、写真測量と PS を組み合わせたもの、ライン構造化光と PS を融合したものがあるが、後者は高反射領域で困難を抱えていた。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" alt="左：Coaxial Mode と記された模式図。カメラがビームスプリッタ越しに真下を撮影し、側面にパターンスクリーンがある。中：装置の写真。点灯したパターンスクリーンの上にレンズ、下に試料があり、部品に 1 から 4 の番号が付く。右：銀色のスマートフォン背面の写真。カメラレンズ、中央のロゴ、その下の指紋汚れが見える。" loading="lazy">
+&lt;/a>&lt;figcaption>実験プラットフォーム：(a) 同軸システムの模式図、(b) ハードウェア（1 は取付構造、2 はカメラ、3 はプロジェクタ、4 は被測定物）、(c) 検査対象のスマートフォン背面パネル（光沢ロゴと指紋汚れを含む）。論文の図 3、各パネルを横に並べたもの。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>FPD は 1 回の撮像サイクルで両手法のデータを取得し、PMD 分岐と PS 分岐で処理したうえで、出力を画素ごとに融合する。PMD 分岐は各画素の鏡面反射の強さも計測し、その値が融合重みを決める。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>1 回の撮像サイクル。&lt;/strong> プロジェクタは 3 種類のパターンを表示する。PS 用に四象限照明を模擬する二値パターンと、PMD 用の水平（fringe-x）・垂直（fringe-y）正弦波縞である。カメラは 1 サイクルあたり 12 枚を撮影する。&lt;/li>
+&lt;li>&lt;strong>PMD 分岐。&lt;/strong> 各画素の 4 枚の位相シフト縞画像から、平均強度を A、縞の変調から鏡面反射成分 S を求め、拡散反射成分は D = A − S、光沢度は S / A とする。多周波位相アンラッピングで絶対位相を求め、その x・y 方向の微分から位相勾配の大きさ P を得る。&lt;/li>
+&lt;li>&lt;strong>PS 分岐。&lt;/strong> 4 枚の二値パターン画像は、PMD の鏡面・拡散反射マップを事前情報として用い、「画像数 × 画素数」の強度行列を構成する。その特異値分解から表面法線を求め、表面勾配と平均曲率 H を計算する。計算には CUDA による高速化を用いる。&lt;/li>
+&lt;li>&lt;strong>反射特性に基づく重み。&lt;/strong> 各画素の重みは w&lt;sub>PMD&lt;/sub> = S / (S + D)、w&lt;sub>PS&lt;/sub> = D / (S + D) である。光沢画素は PMD に、拡散寄りの画素は PS に依存し、その間は滑らかに遷移する。&lt;/li>
+&lt;li>&lt;strong>融合。&lt;/strong> 結果は R = w&lt;sub>PMD&lt;/sub>·P + w&lt;sub>PS&lt;/sub>·H である。縞が信頼できる領域では PMD が、拡散反射の細部を保つべき領域では PS が主となる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="赤枠で構成された縦方向のフローチャート：プロジェクタ上の縞パターン（二値、垂直縞、水平縞）、画像取得（各パターン下のスマートフォン画像）、平均強度・拡散・光沢度・鏡面反射マップを含む PMD 特徴抽出パネル、曲率マップを出力する PS 分岐、適応重みの計算、位相勾配マップ、適応融合、最終結果マップ。" loading="lazy">
+&lt;/a>&lt;figcaption>FPD のフレームワーク：パターン投影、画像取得、PMD 特徴抽出（平均強度、拡散、光沢度、鏡面反射マップと位相勾配）、PS 曲率マップ、適応重み、適応融合。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>光沢ロゴ上の傷：&lt;/strong> PS 平均曲率マップでは見えず、PMD と FPD では保たれる（図 4）。&lt;br>&lt;strong>ロゴ外の指紋汚れ：&lt;/strong> PMD 位相勾配マップでは見えず、PS と FPD では保たれる（図 4）。&lt;br>&lt;strong>Smart3（商用検査ソフトウェア）による欠陥検出：&lt;/strong> PS に基づく検出は強い鏡面反射領域で、PMD に基づく検出は反射の弱い領域で失敗し、FPD の結果は両方の検出を可能にする（図 7）。&lt;/aside>
+&lt;p>試験対象は、拡散反射と鏡面反射の両方を示す iPhone の背面である。プロジェクタ、カメラ、取付構造からなるプラットフォームで、二値・fringe-x・fringe-y パターンの 12 枚サイクルで撮像し、Intel Core i5-13500 CPU と NVIDIA GeForce RTX 3060 GPU を搭載した PC で処理した。比較は同一撮像から得た 3 つの再構成マップ、すなわち PS 平均曲率マップ、PMD 位相勾配マップ、FPD 融合結果の間で行い、著者らは FPD の結果が両種類の特徴についてより完全で一貫していると評価している。続いて、OPT Machine Vision の商用検査ソフトウェア Smart3 で 3 つのマップそれぞれに欠陥検出を行った。傷検出と、線抽出による汚れ検出である。FPD は商用欠陥検査ソフトウェアにも組み込まれている。&lt;/p>
+&lt;p>著者らは、統合システムのキャリブレーションと複雑な表面の高さ計測を今後の課題として挙げている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" alt="スマートフォン背面の灰色のレリーフ状マップ 3 枚。左：PS 平均曲率。ロゴの輪郭が見え、下の指紋は薄い。中：PMD 位相勾配。ほぼ平坦な灰色で、中央に細い斜めの傷線がある。右：FPD 融合。エッジが鮮明で、ロゴを横切る傷とその下の指紋の両方が見える。" loading="lazy">
+&lt;/a>&lt;figcaption>表面再構成結果：(a) PS 平均曲率マップ、(b) PMD 位相勾配マップ、(c) FPD 融合結果。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-detection.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-detection.webp" alt="同じ 3 枚のマップに検出枠を重ねたもの。左：PS。ロゴ上の枠はほぼ空で、指紋の枠は緑の検出結果で埋まる。中：PMD。ロゴの枠に緑の傷線があり、指紋の枠は赤で空。右：FPD。ロゴの枠に緑の傷線があり、指紋の枠も緑の検出結果で埋まる。" loading="lazy">
+&lt;/a>&lt;figcaption>Smart3 による各マップの欠陥検出：(a) PS に基づく検出、(b) PMD に基づく検出、(c) FPD に基づく検出。論文の図 7。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

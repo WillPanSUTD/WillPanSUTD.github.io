@@ -33,6 +33,21 @@ export default function mount(el, { kit, lang }) {
       cross: "交叉注意力（X ↔ Y）", sm: "稀疏匹配（top-k）",
       ot: "稠密细化（最优传输）", ransac: "RANSAC → R, t",
     },
+    ja: {
+      steps: [
+        "2 つの疎点：p は椅子の上端、q は机の角。3D 空間では近く、局所形状も相対位置もよく似ている。",
+        "sparse-through-dense：疎点は密な点の部分集合であり、密な点上に半径制約付きの K 近傍グラフを構築する。",
+        "密なグラフ上で Dijkstra 法により最短経路を求め、p から q への測地距離を得る。表面に沿うと 2 点は遠い。",
+        "法線が方向を与える。PCA 法線は向きが不定なため角の正弦のみを用い、法線を反転しても値は変わらない。",
+        "測地距離、ユークリッド距離、2 つの正弦をトポロジー構造符号化に写像し、セルフアテンションのキーに加える。続いてクロスアテンション、疎マッチング、密な精緻化、RANSAC で R, t を求める。",
+      ],
+      close: "直線距離：短", geo: "測地距離：長",
+      knn: "密な点上の K 近傍グラフ", dense: "密な点", sparse: "疎な点",
+      flip: "法線を反転", same: "sin α 不変",
+      enc: "点ペア符号化 S(·)", self: "自己注意：キー + 符号化",
+      cross: "相互注意（X ↔ Y）", sm: "疎な対応付け（top-k）",
+      ot: "密な精緻化（最適輸送）", ransac: "RANSAC → R, t",
+    },
   }, lang);
 
   const { ink, body, accent, mute, bg } = kit.palette();

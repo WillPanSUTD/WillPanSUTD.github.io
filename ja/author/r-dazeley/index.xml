@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>R Dazeley | パン・ウェイ</title><link>https://willpan.xyz/ja/author/r-dazeley/</link><atom:link href="https://willpan.xyz/ja/author/r-dazeley/index.xml" rel="self" type="application/rss+xml"/><description>R Dazeley</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Mon, 01 Apr 2024 00:00:00 +0000</lastBuildDate><item><title>TopFormer: Topology-Aware Transformer for Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2024-topformer/</link><pubDate>Mon, 01 Apr 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2024-topformer/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>点群レジストレーションは、部分的に重なる 2 つのスキャンを揃える回転と並進を推定する問題である。多くの学習ベース手法は、各点を局所幾何で記述し、記述子をマッチングし、RANSAC で外れ値を除いて変換を求める。近年の Transformer ベース手法はサブサンプリングした疎な点集合上で動作し、各疎点が他のすべての疎点にアテンションを向ける。一部の手法は点の相対位置も加え、各点の位置をアテンションに知らせる。&lt;/p>
+&lt;p>しかしサブサンプリングでは細かな構造が失われ、2 つの疎点が空間的には近いが表面に沿っては遠い場合、相対位置も役に立たない。論文の例は、机の角の隣にある椅子の上端である。2 点は同じ近傍にあるため局所幾何が似ており、デカルト空間で近いため相対位置でもほとんど区別できない。その結果、特徴が曖昧になり誤対応を招く。密な点群では、表面に沿った一方から他方への経路が長いため違いは明らかだが、疎な点ではそれを捉えにくい。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-problem.webp" alt="室内スキャンの 4 つのビュー：青と黄の点群、椅子の上端と机の角を結ぶ短い直線経路と長い表面経路、対応線。通常の Transformer は TopFormer より赤線が多い。" loading="lazy">
+&lt;/a>&lt;figcaption>椅子の上端（黄色の星）と机の角（赤い点）はユークリッド距離では近い（a）が、表面に沿った測地距離では遠い（c）。緑線は最短経路。ユークリッド情報のみを用いる通常の Transformer は多くの誤対応を生じ（b の赤線）、TopFormer では少ない（d）。論文の図 1 より。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>TopFormer は coarse-to-fine のレジストレーションパイプラインに従い、要素を 1 つだけ加える。それが、疎な点の各ペアが表面に沿ってどうつながっているかを Transformer に伝えるトポロジー構造符号化である。疎な点は密な点の部分集合なので、この表面情報は密な点群上で測定して疎な点に渡すことができる。著者らはこれを sparse-through-dense 戦略と呼ぶ。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2024-topformer/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-topformer/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>空間的には近く、表面に沿っては遠い。&lt;/strong> KPConv エンコーダが疎と密の 2 階層で局所特徴を抽出する。椅子の上端と机の角のような 2 つの疎点はエンコーダには似て見え、相対位置でもほとんど区別できない。&lt;/li>
+&lt;li>&lt;strong>密なグラフの中の疎点。&lt;/strong> ダウンサンプリングには最遠点サンプリングを用いるため、すべての疎点は密な点でもある。TopFormer は密な点上に K 近傍グラフを構築し、半径 τ より短いエッジのみを残す。&lt;/li>
+&lt;li>&lt;strong>最短経路による測地距離。&lt;/strong> 2 つの疎点 p と q について、密なグラフ上で Dijkstra 法を実行し、表面に沿った最短経路の長さである p から q への測地距離を得る。&lt;/li>
+&lt;li>&lt;strong>法線から得る、符号に依存しない方向。&lt;/strong> PCA で推定した法線には向きがなく、スキャンは任意の姿勢をとりうるため、法線を一貫して向き直すのは難しい。そこで TopFormer は、p における法線と p から q へのベクトルのなす角、および 2 つの法線のなす角の正弦を用いる。法線を反転すると角 α は π − α になるが、正弦は変わらない。&lt;/li>
+&lt;li>&lt;strong>アテンション内の符号化とマッチング。&lt;/strong> 測地距離、ユークリッド距離、2 つの正弦を正弦関数で写像してトポロジー構造符号化とし、セルフアテンションのキーに加える。続いてクロスアテンションで 2 つの点群が情報を交換し、信頼度行列から疎点を対応付け、最適輸送層で密な階層において対応を精緻化し、RANSAC で最終的な回転と並進を推定する。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-encoding.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-encoding.webp" alt="図：グラフとして結ばれた灰色の密な点、点線の直線で結ばれた赤い点 p と青い点 q、シアンの密な点を通る緑の経路 g1〜g9、p と q における法線の矢印と角 α、β。" loading="lazy">
+&lt;/a>&lt;figcaption>トポロジー構造符号化。疎点 p（赤）と q（青）の間で、密な点の KNN グラフを通る最短経路（シアンの点を通る緑の矢印）が測地距離を与え、これを p から q へのベクトルおよび p と q の法線と組み合わせる。論文の図 4 より。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-method.webp" alt="アーキテクチャ図：黄と青の点群 X、Y が KPConv エンコーダに入り、トポロジー構造符号化、セルフアテンション、クロスアテンションを備えたトポロジー考慮 Transformer が信頼度行列を出力し、最適輸送、相互 top-k 選択、RANSAC により位置合わせされた点群と R、t を得る。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。KPConv エンコーダが疎な点と密な点およびその特徴を出力する。トポロジー構造符号化を疎な特徴と統合してセルフアテンションとクロスアテンションを行う。信頼度行列から得た疎な対応が密な対応を制約し、密な対応は密な階層で（最適輸送と相互 top-k 選択により）精緻化されてから RANSAC に渡される。論文の図 3 より。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">対応数 5,000 のとき、&lt;strong>3DMatch で 92.4 %、3DLoMatch で 75.1 % のレジストレーション再現率&lt;/strong>（RMSE 0.2 m 未満で位置合わせされたスキャンペアの割合）。GeoTransformer は 92.0 % と 75.0 %（表 1）。&lt;br>&lt;strong>KITTI ではレジストレーション再現率 99.8 %&lt;/strong>、相対並進誤差は &lt;strong>6.7 cm&lt;/strong> で比較手法中最小（表 2）。&lt;br>トポロジー構造符号化を除くと、3DMatch と 3DLoMatch での再現率は &lt;strong>89.7 % と 67.4 %&lt;/strong> に低下（表 3）。&lt;/aside>
+&lt;p>屋内実験には 3DMatch と、重複率 10–30 % のスキャンペアからなる低重複サブセット 3DLoMatch を用いた。レジストレーション再現率は、推定変換の RMSE が 0.2 m 未満のペアの割合であり、RANSAC を 50K 回反復して算出する。両サブセットにおいて、試したすべての対応数（5,000 から 250 まで）で TopFormer のレジストレーション再現率は最高または同率最高であり、3DMatch での特徴マッチング再現率は 98.4 % から 98.7 % の間を保つ。&lt;/p>
+&lt;p>インライア率は対応数 5,000 では GeoTransformer を下回る（3DMatch で 71.7 % 対 71.9 %、3DLoMatch で 37.2 % 対 43.5 %）が、対応数が少ないほど上回り、たとえば 1,000 では 3DMatch で 82.8 % 対 76.0 %、3DLoMatch で 53.1 % 対 46.2 % である。屋外の KITTI オドメトリデータでは比較手法の多くがすでに 99.8 % の再現率に達しており、TopFormer も同等で、回転誤差は 0.27° である。&lt;/p>
+&lt;p>アブレーション実験では、符号化の両要素がともに寄与することが示された。測地距離を除くと、レジストレーション再現率は 3DMatch で 92.4 % から 90.3 % に、3DLoMatch で 75.1 % から 72.3 % に低下し、法線ベースの方向項を除くと 91.9 % と 73.9 % に低下する。符号化を完全に除いて通常の Transformer にすると、再現率は 2.7 ポイントと 7.7 ポイント、インライア率は 8.6 ポイントと 5.6 ポイント低下する。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-results.webp" alt="3 組のスキャンペアの黄と青のレジストレーション結果のグリッドと拡大図：行は重複率 43.1 % の 3DMatch、19.5 % の 3DLoMatch、68.4 % の KITTI、列は入力、真値、TopFormer、通常の Transformer、GeoTransformer。" loading="lazy">
+&lt;/a>&lt;figcaption>3DMatch（重複率 43.1 %）、3DLoMatch（19.5 %）、KITTI（68.4 %）でのレジストレーション例：入力、真値、および TopFormer、通常の Transformer、GeoTransformer の結果と拡大図。論文の図 5 より。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Weighted Point Cloud Normal Estimation</title><link>https://willpan.xyz/ja/publications/wang-2023-weighted-normal/</link><pubDate>Sat, 01 Jul 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2023-weighted-normal/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" alt="三次元モデルの黄色い点群上でパッチが丸で囲まれている。(a) 一様な重みでパッチの法線を回帰すると、赤い予測矢印が緑の真値からずれる。(b) 点を重みで色分けすると、赤い矢印が緑にほぼ一致する。誤差マップ (c) と (d) では重み付き版の誤差がはるかに小さい。" loading="lazy">
+&lt;/a>&lt;figcaption>一様な重みでパッチの法線を回帰する場合（a）は、点ごとの重みを先に予測してそれで回帰する場合（b、d）より法線誤差（c）が大きい。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は各点の法線をその周囲の局所パッチから回帰し、パッチ内の点を中心点への関連度に応じて重み付けすることを学習する。学習は 2 段階からなる。対照事前学習の段階で点エンコーダと重み回帰器にパッチと法線の関係を学ばせ、法線推定の段階でそれらを法線回帰器とともに微調整する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>局所パッチ。&lt;/strong> 各点のパッチは N 個の最近傍点からなる（実験では N = 700）。パッチは単位球へ正規化し、パッチの PCA で求めた回転 R で整列する。&lt;/li>
+&lt;li>&lt;strong>一様な重みの限界。&lt;/strong> すべての点を等しく重み付けして法線を回帰すると、関連の低い近傍点が推定を真の法線から引き離す。&lt;/li>
+&lt;li>&lt;strong>学習される点の重み。&lt;/strong> DGCNN の EdgeConv 層からなる点エンコーダが点ごとの特徴を出力し、MLP の重み回帰器が各点の重みを予測する。学習目標は中心点の真の法線と各近傍点の真の法線のなす角の余弦の 2 乗であり、法線が近い点ほど関連度が高いとみなす。重みは特徴に要素ごとに乗じられ、F′ = W ⊙ F となる。&lt;/li>
+&lt;li>&lt;strong>対照事前学習。&lt;/strong> もう一方の分岐が中心点の真の法線を MLP で符号化する。両方の特徴は射影ヘッドを通り、温度付き交差エントロピー損失により各「パッチ–法線」対を引き寄せ、バッチ内の他の対を遠ざける。この損失に重み損失を加える。&lt;/li>
+&lt;li>&lt;strong>重み付き法線回帰。&lt;/strong> 事前学習した点エンコーダと重み回帰器を、全結合層からなる法線回帰器とともに微調整する。損失は余弦損失に重み損失を加えたものである。予測法線は正規化したのち R⁻¹ で元の向きへ戻す。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">ガウスノイズを加えた PCPNet 形状の 4 つのノイズレベル平均で、&lt;strong>法線角度の RMSE 17.42°&lt;/strong>、比較手法中で最小（AdaFit 17.66°、DeepFit 18.14°、PCA の最良設定 20.23°）（表 I）。&lt;br>&lt;strong>0.60 %、0.84 %、1.20 % のノイズレベルで誤差が最小&lt;/strong>（ノイズはバウンディングボックス対角長に対する割合）。例えば 1.20 % で 21.48°、AdaFit は 21.94°（表 I）。&lt;br>PCPNet 検証セットでは、完全なパイプラインが &lt;strong>14.46°&lt;/strong>、余弦損失のみで学習したベースラインは 21.15°（表 II）。&lt;/aside>
+&lt;p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。&lt;/p>
+&lt;p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="Boxunion 形状を法線誤差で青（低）から赤（高）に色分けしたグリッド。ノイズ 0.60 %、0.84 %、1.20 % で Ours、AdaFit、DeepFit、Nesti-Net の順に並び、各結果の下に RMSE がある。どの行でも Ours の数値が最小。" loading="lazy">
+&lt;/a>&lt;figcaption>3 つのノイズレベルにおける Boxunion 形状の法線誤差。各行で Ours の RMSE が最小。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-kinect.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-kinect.webp" alt="Kinect Fusion の 3 スキャン（胸像 2 体と幾何形状 1 つ）を、清浄、ノイズあり、Ours、AdaFit、Nesti-Net の誤差マップとして RMSE 付きで示す。各形状で Ours の値が最小。" loading="lazy">
+&lt;/a>&lt;figcaption>Kinect Fusion データセットの実スキャン：データセットの清浄な法線に対する各手法の法線誤差。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" alt="建物の外壁と駐車中の車を含む街路シーンの点群を、法線の向きで色分けしたサーフェルとして描画し、拡大枠を付したもの。Ours、AdaFit、DeepFit、Nesti-Net の順。" loading="lazy">
+&lt;/a>&lt;figcaption>Paris-rue-Madame 街路スキャンで推定した法線（向きで色分け）と拡大領域。論文の図 5。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

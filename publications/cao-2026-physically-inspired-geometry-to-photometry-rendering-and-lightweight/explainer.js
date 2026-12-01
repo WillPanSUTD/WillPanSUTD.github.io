@@ -38,6 +38,23 @@ export default function mount(el, { kit, lang }) {
       net: "YOLO-WaveletTiny", wds: "WDSConv（主干）", iwu: "IWUpsample（颈部）",
       lowf: "低频", highf: "高频", detect: "凹坑",
     },
+    ja: {
+      steps: [
+        "ラインレーザスキャナが溶接部の深度マップを出力する。ピットの深さはサブミリ程度しかなく、灰色の深度マップでは周囲の正常なビードとほとんど区別できない。",
+        "深度ヒストグラムから作ったルックアップテーブルで深度を色に写像する。ビン幅は Freedman–Diaconis 則で決め、累積分布で各深度の色を青（低）から緑を経て赤（高）へ割り当てる。",
+        "各画素の法線は、近傍画素へ向かう 2 本の対角ベクトルの外積で得る。正常なビードでは法線がなだらかに変化し、ピットの縁では急変する。",
+        "Phong シェーディングが法線を明るさに変換する：環境光 + 拡散反射（N·L）+ 鏡面反射（(R·V)ⁿ）。疑似カラー画像にこの明るさを掛けるとレンダリング画像が得られ、ピットの縁が際立つ。",
+        "レンダリング画像を YOLO-WaveletTiny に入力する。バックボーンの WDSConv は Haar ウェーブレットで特徴を低周波 1 つと高周波 3 つのサブバンドに分解し、ネックの IWUpsample は逆ウェーブレット変換で解像度を復元する。",
+      ],
+      profile: "溶接部の断面", depth: "深度マップ（灰色）", pseudo: "疑似カラー画像",
+      rendered: "レンダリング画像", pit: "ピット", pitSize: "ピット（サブmm）", bead: "ビード", height: "高さ",
+      hist: "深度ヒストグラム", cdf: "累積分布", lut: "LUT", low: "低", high: "高",
+      normals: "表面法線", smooth: "なだらか", abrupt: "急変",
+      light: "光源 L", view: "視線 V", bright: "明るさ I", formula: "I = Ia + Id + Is",
+      product: "C′ = I × C",
+      net: "YOLO-WaveletTiny", wds: "WDSConv（バックボーン）", iwu: "IWUpsample（ネック）",
+      lowf: "低周波", highf: "高周波", detect: "ピット",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

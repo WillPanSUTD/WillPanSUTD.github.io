@@ -26,6 +26,18 @@ export default function mount(el, { kit, lang }) {
       reject: "桌 ≠ 椅", aligned: "已对齐", rgb: "RGB → DINOv2",
       cls: ["墙", "桌", "椅"],
     },
+    ja: {
+      steps: [
+        "同じ部屋を異なる視点から撮った 2 つの部分 3D スキャン。形状だけでは机の天板と椅子の座面がよく似ている。",
+        "SemReg は事前学習済み DINOv2 で RGB 画像から意味特徴を抽出し、3D 点に投影する。図の色が意味を表す。",
+        "クエリ点に対し、意味事前分布が他方のスキャンで意味の近い領域を示し、クロスアテンションがそこに集中する。",
+        "意味の近い領域間でのみ対応を取るため、天板と座面の誤対応は除去される。",
+        "残った対応から剛体変換を推定し（RANSAC）、2 つのスキャンが位置合わせされる。",
+      ],
+      src: "ソース X", tgt: "ターゲット Y", query: "クエリ点", prior: "意味事前分布",
+      reject: "机 ≠ 椅子", aligned: "整列済み", rgb: "RGB → DINOv2",
+      cls: ["壁", "机", "椅子"],
+    },
   }, lang);
 
   const { ink, body, accent, mute, bg } = kit.palette();

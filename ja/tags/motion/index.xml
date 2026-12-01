@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Motion | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/motion/</link><atom:link href="https://willpan.xyz/ja/tags/motion/index.xml" rel="self" type="application/rss+xml"/><description>Motion</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sun, 01 Jan 2023 00:00:00 +0000</lastBuildDate><item><title>3D reconstruction of moving object by double sampling based on phase shifting profilometry</title><link>https://willpan.xyz/ja/publications/zhang-2023-double-sampling/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2023-double-sampling/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフト形状計測（PSP）は、高精度、ロバスト性、全視野計測を特長とする、最もよく使われる三次元計測技術の 1 つである。プロジェクタが位相をずらした正弦波縞パターンを少なくとも 3 枚物体に投影し、カメラが別の角度からそれを観測する。物体の高さが縞を歪ませ、変形した縞の位相とシステムパラメータから三次元形状を算出する。複数の画像が必要なため、従来の PSP では再構成中に物体が静止している必要がある。縞の投影・撮影中に物体が動くと誤差が入り込む。&lt;/p>
+&lt;p>先行研究には、物体の運動を追跡してそれによる誤差を補償するもの、隣接フレームの三次元データ間で運動を推定するもの、シフトしたグレイコードを用いた高速撮像系を使うものがある。物体の始状態と終状態から運動を推定する手法は等速運動に限られ、1 枚の縞パターンから位相を復元する深層学習手法はネットワークの学習に時間がかかりリアルタイム実行が難しい。そこで著者らは、リアルタイムの位相シフト計測に適した運動誤差補償手法を探る。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-problem.webp" alt="MATLAB のプロット 2 枚。左 (a)：450 × 450 画素格子上の上面図の高さマップ。大部分が濃い青で、水色の縦筋が散在し、x = 255 付近に明るい黄色の縦線が 1 本ある。右 (b)：縦軸が 10 の 17 乗でスケーリングされた三次元曲面プロット。平らなブロックではなく、高く薄い壁といくつかの断片化した板が現れている。" loading="lazy">
+&lt;/a>&lt;figcaption>従来の PSP で再構成した運動物体のシミュレーション画像：(a) 再構成結果、(b) 同じ結果を別の角度から見たもの。結果には大きな誤差が含まれる。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は画像の撮影方法と位相の計算方法を変える。カメラは投影される縞パターンごとに 2 回トリガされるため、同じ縞の下で撮った 2 枚の画像は物体の運動だけが異なる。追跡により運動が既知であれば、最小二乗モデルが連続する 3 枚の画像から物体の位相を復元し、重なり合う 3 枚組ごとに位相マップが 1 枚得られる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2023-double-sampling/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>縞 1 枚につき 2 回撮影。&lt;/strong> カメラとプロジェクタにトリガ制御装置を追加する。プロジェクタは N 枚の縞画像を設定した速度で投影し、各投影周期内でカメラを 2 回トリガする。縞 I&lt;sub>1&lt;/sub> の投影中に I&lt;sub>11&lt;/sub> と I&lt;sub>12&lt;/sub> を、I&lt;sub>2&lt;/sub> の投影中に I&lt;sub>21&lt;/sub> と I&lt;sub>22&lt;/sub> を撮影し、以下同様に続ける。&lt;/li>
+&lt;li>&lt;strong>運動と位相シフトの分離。&lt;/strong> 同じ投影縞の下で撮影した 2 枚（I&lt;sub>11&lt;/sub> と I&lt;sub>12&lt;/sub> など）の間には PSP の位相シフトがなく（δ&lt;sub>1&lt;/sub> = 0）、物体の運動だけが異なる。異なる縞の下で撮影した画像には PSP の位相シフト δ&lt;sub>2&lt;/sub> = 2π/N も加わる。そこで 3 枚の画像 I&lt;sub>11&lt;/sub>、I&lt;sub>12&lt;/sub>、I&lt;sub>21&lt;/sub> をまとめて解析する。&lt;/li>
+&lt;li>&lt;strong>運動の追跡。&lt;/strong> 物体を追跡し、その運動を表す回転行列と並進ベクトルを得る。そこから、各点の運動前後の位置を対応づける座標変換 (f&lt;sub>n&lt;/sub>, g&lt;sub>n&lt;/sub>) が導かれる。&lt;/li>
+&lt;li>&lt;strong>最小二乗による位相の解法。&lt;/strong> 3 枚の画像をそれぞれ A + B cos(ϕ + δ&lt;sub>k&lt;/sub>) + C sin(ϕ + δ&lt;sub>k&lt;/sub>) と書く。A、B、C は未知数、ϕ は変換後の座標における基準面の位相である。3 枚（N = 3）にわたる二乗誤差を最小化すると X = [A B C]&lt;sup>T&lt;/sup> に関する線形方程式 D X = E が得られ、物体による位相変化は φ = tan&lt;sup>−1&lt;/sup>(−C/B) となる。その後、位相とシステムパラメータから物体を再構成する。&lt;/li>
+&lt;li>&lt;strong>画像の多重化。&lt;/strong> 連続する 3 枚ごとに物体位相マップが 1 枚得られるため、組は重なり合い、新しい画像ごとに新しいフレームが始まる。従来の PSP では各フレームに 3 枚の投影パターンが必要である。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-method.webp" alt="時間軸に沿った 4 行のタイミング図。プロジェクタのトリガ：各投影の開始時に短いパルス 1 つ。プロジェクタの照射：I1、I2（ともに赤で塗りつぶし）、I3 と記された長いハイ期間。カメラ撮影：各照射期間内に短いパルス 2 つ。I11 と I12（黄色）、I21（黄色）と I22、I31 と I32 と記されている。カメラのトリガ：投影 1 回につきパルス 2 つ、撮影と破線で揃えられている。" loading="lazy">
+&lt;/a>&lt;figcaption>カメラとプロジェクタのトリガシーケンス。カメラは各投影縞の間に 2 枚を撮影する。黄色で強調した I&lt;sub>11&lt;/sub>、I&lt;sub>12&lt;/sub>、I&lt;sub>21&lt;/sub> が、まとめて解析する 3 枚である。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-multiplex.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-multiplex.webp" alt="縞画像の模式図 2 つ。上 (a)：I1、I2、I3、I1、I2、I3 と記された縞画像 6 枚。括弧が最初の 3 枚を Frame1、次の 3 枚を Frame2 にまとめる。下 (b)：I1、I2、I3、I1 の下にそれぞれ 2 枚ずつ、計 8 枚の縞画像。ずらして配置した括弧が重なり合う画像の組を Frame1〜Frame6 にまとめる。" loading="lazy">
+&lt;/a>&lt;figcaption>縞投影の戦略：(a) 従来の PSP で再構成されるフレーム。(b) 提案手法で再構成されるフレーム。重なり合う画像の組ごとに 1 フレームが得られる。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>縞パターン間で 10 画素移動するシミュレーション物体&lt;/strong>：提案手法はブロックを再構成できるが、同じ画像に従来の PSP を適用すると大きな誤差が生じる（図 5、図 6）。&lt;br>&lt;strong>投影縞 1 枚につき画像 2 枚&lt;/strong>、カメラとプロジェクタに付けたトリガ制御装置で撮影（図 1）。&lt;br>縞画像の多重化により &lt;strong>連続する 3 枚ごとに物体位相マップ 1 枚&lt;/strong>（図 2）。&lt;br>カメラが縞 1 枚につき 2 回撮影するため、&lt;strong>撮影フレームレートはプロジェクタの最高フレームレートの 2 倍&lt;/strong>。&lt;/aside>
+&lt;p>本手法はシミュレーションで検証している。静止物体と、2 枚の縞パターンごとに左から右へ 10 画素移動する物体について縞パターンをシミュレーションした。比較のため、静止時のパターンは従来の PSP で再構成する。運動時には、同じ投影縞の下で撮影した画像には物体の運動のみが含まれ、異なる縞の下の画像には縞の位相シフトと運動の両方が含まれる。物体を追跡して運動の回転行列と並進ベクトルを計算し、提案モデルで位相を計算し、多重化により 3 枚ごとに物体位相マップを得る。異なるフレームでのこれらの位相マップから、運動するブロックの高フレームレートな三次元再構成が得られる（図 5）。同じ画像に従来の PSP を適用すると大きな誤差が現れる（図 6）。&lt;/p>
+&lt;p>結論で著者らは、本手法は新たに導出した式と、3 ステップ位相シフトのうち最初の 2 枚の縞パターンの投影だけで運動物体を再構成でき、PSP の利点を失わずに低コストで撮影フレームレートを 2 倍にできると述べている。従来の PSP との比較は図 5 と図 6 で視覚的に示されている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2023-double-sampling/fig-results.webp" alt="上 (a)：黄、青、緑の位相マップ 4 枚。縦縞と内側の正方形領域があり、各フレームに 1 枚。左下 (b)：450 × 450 画素格子上の上面図の高さマップ。濃い青の枠の中に黄色の正方形。右下 (c)：上面が黄色の平らなブロックの三次元曲面プロット。" loading="lazy">
+&lt;/a>&lt;figcaption>提案手法による運動物体の再構成：(a) 異なるフレームでの位相マップ、(b) 再構成結果、(c) 再構成結果を別の角度から見たもの。論文の図 5。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Automated reconstruction of multiple objects with individual movement based on PSP</title><link>https://willpan.xyz/ja/publications/lu-2020-automated-multiple/</link><pubDate>Tue, 01 Sep 2020 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2020-automated-multiple/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフトプロフィロメトリ（PSP）は、位相をずらした複数枚の正弦波縞（通常は 3 枚以上）を物体に投影し、カメラで捉えた位相から形状を復元する。複数枚の画像を必要とするため、撮影中は物体が静止していなければならない。物体が動くと縞画像どうしが対応しなくなり、設計した位相シフト量も崩れるため、結果に誤差が生じる。&lt;/p>
+&lt;p>著者らの先行研究は、物体の運動を回転行列と並進ベクトルで記述し、その情報を再構成モデルに組み込むことで運動に対処した。互いに離れた複数の物体も再構成できたが、すべての物体が同じ運動をする場合に限られていた。実際には物体ごとに運動が異なるほうが一般的であり、個別に運動する複数物体を再構成すると既存の手法では誤差が生じる。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-problem.webp" alt="暗い背景上の 2 台のおもちゃの車の上面写真 4 枚：(a) では車は青く縞がない。(b)〜(d) では赤と青の横縞が車を覆い、車は画像ごとに平行移動・回転している。" loading="lazy">
+&lt;/a>&lt;figcaption>実験に用いた 2 台の車の模型：(a) 縞のない画像、(b)–(d) 各車が個別に運動する間に撮影した 3 ステップ PSP の縞画像。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は物体ごとに個別の運動記述を与える。まず各物体を見つけ、縞画像列の中で 1 つずつ追跡し、回転と並進を別々に計算し、最後に各物体自身の運動情報を用いて位相を求める。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2020-automated-multiple/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>縞と物体画像の分離。&lt;/strong> 縞を赤色で投影し、カラーカメラで撮影する。赤成分は縞情報を含み位相計算に使う。青成分では縞が除かれ、追跡と特徴抽出に用いる純粋な物体画像となる。&lt;/li>
+&lt;li>&lt;strong>物体の識別。&lt;/strong> 青成分画像で、OTSU 自動しきい値処理により物体と背景を分ける。しきい値処理で 1 つの物体が複数に分かれることがあるため、膨張処理で再びつなぎ、各物体の輪郭から外接矩形を得る。&lt;/li>
+&lt;li>&lt;strong>KCF による各物体の追跡。&lt;/strong> 各外接矩形内の物体をテンプレートとし、Kernelized Correlation Filters（KCF）トラッカーが次の縞画像で新しい外接矩形を見つける。新しい矩形が以降の画像のテンプレートとなる。&lt;/li>
+&lt;li>&lt;strong>各物体の運動推定。&lt;/strong> SIFT が運動前後の物体の特徴点とその対応関係を求める。これらの点から、特異値分解（SVD）で物体ごとに回転行列と並進ベクトルを得る。&lt;/li>
+&lt;li>&lt;strong>物体ごとの再構成。&lt;/strong> 各物体の運動情報を用い、運動を含む再構成モデルを赤成分から最小二乗法で解いて位相を求め、物体を再構成する。これを最後の物体まで繰り返す。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-method.webp" alt="4 枠の模式図：Object1〜Object3 と記された 3 つの輪郭図形（星形 2 つと三角形 1 つ）、破線の外接矩形で囲まれた同じ図形、各矩形から運動後の図形の新しい位置を指す矢印。" loading="lazy">
+&lt;/a>&lt;figcaption>複数物体の追跡：(a) 測定対象の 3 物体、(b) 各物体の外接矩形、(c)–(d) 運動前後の画像間での KCF による各物体の追跡。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-components.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-components.webp" alt="同じ 2 台の車の画像の 3 つの形：縞を含むカラー原画像、赤い縞のみを含む暗い画像、縞のない青い車の画像。" loading="lazy">
+&lt;/a>&lt;figcaption>撮影画像 (a) を、縞情報のみを含む赤成分 (b) と、純粋な物体画像である青成分 (c) に分解したもの。論文の図 7。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">個別に運動する 2 台の車の模型に対し、提案手法の &lt;strong>RMS 誤差は 0.0773 mm&lt;/strong>、従来の PSP は &lt;strong>8.981 mm&lt;/strong>。いずれも静止物体の 6 ステップ PSP による再構成を参照とした（4 節、図 10）。&lt;/aside>
+&lt;p>実験系はカラーカメラ（Allied Vision Manta 504C、2452 × 2056）とプロジェクタ（Wintech DLP PRO 4500、912 × 1140）からなる。2 台の車の模型が参照平面上でそれぞれ独自に回転・並進する間に、赤い縞を用いた 3 ステップ PSP で測定し、静止物体の 6 ステップ PSP による再構成を参照とした。従来の PSP の結果には明らかな運動誤差があり、物体の縁など高さが急変する箇所で特に深刻である。提案手法ではこれらの誤差が除去される。また、識別後に対象物体を選ぶことで、指定した物体のみを再構成し他を無視することもできる。&lt;/p>
+&lt;p>著者らは本手法の適用条件も述べている。対象は二次元運動する剛体に限られる。物体と背景の輝度差が十分大きいほど物体識別はうまくいき、膨張処理で物体領域が広がるため、物体どうしはある程度の間隔を保つ必要がある。縞の色は物体の色と大きく異なるべきであり、環境光が弱い場合は投影パターンに青の背景光を加える必要がある。運動速度に制限はないが、鮮明な画像を得られるだけの撮影速度が必要である。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-results.webp" alt="2 台の車のカラー高さマップ 4 枚：上段は滑らかな表面、下段には横縞状のアーチファクトとギザギザの縁が見られる。" loading="lazy">
+&lt;/a>&lt;figcaption>提案アルゴリズムによる再構成の (a) 正面図と (b) メッシュ表示、従来の PSP による (c) 正面図と (d) メッシュ表示。論文の図 10。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-error.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2020-automated-multiple/fig-error.webp" alt="2 台の車の残差マップ：左は約 0.1 mm 以下の一様なノイズ、右は約 −12〜8 mm の縞状の誤差。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 提案アルゴリズムと (b) 従来の PSP の残差。両者でカラースケールの範囲が異なる点に注意。論文の図 11。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>J Wang | パン・ウェイ</title><link>https://willpan.xyz/ja/author/j-wang/</link><atom:link href="https://willpan.xyz/ja/author/j-wang/index.xml" rel="self" type="application/rss+xml"/><description>J Wang</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Nov 2023 00:00:00 +0000</lastBuildDate><item><title>Kinematic target surface sensing based on improved deep optical flow tracking</title><link>https://willpan.xyz/ja/publications/lu-2023-kinematic-tracking/</link><pubDate>Wed, 01 Nov 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2023-kinematic-tracking/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフトプロフィロメトリ（PSP）は、プロジェクタ 1 台とカメラ 1 台で三次元形状を計測する。プロジェクタが位相をずらした正弦波縞を少なくとも 3 枚物体に投影し、カメラが別の角度から物体の高さによる縞の変形を記録し、その画像群から求めた位相によって表面を得る。複数枚の画像を組み合わせるため環境光や表面反射率の影響が除かれ、PSP は高い精度と頑健性をもつ。しかし PSP は縞画像の撮影中に物体が静止していることを要求する。撮影の合間に物体が動くと画像どうしが対応しなくなり、位相計算に誤差が入る。&lt;/p>
+&lt;p>物体の運動が回転行列と並進ベクトルとして分かっていれば、運動を位相計算に組み込んで誤差を除くことができる。難しいのは、縞に覆われた画像からその運動を測ることである。初期の研究は物体表面に貼ったマーカーを追跡し、後続の研究は SIFT 特徴を用いた。周期的な縞は SIFT にとって「ノイズ」であり誤対応を招くため、SIFT ベースの手法はカラーカメラの 1 つの色チャネルに縞を投影し、特徴抽出の前にそのチャネルを除去する。これにはモノクロカメラより高価でフレームレートも低いカラー機器が必要となる。縞画像上で直接物体を追跡する手法もあるが、二次元並進に限られ、回転する物体は追えない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-problem.webp" alt="縦の明るい縞に覆われた同じカプセル形状の物体のグレースケール画像 2 枚を左右に並べ、多数の色線で結んだもの。数本の斜めの線は対応しない点どうしを結んでいる。" loading="lazy">
+&lt;/a>&lt;figcaption>運動物体の縞画像に SIFT を適用した例：対応付けられた特徴点（色線）の多くが誤っている。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は安価なモノクロカメラで、縞画像そのものの中で物体を追跡し、回転を含む任意の二次元運動に対応する。改良 RAFT オプティカルフローネットワークが物体上の各画素の移動先を推定し、選別ステップで正確な推定だけを残し、得られた運動を位相計算に組み込む。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2023-kinematic-tracking/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>運動が PSP の前提を崩す。&lt;/strong> 縞は固定されたまま物体が撮影の合間に回転・並進するため、同じ画素が画像ごとに表面の異なる位置を見ることになる。論文はこれを、各縞画像で移動後の座標における参照位相を評価することでモデル化する。&lt;/li>
+&lt;li>&lt;strong>内積の代わりに NCC で相関を計算。&lt;/strong> 特徴エンコーダが連続する 2 枚の縞画像を 1/8 解像度の特徴マップに変換し、コンテキストエンコーダは 1 枚目の画像のみを処理する。元の RAFT はすべての特徴ペアを内積で比較するが、縞照明下では特徴点が縞を横切る際に周囲の光強度分布が変わる。改良ネットワークは局所的な照明変化を正規化する正規化相互相関（NCC）を用いて、4 次元相関ボリュームと 4 層の相関ピラミッドを構築する。&lt;/li>
+&lt;li>&lt;strong>フローの反復更新。&lt;/strong> ゼロフローから出発し、GRU ベースの更新演算子が相関ピラミッドを参照して、複数回の反復でフローを修正する。1/8 解像度の結果をフル解像度にアップサンプリングし、各画素の変位を得る。&lt;/li>
+&lt;li>&lt;strong>正確な点のみを残す。&lt;/strong> まず RANSAC で明らかな外れ値を除く。次に回転行列と並進ベクトルを当てはめ、それで各点を変換し、追跡位置からしきい値（例：0.5 画素）以上離れた点を捨てる。残る点がすべてしきい値を満たすまで当てはめと検査を繰り返す。&lt;/li>
+&lt;li>&lt;strong>運動情報を用いた再構成。&lt;/strong> 最終的な回転行列と並進ベクトルが物体の運動を記述し、そこから運動物体の正しい位相を計算して表面を得る。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-method.webp" alt="ネットワーク構成図：Frame2 と Frame1 と記された 2 枚の縞画像が特徴エンコーダとコンテキストエンコーダに入力される。特徴マップは NCC ノードで 4 次元 NCC ボリュームとなり、参照演算子 L C を伴う GRU 更新ブロックの連鎖が 0 から反復して、カラー表示のオプティカルフローマップを出力する。" loading="lazy">
+&lt;/a>&lt;figcaption>改良 RAFT ネットワーク：特徴エンコーダとコンテキストエンコーダ、4 次元 NCC 相関ボリューム、オプティカルフローを出力する GRU による反復更新。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>5 つの運動物体で RMS 誤差 0.082–0.098 mm&lt;/strong>。各物体が静止した状態での再構成を真値とした（表 1）。&lt;br>縞の分離にカラーカメラを要する &lt;strong>SIFT ベースの手法（0.078–0.089 mm）と同等&lt;/strong>（表 1）。&lt;br>運動の当てはめには、&lt;strong>オプティカルフローの精度が高い点（約 1.2 万点）のみ&lt;/strong>を用いる（3 節）。&lt;/aside>
+&lt;p>システムは 1280 × 720 のプロジェクタと同解像度のカメラからなり、4 ステップ PSP を用いる。学習用に運動前後の縞画像 2000 組を撮影し、8:1:1 で学習・検証・テストセットに分けた。ラベルは同じ位置で撮影した縞のない画像から得た。これらの画像で SIFT により回転と並進を求め、そこから各画素の運動を導出する。学習損失は 900 エポック後に 0.25 画素に収束した。推定変位が SIFT ベースの真値から半画素以内の点を正しい点とすると、NCC で改良したネットワークは縞画像上で元の RAFT より多くの正しい点を得た（図 10）。&lt;/p>
+&lt;p>同じ学習済みネットワークをさらに 4 つの物体に適用し（図 13）、いずれも運動中に再構成できた。どの物体でも提案手法の RMS 誤差は SIFT ベースの手法をわずかに上回るが、著者らはこれを同等と評価しており、カラー機器が不要になる。本手法が対象とするのは平面内の二次元運動であり、複雑な三次元運動をする物体の表面再構成は今後の課題とされている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-results.webp" alt="同じカプセル形状の物体のグレースケール縞画像 2 枚。正しく追跡された点を青で示す。左は青い点がまばらに散らばり、右は青い点が物体全体を密に覆っている。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 元の RAFT ネットワークと (b) NCC を導入した改良版が推定した正しい点（青）。論文の図 10。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-surfaces.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2023-kinematic-tracking/fig-surfaces.webp" alt="4 行の画像。各行の左は運動物体の縞画像のペアで、対応点が緑の線で結ばれている。右は再構成した物体のカラー三次元表面プロットで、高さと X、Y 軸はミリメートル単位。" loading="lazy">
+&lt;/a>&lt;figcaption>さらに 4 つの運動物体：縞画像ペア間の正しい対応点（a、c、e、g）と再構成された表面（b、d、f、h）。論文の図 13。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Towards uniform point distribution in feature-preserving point cloud filtering</title><link>https://willpan.xyz/ja/publications/chen-2023-uniform-point/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/chen-2023-uniform-point/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>スキャナから得た生の点群はノイズを含むため、アップサンプリングや曲面再構成などの後段処理の前に通常フィルタリングされる。良いフィルタは、ノイズを含む点を本来の曲面上に戻し、鋭いエッジやコーナーを保ち、点を均一に分布させるべきである。既存手法はその一部しか満たせないことが多い。CLOP などの位置ベースの手法は平滑化に優れるが、法線を用いないため鋭い特徴をぼかしやすい。法線ベースの手法は鋭いエッジをよりよく保つが、フィルタ後の点の分布が不均一になりがちであり、反発項を含む手法の中にもエッジ付近に空隙を残すものがある。深層学習手法は真値付きのノイズを含む学習データを必要とし、局所パッチ単位で処理するため、反発損失を加えても分布は不均一になり、疎な入力や不均一にサンプリングされた入力の扱いも難しい。&lt;/p>
+&lt;p>本論文は、以前の低ランクフィルタリング手法のエッジ考慮型点更新を基礎とする。この更新を単独で用いると、点は鋭いエッジへ移動してそこに集中し、エッジの脇に空隙を残す。この空隙はアップサンプリングや曲面再構成などの後段処理に悪影響を与える。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-problem.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-problem.svg" alt="4 つの小さな模式図：青いサンプリング曲面の角付近にある黄と緑の 2 つの隣接点、赤い矢印の法線、2 点を結ぶベクトルと法線のなす角 α。" loading="lazy">
+&lt;/a>&lt;figcaption>鋭いエッジ付近でエッジ考慮型更新が点を動かす様子。(a, b) では黄の点を固定して緑の点を動かし、(c, d) では緑の点を固定して黄の点を動かす。点はエッジへ移動してそこに集中し、エッジ周囲に空隙を残す。論文の図 3 を基に再作図。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は二段階からなる。まず点の法線を平滑化し、次にその法線を用いて点の位置を更新する。位置の更新では二つの項の和を最小化する：幾何学的特徴を保ちつつノイズを含む曲面を近似するエッジ考慮型のデータ項と、点分布を制御する反発項である。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/chen-2023-uniform-point/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>ノイズを含む入力。&lt;/strong> 入力は法線付きのノイズを含む点群である。点座標しかない場合は、主成分分析（PCA）で初期法線を推定する。&lt;/li>
+&lt;li>&lt;strong>法線フィルタリング。&lt;/strong> バイラテラルフィルタで法線を平滑化する。フィルタ後の点の品質は、これらの法線の品質に大きく左右される。&lt;/li>
+&lt;li>&lt;strong>データ項。&lt;/strong> 各点とその局所パッチ内の各近傍点について、2 点を結ぶベクトルと両点の法線とのなす角を調整し、そのベクトルが両方の法線に直交するようにする。これにより点は本来の曲面上に戻り鋭い特徴が保たれるが、単独で用いると点がエッジへ押しやられ、空隙が残る。&lt;/li>
+&lt;li>&lt;strong>反発項。&lt;/strong> 点座標と法線に基づく反発項が、近傍点どうしを近傍点の法線に直交する方向へ押し離す。その重みは距離とともに滑らかに減衰し、パラメータ µ が反発の強さを決める。&lt;/li>
+&lt;li>&lt;strong>反復。&lt;/strong> 両項を各点に対する 1 回の勾配降下更新（論文の式 (6)）にまとめ、k 個の最近傍点からなるパッチ上で計算し、t 回反復する。大半の実験では k = 30、µ = 0.3、t = 5 を用いる（表 1）。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="八面体上の処理の流れ：赤いノイズを含む点、青いフィルタ後の法線、データ項と反発項の作用および 1、5、15 回反復後の結果を示すパネル、フィルタ後の点群、灰色の再構成メッシュ。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要：(a) ノイズを含む入力；(b) フィルタ後の法線；(c) 位置更新。特徴保存のためのデータ項と均一分布のための反発項を用い、複数回反復する；(d) フィルタ後の点群；(e) (d) から再構成したメッシュ。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">合成ノイズを加えた 5 つのモデルで、&lt;strong>平均 Chamfer 距離 5.80 × 10&lt;sup>−5&lt;/sup>&lt;/strong> となり、比較した 7 手法の中で最も低い（低いほど良い）。次点の RIMLS の平均は 7.12 × 10&lt;sup>−5&lt;/sup>（表 2）。&lt;br>&lt;strong>平均二乗誤差の平均 15.69 × 10&lt;sup>−3&lt;/sup>&lt;/strong> で、こちらも最も低い（表 3）。&lt;br>&lt;strong>1 モデルあたり 0.91–28.16 s&lt;/strong> で、計時した 9 モデルすべてで CLOP、TotalDenoising、PointCleanNet、Pointfilter より高速（表 5）。&lt;/aside>
+&lt;p>比較対象は、位置ベースの CLOP、法線ベースの GPF と RIMLS、および三つの深層学習手法 TotalDenoising、PointCleanNet、Pointfilter（それぞれ TD、PCN、PF と略記）である。定量評価には、0.5 % または 1.0 % のガウスノイズを加えた 5 つのモデル（Bunnyhi、Rockerarm、Icosahedron、Dodecahedron、Kitten）を用いた。本手法は 5 モデル中 4 モデルで Chamfer 距離が最も低く、3 モデルで平均二乗誤差が最も低い。生の走査点群（Nefertiti、BuddhaStele、Realscan、David）には真値がないため視覚的に比較した。論文によれば、本手法は鋭いエッジ、BuddhaStele の段差、顔の特徴などの細部を他手法よりよく保つ。著者らは誤差の低さをより均一な点分布に帰している：たとえば RIMLS は一部のケースで視覚的には同等の結果を示すが、分布が不均一なため多くのケースで誤差が大きい。反発項を除くと、一部の点がエッジに集中する。&lt;/p>
+&lt;p>さらに、点密度、0.5 % から 3.0 % のノイズレベル、不規則なサンプリング、穴のあるモデル、屋内シーンについてもテストした。著者らは二つの限界を挙げている：法線ベースの手法であるため入力法線の品質に依存すること、ノイズが非常に大きい場合には結果が劣化しうること（1.5 % ですでに 0.5 % や 1.0 % より難しい）。また、曲面を大きく損なう大きな穴は埋めにくく、最適な近傍サイズ k は点密度に強く依存する。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" alt="緑と赤で色付けしたウサギの点群：ノイズを含む入力と、CLOP、GPF、RIMLS、TD、PCN、PF、提案手法のフィルタ結果。下段に拡大パッチと灰色の再構成メッシュ。" loading="lazy">
+&lt;/a>&lt;figcaption>0.5 % の合成ノイズを加えた Bunnyhi：CLOP、GPF、RIMLS、TD、PCN、PF と提案手法 (h) のフィルタ後の点（上）と曲面再構成（下）。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-repulsion.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-repulsion.webp" alt="フィルタ後の 2 つの多面体点群と、その一つの角の拡大図：左では点がエッジに密集し、右では均一に分布している。" loading="lazy">
+&lt;/a>&lt;figcaption>反発項なし (a) とあり (b) のフィルタ結果。反発項がないと一部の点がエッジに集中し、あると分布がより均一になる。論文の図 16。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

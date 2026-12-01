@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Jiawei Lu | パン・ウェイ</title><link>https://willpan.xyz/ja/author/jiawei-lu/</link><atom:link href="https://willpan.xyz/ja/author/jiawei-lu/index.xml" rel="self" type="application/rss+xml"/><description>Jiawei Lu</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Tue, 24 Nov 2026 00:00:00 +0000</lastBuildDate><item><title>CAD-guided large-FOV depth map stitching with inverse transformation fusion</title><link>https://willpan.xyz/ja/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/</link><pubDate>Tue, 24 Nov 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>産業用 3D センサの 1 回の走査は視野（FOV）が限られるため、FOV より大きいワークは複数のビューで計測してスティッチングする必要がある。著者らは、大型部品ではスティッチング誤差がしばしば計測誤差の大半を占めると指摘する。本研究で用いた線レーザプロファイラの繰り返し精度は 8 µm だが、対象フレームを重なりベースでスティッチングすると Cloud-to-Mesh RMSE は 0.7 mm を超える。ビュー間変換の誤差は、フレーム全幅やシール面の平面度など、複数ビューにまたがるすべての測定量に直接入り込む。&lt;/p>
+&lt;p>論文によれば、既存のパイプラインには三つの共通する弱点がある。重なり駆動の位置合わせは隣接ビュー間に十分な共通表面を必要とするが、視点の制約、遮蔽、短いタクトタイムのためにそれが得られないことが多い。キャリブレーションや軌道に基づくスティッチングは正確な外部パラメータを必要とし、ハードウェアの経年でドリフトする。そしてどちらも、特徴の少ない滑らかな表面や自己相似な表面を苦手とする。&lt;/p>
+&lt;p>試験部品は VR グラスフレームで、寸法 169 × 103 × 64 mm に対しセンサ FOV は 90 mm、すなわち FOV カバー比 κ ≈ 1.9 である。75 mm のベースラインで左・中・右の 3 ビューに分けて走査し、公称重なり率は 10%–15%、左右のビュー同士は全く重ならない。表面は自由曲面で湾曲しており、鋭いエッジはほとんどない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-scenario.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-scenario.webp" alt="運動プラットフォーム上の VR フレームの上方にラインスキャン 3D カメラがある。生の局所点群は処理ユニットで逆変換によりグローバル点群に変換され、ディスペンスと計測を行うロボットアームに渡される。" loading="lazy">
+&lt;/a>&lt;figcaption>応用シナリオ：運動プラットフォーム上のラインスキャン 3D カメラが VR フレームの局所点群を取得し、それらを 1 つの点群に融合して後段のロボットによるディスペンスと計測に用いる。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>核となる考え方は、CAD モデルを共通の橋渡しとして使うことである。各ビューは CAD モデルにそれぞれ独立に位置合わせされ、ビュー同士を位置合わせすることは一切ない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-pipeline.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>ポアソンディスクサンプリングによる CAD テンプレート。&lt;/strong> 走査データの 0.5 mm ボクセルサイズに合わせ、排除半径 r = 0.5 mm で CAD メッシュをサンプリングすると、26,315 点、中央値間隔 0.512 mm のテンプレートが得られる。次のステップの記述子は表面の占有を積分するため密度に敏感であり、著者らは密度の均一性が重要だと強調している。&lt;/li>
+&lt;li>&lt;strong>IVD キーポイント。&lt;/strong> Gelfand らの Integral Volume Descriptor（IVD）を開いた単一ビュー走査向けに改良する。点群を 1 mm でボクセル化し、各点の記述子を半径 2、4、8 mm の球内で占有されたボクセルの割合とする。凸エッジ、角、境界では低く、凹の遷移部では高くなる。キーポイントは、あるスケールで値がまれで、かつ 3 スケールのうち 2 スケールで顕著な点を、互いに 1.5 mm 以上離して選ぶ。これによりテンプレートで 728 個、各ビューで 196–199 個のキーポイントが残る。&lt;/li>
+&lt;li>&lt;strong>仮説生成と仮説プール。&lt;/strong> 2 × 10⁶ 回の反復で、3 つのシーンキーポイントを、記述子の近傍候補から選んだ 3 つのテンプレートキーポイントと対応付ける。点間距離と法線に関係する 3 つのコサインが許容範囲内で一致する三つ組だけを残し、SVD により剛体変換を閉形式で解く。最高スコアの変換だけを残すのではなく、互いに異なる（10° または 10 mm を超えて離れた）最大 16 個の仮説のプールを保持する。&lt;/li>
+&lt;li>&lt;strong>多仮説 ICP 検証。&lt;/strong> 走査点のうちテンプレートから 3 mm 以内にある割合でプールを再順位付けし、上位 6 仮説を曲率誘導 ICP で精密化する。この ICP は高曲率領域の点を 85%、それ以外を 35% 残す。最終姿勢は、カバレッジが最良値から 0.01 以内の候補のうち RMSE が最小のものとする。記述子と 5 段階の粗スコアは探索を誘導するだけであり、アブレーション実験はこのスコアを置き換えても性能が落ちないことを示している。&lt;/li>
+&lt;li>&lt;strong>逆変換融合。&lt;/strong> すべてのビューを CAD に位置合わせした結果を Mᵢ とし、Tᵢ = Mᵣ⁻¹ Mᵢ で各ビューを中央（参照）ビューの座標系に写像して点群を統合する。論文の誤差解析によれば、参照ビューの位置合わせ誤差は点群全体に共通する 1 つの剛体変換として働く。そのため長さ、スパン、形状偏差は変わらない。一方、逐次スティッチングでは各ペアの誤差が後続のすべてのビューに伝播する。&lt;/li>
+&lt;li>&lt;strong>深度マップ。&lt;/strong> 融合点群をプロファイラの横方向ピッチ 0.03 mm でラスタ化し、各画素に入る点をガウス点拡がり関数（PSF）で重み付けする。空の画素は空のまま残し、補間は行わない。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-pipeline.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-pipeline.webp" alt="パイプライン図：生の点群を前処理して局所点群とし、CAD モデルをポアソンディスクサンプリングしてグローバル CAD 点群とする。IVD、SVD、ICP による特徴マッチングで回転行列 M_L、M_M、M_R を得て、変換行列 T_LTM と T_RTM を計算し、最終的な CAD スティッチング結果を融合する。" loading="lazy">
+&lt;/a>&lt;figcaption>全体パイプライン：CAD サンプリング、IVD/SVD/ICP による各ビューのテンプレートへの位置合わせ、逆変換行列の計算、融合。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-sampling.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-sampling.webp" alt="赤・緑・青の 3 ビューの位置合わせ結果 3 例：最遠点サンプリングではテンプルが交差してねじれ、ボクセルグリッドサンプリングでは片方のテンプルが反対側に反転し、ポアソンディスクサンプリングではフレーム全体が揃う。" loading="lazy">
+&lt;/a>&lt;figcaption>3 種類の CAD テンプレートサンプリングによる位置合わせ：最遠点サンプリング（a）ではテンプルがずれ、ボクセルグリッドサンプリング（b）では片方のテンプルが反対側に反転し、ポアソンディスクサンプリング（c）ではフレーム全体が揃う。論文の図 10。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>キャリブレーションベースおよび重なりベースのスティッチングと比べ、Cloud-to-Mesh MAE は約 40%、RMSE はそれぞれ 11.5% と 22.7% 低下&lt;/strong>（MAE 0.2733 mm、RMSE 0.5454 mm）。スティッチ点群の 86.73% が CAD モデルから 0.5 mm 以内にあり、それぞれ 4.18 と 16.24 ポイント多い（表 6）。&lt;br>**左から右へのドリフトなし：**フレーム左右の RMSE は 0.5811 mm と 0.5464 mm であり、重なりベースのスティッチングは左から右へ 37% 以上悪化する（表 7）。&lt;br>&lt;strong>FPFH 記述子を用いた SC2-PCR++ と MAC++、公開済みのゼロショット重みを用いた GeoTransformer はいずれも少なくとも 1 ビューの位置合わせに失敗し、提案法は 3 ビューすべてを位置合わせした&lt;/strong>（表 9、10、12）。&lt;/aside>
+&lt;p>著者らはこれらの数値の意味を明確にしている。CAD モデルは位置合わせの事前情報であると同時に評価の基準でもあるため、統計量は公称 CAD 形状への適合度を測るものであり、構造的に CAD 誘導手法に有利である。三次元測定機（CMM）は用いていないため、物理部品の計測精度ではない。すべての定量結果は 1 つの VR フレームによる。3 手法の比較も計測ステーション全体の比較である。キャリブレーションベースラインは部品配置の異なる別の 2 カメラ構成を用い、重なりベースラインと提案法は同じ 3 ビューの走査を共有している。&lt;/p>
+&lt;p>&lt;strong>誤差分布。&lt;/strong> 提案法では低誤差（0–0.1 mm）の領域がフレームの大部分を占める。0.1–0.5 mm の誤差は高曲率の角や薄いエッジに集中する。0.5 mm を超える誤差は、テンプルのように自己遮蔽や視角がセンサを制限する箇所に散発的に現れるだけである。キャリブレーションベースラインには連続した中程度の誤差帯が見られ、重なりベースラインではスティッチング境界付近で誤差が増幅される。関心領域ではいずれも提案法の RMSE が最小であり、特徴の弱い鼻梁部では 0.3092 mm と、2 つのベースラインよりそれぞれ 48.7% と 52.2% 低い。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-error.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-error.webp" alt="色分けされた VR フレームとヒストグラムの 3 行。行は提案法、キャリブレーションベース、重なりベースの各手法で、列は全体偏差、総誤差ヒストグラム、0.5 mm でのカバレッジ、総公差ヒストグラムを示す。" loading="lazy">
+&lt;/a>&lt;figcaption>3 つのスティッチング手法の空間誤差解析：全体偏差、誤差ヒストグラム、Coverage@0.5 mm、公差ヒストグラム。論文の図 14。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>既発表の位置合わせ手法。&lt;/strong> 各手法をビューごとに同じ CAD テンプレートに対して実行し、同じ融合と評価を施した。FPFH 対応を用いた SC2-PCR++ は左右のビューを位置合わせし、ICP 後はそこでビューごとの精度が提案法と同等になった（MAE 0.492 mm と 0.419 mm、提案法は 0.494 mm と 0.423 mm）。しかし中央ビューを約 178° ずれた位置に置き、融合点群のカバレッジは 62.1% にとどまった。この滑らかな表面では、FPFH 対応のうち正しいマッチは 1.2–7.8% しかなかった。MAC++ は 0.5 mm 許容で 8,439 個の対応の中に正しいマッチが 1 つもなく、融合カバレッジは 0.8% だった。公開済みの 3DMatch/3DLoMatch 重みでゼロショット実行した GeoTransformer は 1.3% であった。著者らは、学習型記述子やファインチューニングした重みは試していないため、これはこれらの手法の一般的な能力を測ったものではないと注記している。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-compare.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-compare.webp" alt="灰色の CAD シルエットに重ねた融合 VR フレームの 6 パネル。距離に応じて青（0 mm）から赤（3 mm 以上）に着色：提案モデルは全体が青、Top-1 ICP では一部がカバーされない、SC2-PCR&amp;#43;&amp;#43; は中央ビューを誤配置、1 mm ボクセルの SC2-PCR&amp;#43;&amp;#43;、MAC&amp;#43;&amp;#43;、ゼロショット GeoTransformer はビュー全体を赤くずらしている。" loading="lazy">
+&lt;/a>&lt;figcaption>灰色の CAD テンプレートに重ねた融合済み 3 ビュー点群。距離で着色（≥ 3 mm で飽和）：（a）提案法、（b）最上位仮説だけに ICP を適用したアブレーション、（c、d）SC2-PCR++、（e）MAC++、（f）ゼロショット GeoTransformer。論文の図 19。&lt;/figcaption>
+&lt;/figure>
+&lt;p>&lt;strong>アブレーションと感度。&lt;/strong> 最上位の仮説だけを ICP で検証すると、1 つのビューが誤った局所解に落ちるため、カバレッジは 87.59% から 75.28% に低下する。法線と方向の検査を省くと精度は保たれるが、位置合わせはビューあたり 5.88 s から 46.28 s に遅くなる。ウィンドウ規則を使わずカバレッジ最大の候補だけを選ぶと、結果がシードに依存する（最悪のシードで 71.18%）。5 段階スコアを単純なヒット率に置き換えても、測定可能な変化はない。11 パラメータのスイープでは、スコア、許容値、ICP の設定に広いプラトーが見られる一方、互いに結びついたボクセルサイズと IVD 半径には狭い最適域がある。精度は実測重なり率 5.0% まで維持され、2.9% で低下する。&lt;/p>
+&lt;p>&lt;strong>限界。&lt;/strong> 前処理後に σ = 0.1 mm のガウスノイズを加えるだけで、融合カバレッジは 62.5% に下がる。失敗は離散的に起こり、徐々に劣化するのではなく個々のビューが崩れる。そのため著者らは、融合前に各ビューの CAD に対する &lt;a href="mailto:Coverage@0.5">Coverage@0.5&lt;/a> mm を確認することを求めている。他の 6 つのワーク（主に目視で評価）では、スティッチングは正しく見える。自由曲面部品はカバレッジ 96.9% に達するが、基準は走査から組み立てたものである。取付プレートは 68.4% である。対称な穴配置を持つ部品や、3 回対称の大きな平面が主体の部品は失敗し、表面距離だけではそれらの対称な姿勢を区別できない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-depth.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-depth.webp" alt="左：黒背景上の VR フレーム全体のグレースケール深度マップ。右：同じ深度マップを青から赤の疑似カラーで表示し、画素軸とミリ単位の深度カラーバーを付けたもの。" loading="lazy">
+&lt;/a>&lt;figcaption>ガウス PSF 重み付きラスタ化によるスティッチ後フレームの深度マップ（a）とその疑似カラー表示（b）。論文はこの段階を目視でのみ評価している。論文の図 20。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-general.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-cad-guided-large-fov-depth-map-stitching/fig-general.webp" alt="6 つのワークの前後比較：自由曲面部品、歯車、穴付き取付プレート、円盤状部品、リング状部品、ウサギ。それぞれ重なり合う色付きの部分走査と、スティッチ後の 1 つの点群として示されている。" loading="lazy">
+&lt;/a>&lt;figcaption>CAD 誘導スティッチング前後の他の 6 ワーク。主に定性的に評価している。論文の図 21。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>連結成分解析（CCA）は、値の近い隣接画素を 1 つの領域にまとめる処理であり、工業欠陥検出、深度マップのフィルタリング、医用組織の識別における基本的なステップである。センサの高解像度化に伴い、工業ラインではメガピクセル級の画像を数ミリ秒で、セグメンテーションの忠実度を損なわずに処理することが求められる。&lt;/p>
+&lt;p>既存の選択肢はどちらか一方を犠牲にする。領域成長や塗りつぶし（flood fill）といった CPU 上の逐次アルゴリズムはグレースケール輝度を直接扱い、微細な構造や緩やかな勾配を保つが、高スループットの生産ラインには遅すぎる。OpenCV の &lt;code>connectedComponents&lt;/code> のような高速な GPU アルゴリズムは二値画像向けに設計されている。先に二値化（例えば大津の閾値処理）が必要で、輝度情報が捨てられる。その結果、低コントラストの欠陥や輝度の近い隣接する深度平面は統合されるか失われる。&lt;/p>
+&lt;p>著者らによれば、二値向け GPU アルゴリズムをグレースケールに適応させるのは容易ではない。二値画像は主に疎で明確な塊からなるが、グレースケール画像には密で連続的な勾配がある。輝度差が閾値以下の隣接画素を連結すると、画素間の一時的な等価関係がはるかに多く生じる。ラベル伝播や並列 union-find では、これがグローバルメモリ上の激しいアトミック競合を招き、並列化による高速化を打ち消してしまう。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法はすべて GPU 上で動作し、生のグレースケール値または深度値を直接扱う。隣接する 2 画素は、輝度差が閾値 τ 以下であれば同じ領域に属する。画素単位で統合するのではなく、まず画像を小さな局所領域に分割し、それらが接する位置を見つけ、はるかに小さい領域 ID の空間で統合する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>局所分割。&lt;/strong> 各画素は、ラスタ順ですでに走査済みの 4 近傍（左上、上、右上、左）を調べる。この固定の優先順位で、輝度差が τ 以下の最初の近傍に接続し、該当がなければ自身がルートとなる。全画素が並列に判定する。その後、ポインタジャンピング（経路圧縮）で各画素にルートの ID を与える。マスクは後方しか見ないため、U 字形などの形状は複数の暫定領域に分かれる。&lt;/li>
+&lt;li>&lt;strong>境界検出。&lt;/strong> これらの領域をどこで接続すべきかを見つけるため、各画素は下側の 3 近傍（左下、下、右下）を調べる。ラベルが異なるが輝度差が τ 以内の近傍があれば、その領域 ID の組を 1 回のアトミックなインデックス加算でエッジリストに書き込む。エッジは領域隣接グラフを形成し、その規模は画像よりはるかに小さい。&lt;/li>
+&lt;li>&lt;strong>大域領域マッピング。&lt;/strong> 領域 ID 上のマッピング表は恒等写像から始まる。各エッジについて大きい ID を小さい ID に対応付け、チェーンを現在のルートまでたどるため、複数の領域と接続する領域も最終的に 1 つの成分にまとまる。最後の平坦化パスで各エントリがルートを直接指すようにし、画像を 1 回走査して各画素のラベルをルートに置き換える。&lt;/li>
+&lt;li>&lt;strong>特徴集約。&lt;/strong> 面積などの領域統計量は、まず各 GPU ブロックの共有メモリ内の小さなハッシュ表で数え、ブロックごとに 1 回だけグローバルメモリに加算する。これによりグローバルなアトミック操作の回数は画素ごとに 1 回から、おおよそ領域・ブロックごとに 1 回に減り、整数の総和は厳密かつ決定的になる。最小面積に満たない成分は同じパスで除外できる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="フロー図：建物のグレースケール写真が 3 つの枠に入る。輝度条件による近傍走査での領域分割、領域界面の走査による境界検出（領域ペアのリストを出力）、領域 ID の大域マッピングによる領域統合。特徴集約の後、多数の色付き領域に分かれた建物が出力される。" loading="lazy">
+&lt;/a>&lt;figcaption>パイプラインの概要：領域分割、境界検出、領域統合、そして特徴集約。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-partition.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-partition.webp" alt="左：注目画素と、優先順に 1 から 4 の番号を付けた 4 つの因果近傍を示す画素グリッド。中：素集合森で、A から B、C へのチェーンがポインタジャンピングによりルート r を中心とする平坦な木に短縮される。右：4 つの色付き暫定領域 R1 から R4 に分割されたグリッド。" loading="lazy">
+&lt;/a>&lt;figcaption>局所分割：各画素は因果マスク内で最初に見つかる類似近傍に接続し、ポインタジャンピングで得られた木を平坦化して暫定領域とする。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-boundary.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-boundary.webp" alt="左：上側の領域 u と下側の領域 v を持つラベルマップ。中：境界上の画素 p を拡大し、領域 v にある下側 3 近傍の輝度が近いかを調べる。右：(u, v) の組からなるエッジリストが領域隣接グラフを形成する。" loading="lazy">
+&lt;/a>&lt;figcaption>境界検出：ある画素と別領域にある下側近傍の輝度が近い場合、その領域ペアをエッジリストに書き込む。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：番号付き領域からなる領域隣接グラフ。中：マッピング表で領域 6 は 4 を、4 は 1 を指し、平坦化後は 6 が直接 1 を指す。右：統合された成分がラベル 1 を持つ最終ラベル画像。" loading="lazy">
+&lt;/a>&lt;figcaption>大域的な領域統合：マッピング表が領域 ID のチェーンを 1 つのルートに解決し、画像を 1 パスで再ラベリングする。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>1920 × 1080 の深度画像で 1.567 ms。逐次領域成長は 155.79 ms、flood fill は 156.60 ms&lt;/strong>（表 4 の画像 1）。スループットは約 1.32 ギガ画素/秒。&lt;br>&lt;strong>グレースケールの細部を保持&lt;/strong>：同じ画像で、二値化してからラベリングする OpenCV パイプラインは 27 成分、領域成長は 2,543 成分、提案手法は 2,586 成分を検出した（表 4）。領域成長を基準とすると、8 枚の深度マップでの平均 IoU は 99.98% である。&lt;br>&lt;strong>処理時間はシーンの複雑さにほとんど依存しない&lt;/strong>：同サイズの 8 枚で 1.567～1.704 ms に収まり、領域成長は 152.55～284.79 ms の範囲で変動する（表 4）。&lt;/aside>
+&lt;p>アルゴリズムは CUDA C++ で実装し、NVIDIA GeForce RTX 3060 と Intel Core i5-12500 CPU で評価した。時間は 100 回の平均で、データ転送は含まない。テスト画像は 400 × 300 から 4000 × 3000 画素の工業用深度マップとグレースケール画像である。比較対象は、二値画像を必要とする GPU 上の OpenCV &lt;code>connectedComponents&lt;/code> と、提案手法と同様にグレースケールで動作する CPU 上の逐次領域成長および flood fill である。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="工業用深度画像の 3 行（ドットとリングのある板、コネクタ、キーボードのキー）と 5 列（深度画像、OpenCV 二値ラベリング、flood fill、領域成長、提案手法）。各領域は異なる色で示される。OpenCV は各画像の大部分を 1 つの領域に統合し、グレースケール手法は各部分を分離する。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 多円構造、(b) 工業部品、(c) キーボードのキーでの定性比較：OpenCV 二値ラベリング、グレースケールのベースラインである flood fill と領域成長、提案手法。論文の図 5。&lt;/figcaption>
+&lt;/figure>
+&lt;p>著者らによれば、二値パイプラインは閾値処理の後に微妙なグレースケール成分を過剰に統合するか見逃すのに対し、提案手法はより細かな領域分割を与える。二値画像をラベリングする OpenCV のほうが依然としてずっと速く、1920 × 1080 で 0.194 ms に対し提案手法は 0.865 ms である（表 2）。グレースケールのベースラインに対しては、どの解像度でも差が大きい。4000 × 3000 では提案手法が 8.659 ms、領域成長が 763.75 ms を要する。400 × 300 から 4000 × 3000 まで画素数は 100 倍に増えるが、処理時間は 0.355 ms から 8.659 ms へ 24.4 倍の増加にとどまる。&lt;/p>
+&lt;p>正しさの確認として、二値入力・閾値 1 の条件では、3 枚のテスト画像で 475、12,484、91,737 個という成分数が OpenCV および古典的な 2 パスアルゴリズムと完全に一致した（表 3）。IoU 比較で領域成長との間に見られるわずかな差について、著者らは CPU と GPU の浮動小数点の違いによるものとしている。&lt;/p>
+&lt;p>1920 × 1080 画像での段階別の内訳（表 5）を見ると、初期ラベリング 0.608 ms、境界検出とマッピング 0.693 ms、大域領域 ID 統合はわずか 0.028 ms、統計付きの最終再ラベリング 0.165 ms である。閾値 τ はセグメンテーションの細かさを決める。処理時間は成分数にほとんど依存しないため、レイテンシの代償なしに調整できる。統合は推移的なので、隣接画素間の各段差が τ 以内である限り、緩やかな輝度の傾斜は 1 つの成分のままとなる。著者らは今後の課題として、適応的閾値、トポロジーを考慮した境界規則、マルチ GPU への拡張を挙げている。&lt;/p></description></item></channel></rss>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Mesh Smoothing | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/mesh-smoothing/</link><atom:link href="https://willpan.xyz/ja/tags/mesh-smoothing/index.xml" rel="self" type="application/rss+xml"/><description>Mesh Smoothing</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Jan 2020 00:00:00 +0000</lastBuildDate><item><title>HLO: Half-kernel Laplacian Operator for surface smoothing</title><link>https://willpan.xyz/ja/publications/pan-2020-hlo/</link><pubDate>Wed, 01 Jan 2020 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2020-hlo/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>スキャナなどのセンサで取得したメッシュには必ずノイズが含まれ、形状解析、アニメーション、レンダリングの前に平滑化しなければならない。課題は、ノイズを除去しつつ特徴を保ち、収縮を抑えることである。各頂点を近傍頂点の重心と比べる一様ラプラシアンは効果的に平滑化するが、等方的であるため特徴を消し去り、曲面を収縮させる。論文は特徴点の性質も解析している。鋭いエッジ上では曲面は微分不可能であり、ラプラシアンが近似する二階導関数は存在しない。したがって、そのような頂点に全近傍を使って一様ラプラシアンを適用することには意味がない。特徴保持型の手法の多くは代わりに面法線や頂点法線に依存し、その多くは複数のステップと多数のパラメータからなり、特に複雑なモデルでは調整が難しい。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2020-hlo/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2020-hlo/fig-problem.webp" alt="花瓶のレンダリング5枚が2行。ノイズのある入力と、1、3、5、15 回反復後の結果。上段では花瓶が次第に細くなり、上部と下部の特徴が失われる。下段では輪郭が保たれている。" loading="lazy">
+&lt;/a>&lt;figcaption>ノイズのある花瓶を一様ラプラシアン（上段）と HLO（下段）で平滑化し、1、3、5、15 回反復後を示したもの。一様ラプラシアンは花瓶を明らかに収縮させるが、HLO は上部と下部の特徴を保つ。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>HLO は一様ラプラシアンの単純さを保ちつつ、近傍全体ではなく半ウィンドウ、すなわち頂点の近傍頂点の部分集合に適用する。各頂点についてすべての半ウィンドウを生成し、それぞれでラプラシアンを計算して、エネルギー最小のものを残す。その後、これらの半カーネルラプラシアンで曲面を反復的に更新する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2020-hlo/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2020-hlo/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>全ウィンドウは特徴で破綻する。&lt;/strong> 一様ラプラシアンは頂点 v₀ を全近傍頂点の重心 v′₀ と比べる。鋭いエッジ上の頂点では曲面が微分不可能なので、この演算子は適用できない。実際にこれで平滑化すると、特徴が消えメッシュが収縮する（図 2）。&lt;/li>
+&lt;li>&lt;strong>近傍を半ウィンドウに分ける。&lt;/strong> 各近傍頂点、たとえば A を順に取り、v₀、A、v′₀ を通る平面に最も近い近傍頂点 D と対にする。直線 A–D が近傍頂点を左右二つの半ウィンドウに分ける。&lt;/li>
+&lt;li>&lt;strong>半ウィンドウのラプラシアン。&lt;/strong> 各半ウィンドウで別々に一様ラプラシアンを計算し、d₁、d₂ などのベクトルを得る。&lt;/li>
+&lt;li>&lt;strong>全ウィンドウの方向へ射影する。&lt;/strong> 半ウィンドウのラプラシアンは頂点を横方向にもずらすため、三角形の反転や退化を起こしうる。そこで全ウィンドウのラプラシアンの方向 n に射影する：δ = (d·n)n。論文によれば、これにより特徴頂点ではラプラシアンの大きさが小さく、それ以外では大きくなり、非特徴部は平滑化され特徴は保たれる。&lt;/li>
+&lt;li>&lt;strong>エネルギー最小を選んで反復する。&lt;/strong> |NV| 個の近傍頂点をもつ頂点には 2|NV| 個の候補半ウィンドウがある。HLO はエネルギー、すなわちラプラシアンの長さと頂点の元の位置からの距離の和が最小のものを残し、それで頂点を更新する。唯一のパラメータは反復回数である。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2020-hlo/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2020-hlo/fig-method.webp" alt="頂点 v0 と近傍頂点 vA〜vG の線画3枚。左：vA と vD を通る直線が近傍を分ける。中央と右：一つの半ウィンドウをオレンジで強調し、そのラプラシアン d と射影後のベクトル δ を v0 に描いている。" loading="lazy">
+&lt;/a>&lt;figcaption>頂点 v₀ における半カーネルラプラシアン。左：近傍頂点 A を、v₀、A、重心 v′₀ を通る平面に最も近い近傍頂点 D と対にし、直線 A–D で近傍を二つの半ウィンドウに分ける。中央と右：二つの半ウィンドウのラプラシアン d₁、d₂ と、全ウィンドウのラプラシアンへの射影 δ₁、δ₂。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>パラメータは一つ&lt;/strong>（反復回数）だけで、比較した法線フィルタリング手法や L0 手法は3〜6個（表 1）。&lt;br>&lt;strong>すべての実行時間テストで最速&lt;/strong>。たとえば Armadillo（43,243 頂点）で 1.81 s、次に速い UNF は 5.68 s（いずれも頂点の反復 10 回）（表 3）。&lt;br>&lt;strong>9件のテストのうち4件で法線誤差（MSAE、低いほどよい）が最小&lt;/strong>。たとえばノイズ σn = 0.5 lₑ の Armadillo で 9.33 × 10⁻²、L0 最小化は 9.59 × 10⁻²（表 2）。&lt;/aside>
+&lt;p>HLO を一様ラプラシアン、コタンジェントラプラシアン、および7つのノイズ除去手法と比較した。バイラテラルメッシュフィルタ、片側・双方向・ガイド付き法線フィルタ（UNF、BNF、GNF）、L0 最小化、カスケード法線回帰（CNR）、非局所低ランク法線フィルタリング（NLLR）である。合成テストでは、標準偏差 σn が平均エッジ長 lₑ に比例する平均ゼロのガウスノイズを加える。実データのテストには Microsoft Kinect でスキャンしたモデルと、スキャンした Angel と Rabbit を用いる。一様ラプラシアンと比べ、HLO は収縮を大幅に軽減し、Julius モデルでの平均頂点誤差もはるかに低い。コタンジェントラプラシアンは幾何をより考慮するが、曲面に鋭い「とげ」を生じやすい。HLO は、平滑化中に反転した三角形（下図の赤）を展開する一様ラプラシアンを基礎としているため、比較した多くの手法より高ノイズに対して頑健である。法線誤差 MSAE では、通常 L0 最小化と HLO が上位2手法となる。頂点誤差 Ev（真値メッシュに対する位置誤差）は視覚的比較と必ずしも一致しない。反転した三角形を展開すると頂点が真の位置から大きく離れることがあるためである。実行時間の比較では HLO が最速であったが、そのコードは最適化も並列化もされていなかった。&lt;/p>
+&lt;p>著者は限界も挙げている。HLO はエッジベースの演算子ではないため、頂点の少ない CAD 的なモデルでは滑らかな鋭いエッジを復元しにくい。頂点の多い実スキャンの CAD 的なモデルでは、結果は他の手法と同程度である。また、従来研究と同様に入力の開いた境界を固定するため、望ましくない結果になることがある。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2020-hlo/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2020-hlo/fig-results.webp" alt="赤い反転三角形に覆われたノイズのあるライオンの頭の花瓶と、7つのノイズ除去結果。各結果の上に縁の拡大図がある。いくつかの結果にはまだ赤い三角形が見える。" loading="lazy">
+&lt;/a>&lt;figcaption>強いノイズ（σn = 0.8 lₑ）を加えた Vaselion モデル。ノイズのある入力と、UNF、BNF、L0、GNF、CNR、NLLR、HLO（Ours）の結果。上は枠で囲んだ領域の拡大。反転した三角形は赤で描画。論文の図 9。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2020-hlo/fig-errors.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2020-hlo/fig-errors.webp" alt="男性の頭部のレンダリング3枚。緑のノイズのある入力、赤と青の誤差の斑点に覆われた結果、ほぼ緑の結果。" loading="lazy">
+&lt;/a>&lt;figcaption>Julius モデル（σn = 0.2 lₑ）に一様ラプラシアン（ULO、中央）と HLO（右）をそれぞれ 10 回反復した後の頂点ごとの誤差。暖色と寒色はそれぞれ正と負の変位を表す。論文の図 5。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

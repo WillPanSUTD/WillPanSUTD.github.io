@@ -30,6 +30,19 @@ export default function mount(el, { kit, lang }) {
       coarse: "粗略 RGB", input: "输入", restored: "恢复的 RGB", unet: "U-Net，0.47 M",
       tohsv: "HSV → RGB", ch: "6 通道输入", skip: "跳连",
     },
+    ja: {
+      steps: [
+        "エンコーダその1：各 RGB 画素の標準 BT.601 グレースケール値 G を 16 ビット語の上位バイトに書き込む。",
+        "その2：画素の色相（OpenCV の範囲 0–179）と彩度（0–255）をそれぞれ 4 ビットに量子化する。",
+        "4 ビットの色相と 4 ビットの彩度を下位バイトに詰める。16 ビット語を 8 ビット右シフトすると標準グレースケールが正確に戻る。",
+        "直接デコーダ（学習不要）：語を分解し、色相と彩度を逆量子化し、グレー値を V として HSV から RGB に戻す。結果は粗い色になる。",
+        "精密化：主モデルは 0.47 M パラメータの U-Net（UNet-residual）で、粗い RGB とグレー、色相、彩度の各プレーン（計 6 チャネル）を読み、0.25 倍した残差を加える。",
+      ],
+      px: "RGB 画素", gray: "グレー", high: "上位バイト：グレー（8 bit）", hue: "色相 4 bit", sat: "彩度 4 bit",
+      hueRow: "色相 H", satRow: "彩度 S", exact: "正確な標準グレー",
+      coarse: "粗い RGB", input: "入力", restored: "復元した RGB", unet: "U-Net、0.47 M",
+      tohsv: "HSV → RGB", ch: "6 チャネル入力", skip: "スキップ",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>3D Printing | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/3d-printing/</link><atom:link href="https://willpan.xyz/ja/tags/3d-printing/index.xml" rel="self" type="application/rss+xml"/><description>3D Printing</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sun, 01 Jan 2017 00:00:00 +0000</lastBuildDate><item><title>Pick-and-place process sequencing for transformation of rasterized 3D structures</title><link>https://willpan.xyz/ja/publications/pan-2017-pick/</link><pubDate>Sun, 01 Jan 2017 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2017-pick/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>建物はレンガやプレハブ部材で組み立てられる。同様に、構造物は同じ大きさの部品（ボクセル）からピックアンドプレース（PnP）で組み立てられる。機械が部品を一つつかみ、別の場所に置く。本論文はこの作業を、あるラスタ化構造（ソース）を別のラスタ化構造（デスティネーション）へ変換する問題として定式化する。資材パレットから新しい構造を組むのは、ソースがパレットである特殊な場合である。問題は、総仕事量をできるだけ小さくするために機械がどの順序で部品を動かすべきかである。&lt;/p>
+&lt;p>難しさは二つある。第一に、どの部品をどこへ運ぶかは割当問題であり、総当たりでは n! 通りの順序を比較する必要がある。実験の構造物はそれぞれ約 2,250〜2,550 個のボクセルからなる。第二に、コスト最小の対応が実行可能とは限らない。本論文が対象とする機械は少なくとも3軸の直交ロボットで、部品を上面から吸着する真空吸着グリッパを備えるため、構造物の上面でしかボクセルを取ったり置いたりできない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2017-pick/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2017-pick/fig-problem.webp" alt="4つのパネル。階段形のメッシュと山形のメッシュ、同じ2形状のボクセルモデル、2つのボクセルモデルを重ね合わせて移動すべきボクセルを緑で示したもの、そして階段が山へと変わっていく3枚のスナップショット。" loading="lazy">
+&lt;/a>&lt;figcaption>一つの例で示した処理の各段階。(a) ソースとデスティネーションのメッシュモデル、(b) ボクセルへのラスタ化、(c) 位置合わせ、(d) ソースをデスティネーションへ変える動作順序。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>入力は各形状の閉じた三角形メッシュである。各メッシュをボクセルにラスタ化し、フラッドフィルで内部をマークする。次に二つのボクセルモデルを位置合わせし、残る作業は動作順序付け、すなわちどのボクセルをどこへ、どの順で動かすかを決めることである。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2017-pick/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2017-pick/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>位置合わせと分類。&lt;/strong> 二つの構造は鉛直方向にはすでに揃っていると仮定し、水平方向の平行移動だけを総当たりで探索して重なりを最大化する。ソースにのみ存在するボクセルを Mover（M）、デスティネーションにのみ存在するボクセルを Void（V）と呼び、重なったボクセルはそのまま残す。M と V の数が異なる場合、余ったボクセルはパレット（直線状の積み重ね）に置くか、そこから取る。&lt;/li>
+&lt;li>&lt;strong>1回の移動のコスト。&lt;/strong> M&lt;sub>i&lt;/sub> を V&lt;sub>j&lt;/sub> へ動かすコストは &lt;em>c&lt;sub>ij&lt;/sub>&lt;/em> = |x&lt;sub>j&lt;/sub> − x&lt;sub>i&lt;/sub>| + |y&lt;sub>j&lt;/sub> − y&lt;sub>i&lt;/sub>| + 2z&lt;sub>max&lt;/sub> − z&lt;sub>i&lt;/sub> − z&lt;sub>j&lt;/sub> で、ボクセルの寸法を単位とする（式 1）。部品はクリアランス平面 z&lt;sub>max&lt;/sub> まで持ち上げられ、衝突を避けるためその高さでのみ x、y 方向に動き、V&lt;sub>j&lt;/sub> へ下ろされる。&lt;/li>
+&lt;li>&lt;strong>コスト行列全体へのハンガリー法。&lt;/strong> すべての M–V 対のコストが n × n 行列をなす。時間計算量 O(n³) のハンガリー法は、総コストが最小となる n 個の対を返す。この大域最適化戦略（GOS）は総コストの下限を与えるが、実行可能な動作順序は与えない。&lt;/li>
+&lt;li>&lt;strong>上面アクセス制約。&lt;/strong> コスト最小の対が実行可能な順序につながるとは限らない。論文の8ボクセルの例では、総コスト最小（27）の対応の一つは適切な順序で実行できるが、同じコストの別の対応は2手で行き詰まる。&lt;/li>
+&lt;li>&lt;strong>局所最適化戦略（LOS）。&lt;/strong> LOS は上面にある M と V だけでコスト行列を作り、ハンガリー法を適用する。M が V より多い場合は一部の M をその段階から外す。外す M は、選ばれた対の総コストが最小になるように決まる。得られた対は任意の順序で移動できる。その後上面を更新し、すべての M が移動するまで繰り返す。この例では LOS は2段階で済み、総コスト 27 はちょうど下限に一致する。&lt;/li>
+&lt;/ol>
+&lt;p>論文は LOS を、同じく有効な順序を生成する二つの戦略とも比較する。貪欲選択戦略（GSS）は同じ上面コスト行列を使うが、ハンガリー法を用いず、各ステップでコスト最小の対を一つだけ移動する。ランダム選択戦略（RSS）は各ステップで上面の対をランダムに一つ移動する。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2017-pick/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2017-pick/fig-method.webp" alt="ラベル付きのボクセルセルからなる2つのグリッド。(a) ではセル 1, 5′ と 8, 6′ が灰色のセルの上で強調され、右側に緑のセル 4 と 5 がある。(b) ではセル 4, 7′ と 5, 8′ が2列の積み重ねの上で強調されている。" loading="lazy">
+&lt;/a>&lt;figcaption>論文の8ボクセルの例における LOS。(a) 第1段階：1 → 5′ と 8 → 6′、(b) 第2段階：4 → 7′ と 5 → 8′。「1, 5′」と記されたセルは、デスティネーションの位置 5′ をソースのボクセル 1 が埋めたことを示す。緑のセルはまだ移動していない M ボクセル。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>wall → castle（M–V 対 2,153 組）：LOS は GOS の下限 91,192 に 14.9 s で到達し、GOS 自体は 10,718 s を要する&lt;/strong>（表 1）。&lt;br>&lt;strong>starfish → castle（2,016 組）：総コストは GOS（下限）75,891、LOS 76,065、GSS 77,929、RSS 88,209&lt;/strong>（表 1）。&lt;br>&lt;strong>表 1 のすべての変換で LOS の計算時間は 1.8–30.4 s、GOS は 6.1–10,718 s&lt;/strong>（表 1）。&lt;/aside>
+&lt;p>8つのモデル（wall、pyramid、starfish、cube、igloo、castle、stairs、Eiger mountain。すなわち壁、ピラミッド、ヒトデ、立方体、イグルー、城、階段、アイガー山）を 2,250〜2,550 ボクセルの同程度の規模にラスタ化し、すべてのモデルを他のすべてのモデルへ変換して戦略を試験した。時間は Intel Core i3-2310M 2.10 GHz、RAM 8 GB の PC 上の C++ プログラムによる。仕事量はボクセル数ではなく M–V 対の数で決まる。pyramid → wall には 1,643 組が必要だが、pyramid → igloo は形が似ていて位置合わせがよいため 325 組で済む。コストでは、GOS は下限を与えるので最良だが、その対は動作順序を定めず、ときには全く実行できない。LOS が2位で、その段階分けがそのまま順序を定める。GSS は LOS よりわずかに劣るが、RSS よりは明らかによい。時間では RSS が最速で、GSS と LOS は同程度、巨大な行列一つにハンガリー法を一度適用する GOS が最も遅い。著者は、LOS がコストと処理時間の間で好ましいバランスを示し、実行可能な順序を生成する他の戦略を上回ると結論づけている。&lt;/p>
+&lt;p>starfish → castle を 139〜2,016 組の M–V 対にわたる6つの解像度で繰り返すと、総コストは対の数にほぼ線形に増え、GOS を除くすべての戦略の時間も同様である。LOS は O(n³) のハンガリー法を用いるが、その時間は解像度に対して3乗では増えない。すべての結果は計算機シミュレーションによる。上面制約により、天井のある部屋や窓のある壁のような張り出し構造は作れない。著者は、制約を満たすボクセルをまず選び、そのうえで M–V 対を最適化する LOS の考え方は、他の部品や制約にも適用できると述べている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2017-pick/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2017-pick/fig-results.webp" alt="M–V 対の数を横軸とする2つのグラフ。6つの解像度における GOS、LOS、GSS、RSS の総コストの棒グラフと、計算時間の折れ線グラフ。後者では GOS が急増し、LOS、GSS、RSS は約 22 秒未満にとどまる。" loading="lazy">
+&lt;/a>&lt;figcaption>6つのラスタ化解像度での starfish → castle。(a) 4つの戦略の総コスト（千ボクセル単位）、(b) 計算時間。高解像度での GOS の結果は (b) から除いている。論文の図 9。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2017-pick/fig-sequence.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2017-pick/fig-sequence.webp" alt="ボクセルモデルのスナップショット8行。壁がピラミッド、ヒトデ、立方体、イグルー、城、階段、そして最後に山へと変わっていく。ボクセルは赤、緑、灰で色分けされている。" loading="lazy">
+&lt;/a>&lt;figcaption>LOS で計算した一連の変換。表 1 より高い解像度で、壁、ピラミッド、ヒトデ、立方体、イグルー、城、階段、アイガー山の順。赤：現段階で移動する M ボクセル、緑：その他の M ボクセル、灰：デスティネーションのボクセル。論文の図 10。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

@@ -27,6 +27,17 @@ export default function mount(el, { kit, lang }) {
       diffusion: "扩散模型", separated: "分离后的条纹图案",
       f1: "第 1 帧", f2: "第 2 帧", sift: "SIFT", eq: "二维运动方程", recon: "重建结果",
     },
+    ja: {
+      steps: [
+        "位相シフト形状計測（PSP）が移動する透明物体に縞パターンを投影する。縞は物体の前面と背面の両方で反射され、撮影画像には重畳した縞が現れる。",
+        "拡散モデルで重畳した縞パターンを分離する。",
+        "続いて SIFT アルゴリズムと二次元運動方程式に基づき移動物体を再構成する。",
+      ],
+      projector: "プロジェクタ", camera: "カメラ", front: "前面", rear: "背面",
+      motion: "移動", captured: "重畳した縞", input: "重畳した縞",
+      diffusion: "拡散モデル", separated: "分離された縞パターン",
+      f1: "フレーム 1", f2: "フレーム 2", sift: "SIFT", eq: "二次元運動方程式", recon: "再構成結果",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -32,6 +32,21 @@ export default function mount(el, { kit, lang }) {
       attn: "自注意力 + 交叉注意力", match: "粗到精匹配",
       outlier: "剔除外点", svd: "SVD → R, t", aligned: "已对齐",
     },
+    ja: {
+      steps: [
+        "同じ物体の 2 つの NeRF。異なる座標系で別々に学習されている。占有ボクセルの中心のうち密度が σt を超える点を残すが、点群にはノイズと浮遊点が含まれる。",
+        "各疎点の周囲の密な点でパッチを作り、各 NeRF に視点非依存な埋め込みを問い合わせ、色と密度を加える。図の色は特徴を表し、2 つの NeRF の生の埋め込みは一致しない。",
+        "各パッチ上でテクスチャ考慮のグラフ畳み込みを行う。近いが特徴が対照的な点ほどエッジ重みが大きい。幾何特徴と融合すると、記述子は 2 つの NeRF 間で一致する。",
+        "幾何的セルフアテンションとクロスアテンションでコンテキストを加え、coarse-to-fine マッチングで対応を得る。少数の誤対応が残る。",
+        "外れ値を除去し、SVD で NeRF X を NeRF Y に揃える回転 R と並進 t を求める。",
+      ],
+      x: "NeRF X", y: "NeRF Y", sigma: "σ > σt", floaters: "浮遊点",
+      query: "NeRF に問合せ", emb: "e + PE([c; σ])", disagree: "生の埋め込み：X ≠ Y",
+      patch: "パッチ", gnn: "パッチ GNN", wjk: "近い + 特徴差大 → 強いエッジ",
+      agree: "深層意味記述子：X ≈ Y",
+      attn: "自己注意 + 相互注意", match: "粗密マッチング",
+      outlier: "外れ値除去", svd: "SVD → R, t", aligned: "整列済み",
+    },
   }, lang);
 
   const { ink, body, accent, mute, bg } = kit.palette();

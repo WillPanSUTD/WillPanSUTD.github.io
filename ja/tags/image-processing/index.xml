@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Image Processing | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/image-processing/</link><atom:link href="https://willpan.xyz/ja/tags/image-processing/index.xml" rel="self" type="application/rss+xml"/><description>Image Processing</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>A Grayscale-Compatible Color Encoding via 8-bit HSV Bit-Packing and Lightweight Refinement</title><link>https://willpan.xyz/ja/publications/pan-2026-a-grayscale-compatible-color-encoding-via/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2026-a-grayscale-compatible-color-encoding-via/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>カラー画像をグレースケールに変換すると、画像はコンパクトになりグレースケール処理系と互換になるが、色度はすべて失われる。カラー化ネットワークはグレー画像だけから色を取り戻そうとする。一般に規模が大きく、入力に明示的な色の手がかりがないため、生成される色は学習した事前知識に由来し、実際の場面と食い違うことがある。&lt;/p>
+&lt;p>可逆グレースケール手法は、画素値の変更（可逆データ隠蔽）や学習した可逆ネットワークによって、8 ビットのグレースケール様画像の中に色を隠す。得られる画像はグレースケール画像のように見えるが、標準グレースケールとビット単位で一致する保証はなく、ニューラル版は通常より重いエンコーダ–デコーダネットワークを必要とする。本論文は別の設計点をとる。上位バイトが標準 BT.601 グレースケール&lt;em>そのもの&lt;/em>である 16 ビット単一チャネルのキャリアを用い、2番目のバイトを明示的な色ヒントに充てる。これは意図的に厳密な 8 ビット保存の代替ではない。画素あたり 8 ビットではなく 16 ビットを使うが、RGB の 24 ビットよりは少ない。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>エンコーダは学習パラメータのない固定のビットパッキング規則である。デコーダはまずパッキングされたビットから粗いカラー画像を決定的に再構成し、次に小さな U-Net がそれを精密化する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2026-a-grayscale-compatible-color-encoding-via/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>上位バイトにグレー。&lt;/strong> 各画素について、標準 ITU-R BT.601 のグレースケール値（0.299 R + 0.587 G + 0.114 B を 8 ビットに丸めたもの）を 16 ビット語の最上位 8 ビットに格納する。&lt;/li>
+&lt;li>&lt;strong>色相と彩度の量子化。&lt;/strong> 画素の色相（OpenCV の範囲 0–179）と彩度（0–255）をそれぞれ 4 ビットに量子化する。この均等な配分 H4S4 はビット配分のアブレーションで選んだ。&lt;/li>
+&lt;li>&lt;strong>下位バイトへのパッキング。&lt;/strong> 4 ビットの色相と 4 ビットの彩度を下位バイト（計 8 ビット）に詰め、HSV ヒントとする。語を 8 ビット右シフトすると標準グレースケールが正確に戻る。グレーの PSNR は無限大、グレーの SSIM は 1.0 である。&lt;/li>
+&lt;li>&lt;strong>直接デコーダ。&lt;/strong> 学習なしで、語を分解し、色相と彩度を逆量子化し、グレー値を V として、HSV から RGB に戻す。これで粗いカラー画像が得られる。&lt;/li>
+&lt;li>&lt;strong>残差による精密化。&lt;/strong> 主モデル（UNet-residual）は 0.47 M パラメータの2段 U-Net である。粗い RGB とグレー、色相、彩度の各プレーン（計 6 チャネル）を入力とし、0.25 倍した残差を加え、結果を有効範囲にクリップする。同規模の直接予測版2つをアブレーションとする。UNet-gray はグレープレーンのみ、UNet-hints はグレー、色相、彩度（3 チャネル）を入力とする。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="処理の流れの図。2羽のオウムの RGB 写真がグレースケールのように見える 16 ビット画像に符号化され、RGB に復号される。下には、グレー 8 ビット、色相 4 ビット、彩度 4 ビットからなる 16 ビット語と、性質をまとめた3つの枠。" loading="lazy">
+&lt;/a>&lt;figcaption>フレームワークの概要。パラメータのない決定的なエンコーダが、量子化した HSV ヒントを、上位バイトが標準グレースケールである 16 ビット画像の下位バイトに詰める。ハイブリッドデコーダ（直接逆変換と 0.47 M パラメータの U-Net）が RGB を復元する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>グレースケールプレーンは BT.601 とビット単位で一致&lt;/strong>：構成上、グレーの PSNR = ∞、SSIM = 1.0（II-E 節、表 XI）。&lt;br>U-Net に与える明示的な色度ヒントを画素あたり 0 ビット（UNet-gray）から 8 ビット（UNet-hints）に増やすと、&lt;strong>Kodak 24 の PSNR は 23.89 dB から 40.64 dB に上がり、CIEDE2000 ΔE00 は 10.40 から 1.63 に下がる&lt;/strong>（表 VIII）。&lt;br>256 × 256 で UNet-hints は &lt;strong>0.47 M パラメータ、14.77 GFLOPs、1474 FPS&lt;/strong>（残差版は 757 FPS）。8 ビットキャリアを用いる可逆グレースケールのベースライン2つは、WIN 2025 が 2.34 M / 76.75 GFLOPs / 68 FPS、Zhao 2021 が 14.63 M / 129.05 GFLOPs / 18 FPS（表 VI）。Kodak 24 の PSNR は WIN 2025 のほうが UNet-hints より高い。&lt;/aside>
+&lt;p>すべてのネットワークは PASCAL VOC 2012 の 5,000 枚のサブセット（訓練/検証 80/20）で学習し、256 × 256 で Kodak 24、DIV2K 検証セット（100 枚）、McMaster 18 で試験した。色の大部分は下位バイトのヒントが運ぶ。グレー、色相、彩度を入力とする U-Net（UNet-hints）は Kodak 24 で 40.64 dB、DIV2K で 38.10 dB、McMaster で 35.41 dB に達するが、同じネットワークにグレープレーンだけを与えると 23.89、22.98、18.61 dB にとどまる。ネットワークなしの直接デコーダだけでは Kodak 24 で 26.05 dB。残差版は 37.88、37.60、31.26 dB である。著者は、彩度の高い McMaster 画像での差を残差スケール 0.25 に帰している。これが弱い直接再構成をどこまで補正できるかを制限するためである。再測定したベースラインの中では、WIN 2025 が多くの指標でより高い（Kodak 24 で 40.96 dB、DIV2K で 38.16 dB、McMaster で 39.43 dB）。著者は、ベースラインは 8 ビット、本手法は 16 ビットのキャリアを使うため、これらの比較はレートで正規化されていないと強調している。&lt;/p>
+&lt;p>この形式は 16 ビット画像の非可逆処理に弱い。品質 90 の JPEG は残差パイプラインの Kodak での PSNR を 37.88 dB から 22.02 dB に、σ = 0.5 のガウスぼけは 16.32 dB に下げる。どちらもヒントバイトのビットを混ぜるか捨てるためである。ヒントバイトを完全に捨てると、出力はほぼグレースケールの画像に戻る（22.79 dB、SSIM 0.931）。そのため著者は、16 ビット PNG のように 16 ビット画像を可逆に保つ処理系でこの形式を使うことを勧めている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" alt="明示的な色度サイド情報のビット数（0〜8）を横軸とする2つの折れ線グラフ。Kodak 24 の PSNR はグレーのみから H1S1、H2S2、H3S3、H4S4 へと上がり、CIEDE2000 は下がる。オレンジの点は明示ビット 0 の位置にある Zhao 2021 と WIN 2025。" loading="lazy">
+&lt;/a>&lt;figcaption>Kodak 24 でのレート歪み。明示的ヒントを 0 ビット（グレーのみ）から 8 ビット（H4S4）に増やしたときの PSNR (a) と CIEDE2000 ΔE00 (b)。Zhao 2021 と WIN 2025 は 8 ビットのグレースケール様キャリアに色を暗黙的に符号化するため、明示ビット 0 の位置に描いている。論文の図 15。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" alt="Kodak の写真4枚（帽子、家々、少女、オウム）を5列で比較。真値、直接デコーダ、UNet-gray（ほぼグレー）、UNet-hints、UNet-residual で、各結果の下に PSNR がある。" loading="lazy">
+&lt;/a>&lt;figcaption>Kodak 24 の4枚の画像に対する直接デコーダ、UNet-gray、UNet-hints、UNet-residual の再構成と画像ごとの PSNR。ヒントがない場合（UNet-gray）、出力はグレースケールに近い。論文の図 10。&lt;/figcaption>
+&lt;/figure></description></item><item><title>A Reversible Grayscale Method Based on Bit-Field Multi-Channel Fusion Encoding</title><link>https://willpan.xyz/ja/publications/wang-2025-a-reversible-grayscale-method-based-on/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2025-a-reversible-grayscale-method-based-on/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>グレースケール画像は計算量、記憶容量、伝送コストを削減できるため広く使われている。しかし多くの応用では後で元の色が再び必要になるため、変換は可逆であるべきである。すなわち、グレースケール画像が RGB 画像を復元するのに十分な色情報を保持していなければならない。&lt;/p>
+&lt;p>ヒストグラムシフトやウェーブレットパケットによるデータ隠蔽などの従来の可逆グレースケール化手法は、色の手がかりを輝度チャネルに埋め込む。通常は変換領域での追加の制約や複数の補助チャネルを必要とし、計算量とメモリが増える。深層学習手法は高い再構成忠実度に達するが、推論遅延が大きく、モデルが大きく、解釈性が限られ、学習データへの依存が強い。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法は学習を必要としない。各 RGB 画素を HSV 色空間に変換し、色度成分（色相 H、彩度 S）と輝度成分（明度 V）を分離する。3 成分を a + b + c = 16 となる a、b、c ビットに量子化し、1 つの 16 ビットグレースケール画素のビットフィールド（H を上位ビット、V を下位ビット）に並べて書き込む。復号ではシフトとマスクでフィールドを読み戻す。全体の処理は量子化とビット演算のみからなり、量子化誤差を除いて厳密に可逆である。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2025-a-reversible-grayscale-method-based-on/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>正規化。&lt;/strong> 8 ビット RGB 画素の 3 チャネルを 255 で割り、[0, 1] に収める。&lt;/li>
+&lt;li>&lt;strong>RGB から HSV へ。&lt;/strong> 標準的な変換により、0°〜360° の角度で表す色相 H、彩度 S、明度 V を得る。H はさらに [0, 1) にスケーリングする。&lt;/li>
+&lt;li>&lt;strong>16 ビットの配分。&lt;/strong> 出力画素の 16 ビットを、H に a ビット、S に b ビット、V に c ビットと分ける。配分は画像の統計に従わせることができ、a と b を H と S の分散に比例させ、残りを c とする。論文は 4 つの例示方式も示しており、バランス型の方式 1 は (6, 4, 6) を用いる。&lt;/li>
+&lt;li>&lt;strong>量子化と詰め込み。&lt;/strong> H、S、V は知覚的に敏感な範囲を重視する非線形（ガンマ）写像を経て、それぞれ 2&lt;sup>a&lt;/sup>、2&lt;sup>b&lt;/sup>、2&lt;sup>c&lt;/sup> 段階に量子化され、I&lt;sub>G&lt;/sub> = (H&lt;sub>q&lt;/sub> ≪ (b + c)) | (S&lt;sub>q&lt;/sub> ≪ c) | V&lt;sub>q&lt;/sub> として詰め込まれる。結果は単一チャネルの 16 ビットグレースケール画像である。&lt;/li>
+&lt;li>&lt;strong>復号。&lt;/strong> ビットマスクとシフトで H&lt;sub>q&lt;/sub>、S&lt;sub>q&lt;/sub>、V&lt;sub>q&lt;/sub> を取り出し、逆量子化と標準的な HSV→RGB 変換で 8 ビット RGB 画素に戻す。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="パイプライン図。上段：木骨造の家並みを写した元の RGB 写真が Normalize、RGB to HSV、Bit-field Encode のブロックを経て可逆グレースケール画像になる。下段（赤）：グレースケール画像が Bit-field Decode、Fusion to HSV、HSV to RGB のブロックを経て再構成 RGB 画像になる。" loading="lazy">
+&lt;/a>&lt;figcaption>可逆グレースケール化の枠組み：符号化（正規化、RGB→HSV、ビットフィールド符号化）で RGB 画像を可逆グレースケール画像に変換し、復号（ビットフィールド復号、HSV への融合、HSV→RGB）でカラー画像を復元する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;p>(a, b, c) の選び方は、チャネル間で精度をどう配分するかのトレードオフである。人は色相の変化に敏感なため、著者らは目に見える色ずれを避けるために a ≥ 5（色相 32 段階）、バンディングを防ぐために c ≥ 6（明度 64 段階）を推奨している。色の少ない画像では b を減らせる。色相は円環的なので、非線形量子化により 0°/360° 付近の誤差を小さく保ち、Floyd–Steinberg 誤差拡散で残りの量子化誤差を空間的に分散させる。&lt;/p>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">方式 1 で &lt;strong>Kodak 画像 1 枚あたり符号化 3.71 ms、復号 7.01 ms&lt;/strong>。IDN は 175.30 / 125.24 ms、CNN ベース手法は 2486.75 / 2453.82 ms（表 II）。&lt;br>方式 1 で &lt;strong>Kodak の PSNR 34.80 dB、SSIM 0.9726&lt;/strong>。値は高いほど良く、PSNR は IDN（42.16 dB）や CNN ベース手法（37.40 dB）より低い（表 II）。&lt;br>方式 1 で &lt;strong>Urban100 / BSD500 / McMaster の PSNR は 34.06 / 34.48 / 32.20 dB&lt;/strong>、符号化・復号時間は 2.80〜3.82 ms（表 III）。&lt;/aside>
+&lt;p>評価には 4 つのデータセットを用いた：Kodak PhotoCD（24 枚）、Urban100（都市シーン 100 枚）、BSD500（自然風景 500 枚）、McMaster（18 枚）。学習ベースの可逆グレースケール化手法 2 つ（IDN と CNN ベース手法）と、MAE、PSNR、SSIM、FSIM、LPIPS で比較し、計時は AMD Ryzen 9 7945HX と NVIDIA GeForce RTX 4060 で行った。4 つのビット配分方式のうち、方式 1 (6, 4, 6) が最もバランスがよい。方式 2 (5, 5, 6) は Kodak で 4 方式中最高の SSIM（0.9779）に達し、方式 4 (6, 5, 5) は符号化 3.21 ms、復号 4.49 ms で最も速い。16 ビットファイルは Kodak でわずかに小さくもあり、方式 1 で 633.20 KB、IDN は 721.47 KB、CNN ベース手法は 660.87 KB である（表 II）。&lt;/p>
+&lt;p>この速度は忠実度を犠牲にしている。Kodak では IDN の PSNR が 42.16 dB、CNN ベース手法が 37.40 dB であるのに対し、本手法は 34.80 dB であり、著者らは最近の可逆データ隠蔽手法が 43.69 dB を報告していることにも言及している。著者らは本手法を、エッジや組込みシステムなど資源の限られた環境向けの軽量で解釈可能な代替手段と位置づけ、品質差を縮めるための適応的配分アルゴリズムと可逆圧縮、さらに遅延を削減するための FPGA/ASIC 実装を今後の課題としている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" alt="Kodak 写真 3 行（山間の渓流、漕ぎ手の乗った黄色いラフト、彩色された家）。それぞれ元画像、本手法のグレースケール画像、IDN、CNN ベース手法、方式 2 の提案手法によるカラー再構成を示す。" loading="lazy">
+&lt;/a>&lt;figcaption>Kodak 画像 3 枚での視覚比較：(k) 元画像、(l) 本手法のグレースケール画像、(m) IDN、(n) CNN ベース、(o) 方式 2 の提案手法。論文の図 2。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>連結成分解析（CCA）は、値の近い隣接画素を 1 つの領域にまとめる処理であり、工業欠陥検出、深度マップのフィルタリング、医用組織の識別における基本的なステップである。センサの高解像度化に伴い、工業ラインではメガピクセル級の画像を数ミリ秒で、セグメンテーションの忠実度を損なわずに処理することが求められる。&lt;/p>
+&lt;p>既存の選択肢はどちらか一方を犠牲にする。領域成長や塗りつぶし（flood fill）といった CPU 上の逐次アルゴリズムはグレースケール輝度を直接扱い、微細な構造や緩やかな勾配を保つが、高スループットの生産ラインには遅すぎる。OpenCV の &lt;code>connectedComponents&lt;/code> のような高速な GPU アルゴリズムは二値画像向けに設計されている。先に二値化（例えば大津の閾値処理）が必要で、輝度情報が捨てられる。その結果、低コントラストの欠陥や輝度の近い隣接する深度平面は統合されるか失われる。&lt;/p>
+&lt;p>著者らによれば、二値向け GPU アルゴリズムをグレースケールに適応させるのは容易ではない。二値画像は主に疎で明確な塊からなるが、グレースケール画像には密で連続的な勾配がある。輝度差が閾値以下の隣接画素を連結すると、画素間の一時的な等価関係がはるかに多く生じる。ラベル伝播や並列 union-find では、これがグローバルメモリ上の激しいアトミック競合を招き、並列化による高速化を打ち消してしまう。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法はすべて GPU 上で動作し、生のグレースケール値または深度値を直接扱う。隣接する 2 画素は、輝度差が閾値 τ 以下であれば同じ領域に属する。画素単位で統合するのではなく、まず画像を小さな局所領域に分割し、それらが接する位置を見つけ、はるかに小さい領域 ID の空間で統合する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>局所分割。&lt;/strong> 各画素は、ラスタ順ですでに走査済みの 4 近傍（左上、上、右上、左）を調べる。この固定の優先順位で、輝度差が τ 以下の最初の近傍に接続し、該当がなければ自身がルートとなる。全画素が並列に判定する。その後、ポインタジャンピング（経路圧縮）で各画素にルートの ID を与える。マスクは後方しか見ないため、U 字形などの形状は複数の暫定領域に分かれる。&lt;/li>
+&lt;li>&lt;strong>境界検出。&lt;/strong> これらの領域をどこで接続すべきかを見つけるため、各画素は下側の 3 近傍（左下、下、右下）を調べる。ラベルが異なるが輝度差が τ 以内の近傍があれば、その領域 ID の組を 1 回のアトミックなインデックス加算でエッジリストに書き込む。エッジは領域隣接グラフを形成し、その規模は画像よりはるかに小さい。&lt;/li>
+&lt;li>&lt;strong>大域領域マッピング。&lt;/strong> 領域 ID 上のマッピング表は恒等写像から始まる。各エッジについて大きい ID を小さい ID に対応付け、チェーンを現在のルートまでたどるため、複数の領域と接続する領域も最終的に 1 つの成分にまとまる。最後の平坦化パスで各エントリがルートを直接指すようにし、画像を 1 回走査して各画素のラベルをルートに置き換える。&lt;/li>
+&lt;li>&lt;strong>特徴集約。&lt;/strong> 面積などの領域統計量は、まず各 GPU ブロックの共有メモリ内の小さなハッシュ表で数え、ブロックごとに 1 回だけグローバルメモリに加算する。これによりグローバルなアトミック操作の回数は画素ごとに 1 回から、おおよそ領域・ブロックごとに 1 回に減り、整数の総和は厳密かつ決定的になる。最小面積に満たない成分は同じパスで除外できる。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="フロー図：建物のグレースケール写真が 3 つの枠に入る。輝度条件による近傍走査での領域分割、領域界面の走査による境界検出（領域ペアのリストを出力）、領域 ID の大域マッピングによる領域統合。特徴集約の後、多数の色付き領域に分かれた建物が出力される。" loading="lazy">
+&lt;/a>&lt;figcaption>パイプラインの概要：領域分割、境界検出、領域統合、そして特徴集約。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-partition.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-partition.webp" alt="左：注目画素と、優先順に 1 から 4 の番号を付けた 4 つの因果近傍を示す画素グリッド。中：素集合森で、A から B、C へのチェーンがポインタジャンピングによりルート r を中心とする平坦な木に短縮される。右：4 つの色付き暫定領域 R1 から R4 に分割されたグリッド。" loading="lazy">
+&lt;/a>&lt;figcaption>局所分割：各画素は因果マスク内で最初に見つかる類似近傍に接続し、ポインタジャンピングで得られた木を平坦化して暫定領域とする。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-boundary.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-boundary.webp" alt="左：上側の領域 u と下側の領域 v を持つラベルマップ。中：境界上の画素 p を拡大し、領域 v にある下側 3 近傍の輝度が近いかを調べる。右：(u, v) の組からなるエッジリストが領域隣接グラフを形成する。" loading="lazy">
+&lt;/a>&lt;figcaption>境界検出：ある画素と別領域にある下側近傍の輝度が近い場合、その領域ペアをエッジリストに書き込む。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：番号付き領域からなる領域隣接グラフ。中：マッピング表で領域 6 は 4 を、4 は 1 を指し、平坦化後は 6 が直接 1 を指す。右：統合された成分がラベル 1 を持つ最終ラベル画像。" loading="lazy">
+&lt;/a>&lt;figcaption>大域的な領域統合：マッピング表が領域 ID のチェーンを 1 つのルートに解決し、画像を 1 パスで再ラベリングする。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>1920 × 1080 の深度画像で 1.567 ms。逐次領域成長は 155.79 ms、flood fill は 156.60 ms&lt;/strong>（表 4 の画像 1）。スループットは約 1.32 ギガ画素/秒。&lt;br>&lt;strong>グレースケールの細部を保持&lt;/strong>：同じ画像で、二値化してからラベリングする OpenCV パイプラインは 27 成分、領域成長は 2,543 成分、提案手法は 2,586 成分を検出した（表 4）。領域成長を基準とすると、8 枚の深度マップでの平均 IoU は 99.98% である。&lt;br>&lt;strong>処理時間はシーンの複雑さにほとんど依存しない&lt;/strong>：同サイズの 8 枚で 1.567～1.704 ms に収まり、領域成長は 152.55～284.79 ms の範囲で変動する（表 4）。&lt;/aside>
+&lt;p>アルゴリズムは CUDA C++ で実装し、NVIDIA GeForce RTX 3060 と Intel Core i5-12500 CPU で評価した。時間は 100 回の平均で、データ転送は含まない。テスト画像は 400 × 300 から 4000 × 3000 画素の工業用深度マップとグレースケール画像である。比較対象は、二値画像を必要とする GPU 上の OpenCV &lt;code>connectedComponents&lt;/code> と、提案手法と同様にグレースケールで動作する CPU 上の逐次領域成長および flood fill である。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="工業用深度画像の 3 行（ドットとリングのある板、コネクタ、キーボードのキー）と 5 列（深度画像、OpenCV 二値ラベリング、flood fill、領域成長、提案手法）。各領域は異なる色で示される。OpenCV は各画像の大部分を 1 つの領域に統合し、グレースケール手法は各部分を分離する。" loading="lazy">
+&lt;/a>&lt;figcaption>(a) 多円構造、(b) 工業部品、(c) キーボードのキーでの定性比較：OpenCV 二値ラベリング、グレースケールのベースラインである flood fill と領域成長、提案手法。論文の図 5。&lt;/figcaption>
+&lt;/figure>
+&lt;p>著者らによれば、二値パイプラインは閾値処理の後に微妙なグレースケール成分を過剰に統合するか見逃すのに対し、提案手法はより細かな領域分割を与える。二値画像をラベリングする OpenCV のほうが依然としてずっと速く、1920 × 1080 で 0.194 ms に対し提案手法は 0.865 ms である（表 2）。グレースケールのベースラインに対しては、どの解像度でも差が大きい。4000 × 3000 では提案手法が 8.659 ms、領域成長が 763.75 ms を要する。400 × 300 から 4000 × 3000 まで画素数は 100 倍に増えるが、処理時間は 0.355 ms から 8.659 ms へ 24.4 倍の増加にとどまる。&lt;/p>
+&lt;p>正しさの確認として、二値入力・閾値 1 の条件では、3 枚のテスト画像で 475、12,484、91,737 個という成分数が OpenCV および古典的な 2 パスアルゴリズムと完全に一致した（表 3）。IoU 比較で領域成長との間に見られるわずかな差について、著者らは CPU と GPU の浮動小数点の違いによるものとしている。&lt;/p>
+&lt;p>1920 × 1080 画像での段階別の内訳（表 5）を見ると、初期ラベリング 0.608 ms、境界検出とマッピング 0.693 ms、大域領域 ID 統合はわずか 0.028 ms、統計付きの最終再ラベリング 0.165 ms である。閾値 τ はセグメンテーションの細かさを決める。処理時間は成分数にほとんど依存しないため、レイテンシの代償なしに調整できる。統合は推移的なので、隣接画素間の各段差が τ 以内である限り、緩やかな輝度の傾斜は 1 つの成分のままとなる。著者らは今後の課題として、適応的閾値、トポロジーを考慮した境界規則、マルチ GPU への拡張を挙げている。&lt;/p></description></item><item><title>Parallel Curvature Filter for High Performance Image Processing</title><link>https://willpan.xyz/ja/publications/pan-2019-parallel/</link><pubDate>Tue, 01 Jan 2019 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2019-parallel/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>曲率フィルタは、ガウス曲率、平均曲率、全変動などの曲率エネルギーを陰的に下げることで、画像を平滑化しノイズを除去する。画像を曲面とみなし、計算量の小さい局所演算子を全画素に繰り返し適用し、1回ごとに正則化エネルギーを下げる。フィルタ自体は高速だが、強調したい画像の多くは高解像度であったり、リアルタイムまたは準リアルタイムでの処理が必要であったりする。CPU では 2048 × 2048 のような大きな画像にまだ数分かかる。&lt;/p>
+&lt;p>フィルタで最も計算量が大きいのは、画像に対する8回の畳み込みである。GPU が畳み込みニューラルネットワークの畳み込みを処理する方法に着想を得て、著者はこれらの畳み込みを GPU で並列化する。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>曲率フィルタの各反復では、画素ごとに8つの更新候補を列挙し、最小のものを選んで適用する。PCF は GPU 上の畳み込みカーネルで、全画素の8つの候補を一度に計算する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2019-parallel/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>画像を曲面とみなす。&lt;/strong> 画像の輝度 U を画素グリッド上の曲面と解釈する。曲率の正則化項はいずれも各画素の周囲 3 × 3 の局所近傍に作用する。&lt;/li>
+&lt;li>&lt;strong>8つの接平面への投影。&lt;/strong> 曲面は局所的に接平面で近似できる。3 × 3 近傍で隣接画素を通る8つの接平面を列挙し、中心画素について8つの投影距離 d&lt;sub>1&lt;/sub> … d&lt;sub>8&lt;/sub> を得る。&lt;/li>
+&lt;li>&lt;strong>GPU 上での8回の畳み込み。&lt;/strong> 各距離は画像の畳み込みとして全画素について同時に計算される。この8回の畳み込みがアルゴリズムで最も計算量の大きい部分であり、PCF は CUDA で実装し、GPU の共有メモリで高速化する。&lt;/li>
+&lt;li>&lt;strong>最小距離を選んで更新する。&lt;/strong> 各画素について絶対値が最小の距離 d&lt;sub>m&lt;/sub> を選び（ABSMIN）、画素に加える：U&lt;sup>t+1&lt;/sup> = U&lt;sup>t&lt;/sup> + d&lt;sub>m&lt;/sub>。最小距離は、望ましい幾何形状と元画像の両方に最もよく適合することを意味する。&lt;/li>
+&lt;li>&lt;strong>反復する。&lt;/strong> 更新を繰り返すと画像の曲面が段階的に正則化される。論文は、画像の1本の直線に沿った輝度を 10 回と 30 回の反復後に描いてこれを示している。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" alt="フロー図。8種類の 3 × 3 投影パターン、写真を d1 から d8 の距離マップの束に変換する畳み込みカーネルを含む赤い GPU の枠、距離マップ dm を出す ABSMIN ステップ、画像へ戻すプラスのノード。" loading="lazy">
+&lt;/a>&lt;figcaption>並列曲率フィルタの流れ。3 × 3 近傍で8つの投影距離を列挙し、GPU 上の畳み込みで全画素について計算する。各反復で最小のもの（d&lt;sub>m&lt;/sub>）が画像を更新する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">単一の GPU で &lt;strong>毎秒 332 億画素（33.2 Gpixel/s）&lt;/strong>。&lt;br>同じ画像で 3,000 回反復した場合、&lt;strong>CPU で約 87 s、GPU で約 6 s&lt;/strong>（図 3）。&lt;/aside>
+&lt;p>CUDA 実装は GPU ブロックサイズ 16〜32 で、NVIDIA GeForce GTX 1080 Ti（CUDA コア 3,584 個、グローバルメモリ 11,264 MB、ブロックあたり共有メモリ 49,152 バイト）上で実行し、Intel Xeon E5-1620 v4（3.50 GHz）CPU 上の元の曲率フィルタと比較した。図 3 では、どちらも反復回数とともに計算時間が増えるが、GPU での増加ははるかに緩やかである。著者は、この速度により曲率フィルタを動画処理や生体医用画像処理などのリアルタイム用途に使えると結論づけている。&lt;/p>
+&lt;p>論文はさらに、ガウス曲率版と平均曲率版の PCF を写真に適用し、1本の直線に沿った輝度を 10 回と 30 回の反復後に描いている。どちらでも反復が進むにつれて輝度プロファイルは滑らかになる。これらのプロファイルから、著者は平均曲率 PCF のほうがガウス曲率 PCF より平滑化の効率が高いと判断している（比較しているのは平滑化の効果であり、実行時間ではない）。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-timing.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-timing.webp" alt="反復回数（0〜3000）に対する計算時間（秒）の折れ線グラフ。青の破線（CPU）は約 87 秒まで上昇し、赤の実線（GPU）は終始約 7 秒未満にとどまる。" loading="lazy">
+&lt;/a>&lt;figcaption>同じ画像に対する CPU と GPU の計算時間の、反復回数に伴う変化。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-results.webp" alt="大きな彫刻の前に集まった人々の写真3枚。オレンジの破線が横切っており、各写真の下にはその線に沿った輝度プロファイルがあり、左から右へ滑らかになる。" loading="lazy">
+&lt;/a>&lt;figcaption>写真に平均曲率 PCF を適用した結果。元画像、10 回反復後、30 回反復後。グラフはオレンジの破線に沿った輝度。論文の図 5。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

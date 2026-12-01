@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Yuhao Wu | パン・ウェイ</title><link>https://willpan.xyz/ja/author/yuhao-wu/</link><atom:link href="https://willpan.xyz/ja/author/yuhao-wu/index.xml" rel="self" type="application/rss+xml"/><description>Yuhao Wu</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>An Improved Graph Attention Network for Semantic Segmentation of Industrial Point Clouds in Automotive Battery Sealing Nail Defect Detection</title><link>https://willpan.xyz/ja/publications/pan-2026-industrial-point-cloud-segmentation/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2026-industrial-point-cloud-segmentation/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>封止ピンは自動車用電池の電解液注入口をふさぐ部品で、レーザ溶接で固定される。溶接では破裂、溶融ビード、ピンホールなどの欠陥が生じることがあり、電池の安全性と耐久性を損なう。金属表面は反射が強くテクスチャがないため、二次元撮像は信頼性に欠け、照明の再調整が頻繁に必要で誤検出率も高い。そのため従来の検査は、欠陥の位置特定に二次元視覚を、測定に三次元視覚を組み合わせる。この多段階の流れは複雑で効率が低く、段階ごとに誤差が累積する。&lt;/p>
+&lt;p>三次元点群は表面の形状を直接とらえられるが、Point Transformer や Swin3D など多くの最先端セグメンテーションネットワークは RGB-D や強度の入力に大きく依存する。幾何情報しか得られない場合、これは頑健性を制限し、反射性の産業部品ではよくある状況である。欠陥そのものも学習が難しい。同じ種類の欠陥でも形は大きく異なり、約 100,000 点のスキャンに欠陥点は約 1,000 点しかなく、欠陥の境界付近では点の座標が周囲の表面とほとんど変わらない。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/figure-code-1-graphical-abstract.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/figure-code-1-graphical-abstract.webp" alt="左：電池の上蓋で、封止ピンの部分が丸で囲まれ拡大されている。右：溶融ビード、ピンホール、反りの例で、それぞれ上に実写画像、下に色分けされた点群。" loading="lazy">
+&lt;/a>&lt;figcaption>電池の上蓋にある封止ピン（左）と、溶融ビード、ピンホール、反りの3種類の欠陥の実写画像（上）と点群（下）。論文の図 8。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>LGASS（Local Graph Attention for Semantic Segmentation）は三次元点群上で欠陥を直接セグメンテーションし、位置特定と測定を単一の段階で行う。使うのは幾何情報だけで、ネットワークの入力は各点の表面法線、点の座標はどの点が近傍かを決めるのに使う。ネットワークは U-Net 型のエンコーダ–デコーダで、アテンション用とプーリング用の二つの新しいモジュールを中心に構成される。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2026-industrial-point-cloud-segmentation/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>溶接部のスキャン。&lt;/strong> 三次元レーザプロファイラ（OPT-LPC20、405 nm の青色レーザライン）で封止ピンを横方向分解能約 0.05 mm でスキャンする。改良 RANSAC アルゴリズムでピンと電池の蓋の参照平面を当てはめ、ピンの中心を囲む円形領域で検査対象の溶接部を切り出す。&lt;/li>
+&lt;li>&lt;strong>法線に注目する。&lt;/strong> ほぼすべての欠陥領域で、高さと表面法線に明確な変化が見られる。欠陥の境界付近では、隣接する2点の座標がほぼ同じでも法線は明らかに異なるため、近傍間の法線の差が欠陥の重要な指標となる。&lt;/li>
+&lt;li>&lt;strong>局所グラフアテンションフィルタ（LGAF）。&lt;/strong> 各点をその k 近傍と結ぶ。各近傍について、LGAF は点自身の特徴とその近傍との特徴差の相関をとり、2点間の空間距離で重み付けする。得られたアテンション重みで近傍の特徴を集約する。法線の差が大きいほどアテンション重みが高くなり、ネットワークは欠陥の境界に注目する。&lt;/li>
+&lt;li>&lt;strong>空間アテンショングラフプーリング（SAG-Pooling）。&lt;/strong> エンコーダがダウンサンプリングする際、各点は学習した空間アテンション重みと近傍との法線差の積でスコア付けされる。上位の点だけを残すので、空間的に重要でかつ幾何的に特徴的な点、たとえば欠陥の縁の点だけが残る。&lt;/li>
+&lt;li>&lt;strong>全点のラベル付け。&lt;/strong> デコーダは位置エンコーディング付きのグラフ畳み込みブロックで全点集合までアップサンプリングし、エンコーダからのスキップ接続を融合する。各点に6クラスのいずれか、すなわち正常な表面か5種類の欠陥（破裂、ピット、反り、溶融ビード、ピンホール）の一つを割り当てる。クラス重み付き損失により、学習中に少数の欠陥クラスの影響を高める。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-crosssection.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-crosssection.webp" alt="欠陥の断面を色付きの点のプロファイルで示したもの。破線の参照線の上に盛り上がった部分があり、頂部からは法線 N1 が真上を、側面からは傾いた法線 N2 が出ている。右側に高さの差 Δh が記されている。" loading="lazy">
+&lt;/a>&lt;figcaption>欠陥サンプルの断面。盛り上がった部分の頂部の法線 N₁ は真上を向き、側面の法線 N₂ は傾いている。Δh は周囲の表面からの高さ。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-method.webp" alt="アーキテクチャ図。上段は GCN、LGA Filter、SAG Pooling のブロックからなるエンコーダ、下段は GCN と Up-sampling のブロックからなるデコーダ。挿入図は KNN 補間とスキップ接続によるアップサンプリングの詳細。" loading="lazy">
+&lt;/a>&lt;figcaption>LGASS のアーキテクチャ。エンコーダは GCN ブロックで始まり、LGA Filter ブロックと SAG Pooling を積み重ねる。デコーダは GCN とアップサンプリングのブロックからなり、各アップサンプリングでは k 近傍から特徴を補間してスキップ接続を加える（挿入図）。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">封止ピンデータセットで &lt;strong>mIoU（クラスごとの IoU の平均）79.26%、全体精度（OA）99.43%&lt;/strong>（5回の実行の平均）。PTv3（mIoU 75.13%）や OA-CNN（74.04%）を上回る（表 4）。&lt;br>&lt;strong>ピンホールの IoU 65.23%&lt;/strong>。比較手法は最高でも 60.04%（表 4）。&lt;br>標準のグラフ畳み込みとプーリングを用いるベースラインに対し、LGAF と SAG-Pooling の組み合わせで &lt;strong>mIoU が 2.59 ポイント向上&lt;/strong>（表 5）。&lt;br>RTX 4070 GPU で1サンプルの処理に &lt;strong>220.9 ms&lt;/strong>（表 6）。&lt;/aside>
+&lt;p>著者は本研究のために、検査ライン上の実際の封止ピンから、自然に生じた欠陥を含む新しいデータセットを構築した。正常サンプル 271 個と欠陥サンプル 658 個からなり、5種類の欠陥（破裂 170、ピット 112、反り 132、溶融ビード 102、ピンホール 142。表 1）を含む。コードとデータセットはオンラインで公開されている。この幾何情報のみの設定で、LGASS を GACNet、PointNet、PointNet++、Point Transformer（PTv1 と PTv3）、OA-CNN と比較した。乱数シードを変えた5回の実行で mIoU は 78.97%〜79.61% に収まり、5種類の欠陥クラスのうち4つ（ピット、溶融ビード、反り、ピンホール）で最高の IoU を得た。&lt;/p>
+&lt;p>アブレーションは改善の出どころを示す。グラフ畳み込みを LGAF に置き換えると mIoU が 2.19 ポイント、SAG-Pooling 単独で 0.46 ポイント、両者の組み合わせで 2.59 ポイント上がる（表 5）。入力としては法線のほうがよい。入力のアブレーションでは、法線のみで mIoU 79.23%、座標のみで 76.94%、両方で 78.31% である（表 7）。クラス重み付き損失は少数クラスの IoU をピンホールで 2.3 ポイント、溶融ビードで 2.13 ポイント上げ、mIoU を 78.73% から 79.26% に引き上げる（表 8）。推論には約 2.8 GB の GPU メモリを要する。著者は、重なった欠陥をもつ凹型のピンのような強く凹んだ形状では、固定の k 近傍グラフが長距離の文脈を制限するため LGASS が苦戦しうること、またピンホールのような稀なクラスの IoU は依然として他より低いことを指摘している。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-results.webp" alt="灰色の封止ピンの点群3つに欠陥点を赤で示したグリッド。5列は真値、GACNet、OA-CNN、PTv3、Ours。" loading="lazy">
+&lt;/a>&lt;figcaption>3つの封止ピンサンプルのセグメンテーション。欠陥点は赤。列は真値、GACNet、OA-CNN、PTv3、LGASS（「Ours」）。論文の図 12 の6例のうち3例。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-baseline.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-industrial-point-cloud-segmentation/fig-baseline.webp" alt="灰色の点群表面上の欠陥を3か所拡大したもの。上段がベースライン、下段が LGASS の結果で、欠陥点は赤、黄色の円が一つの領域を示す。" loading="lazy">
+&lt;/a>&lt;figcaption>3か所の拡大図におけるベースライン（上）と LGASS（下）。赤は欠陥としてセグメンテーションされた点。ベースラインは LGAF と SAG-Pooling の代わりに標準のグラフ畳み込みとプーリングを用いる。論文の図 13。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

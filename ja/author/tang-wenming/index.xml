@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Tang Wenming | パン・ウェイ</title><link>https://willpan.xyz/ja/author/tang-wenming/</link><atom:link href="https://willpan.xyz/ja/author/tang-wenming/index.xml" rel="self" type="application/rss+xml"/><description>Tang Wenming</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Jan 2025 00:00:00 +0000</lastBuildDate><item><title>Fast Shape Retrieval Based on Differential Chain Code Descriptor and Fuzzy Contour Matching</title><link>https://willpan.xyz/ja/publications/pan-2025-fast-shape-retrieval/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2025-fast-shape-retrieval/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>画像中で既知の形状をマッチングすることは、産業検査や計測の基本的なステップである。SIFT、SURF、ORB などの特徴ベース手法はキーポイントを記述するが、強いノイズ、ぼけ、大きな視点変化のもとでは性能が悪く、特徴点が多いため計算量も大きい。テンプレートベース手法は画像パッチを直接比較するが、探索空間が大きいとコストが高く、スケール、回転、照明の変化に敏感である。そこで本論文は、輪郭がもつ構造的・位相的情報を利用して輪郭をマッチングする。&lt;/p>
+&lt;p>チェインコードは輪郭を方向変化の列に変換するので、似た形状は似た列を生み、マッチングは系列比較となる。問題は列が順序付きであることである。一つのノイズ点がそれ以降の点の対応をずらし、コードが長いほどずれる点が増えて誤差が大きくなる。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-problem.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-problem.webp" alt="直線から1点 p6 だけ浮き上がった点集合 P と、その下の点集合 Q、そして4行の数列。P の差分コード（ノイズ点で 1、2、1）、Q のすべて 0 の差分コード、マッチングコスト配列、スライディングウィンドウの結果。" loading="lazy">
+&lt;/a>&lt;figcaption>P はモデル点集合、Q はマッチング対象の点集合。P の一つのノイズ点（p6）が連続する3つの差分コードを 1、2、1 に変える。Q の短いコードを P に沿ってずらすとマッチングコスト配列が得られ、それをサイズ 3 のスライディングウィンドウで処理する。論文の図 6。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>まず各輪郭を順序付きの等間隔な点集合に変換し、差分チェインコードに符号化する。次に局所輪郭をモデルと短い区間ごとにマッチングし、ノイズ点がその区間だけを乱すようにする。最後に各候補位置を幾何的に検証する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2025-fast-shape-retrieval/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>輪郭の抽出、平滑化、再サンプリング。&lt;/strong> 二値画像のランレングス符号化、連結性解析、深さ優先探索により、点間隔約 1 画素の外輪郭と内輪郭を得る。点を近傍の平均で平滑化し、一定間隔でサンプリングして、形状を保ちつつ点数を減らす。&lt;/li>
+&lt;li>&lt;strong>曲がり角の符号化。&lt;/strong> まず通常のチェインコードを求めるのではなく、各点とその前後の点で二つのベクトルを作り、その間の回転角を差分コードに量子化する。輪郭は、形状を平行移動しても変わらないコード列になる。&lt;/li>
+&lt;li>&lt;strong>短い区間のマッチング。&lt;/strong> 局所輪郭のコードを短い区間に分ける。各区間をより長いモデルのコードに沿ってずらし、各位置でコード差の絶対値の和をコストとする。各区間からモデルのコードと同じ長さのコスト配列が一つ得られる。&lt;/li>
+&lt;li>&lt;strong>コストを統合して候補を選ぶ。&lt;/strong> スライディングウィンドウでウィンドウ内の最小コストをその中心に書き込み、最適位置の小さなずれを吸収する。次に各区間のコスト配列を一つの総コストに統合する。総コストは谷を形づくり、コストの小さい位置を残して各谷の中心を候補開始位置とする。&lt;/li>
+&lt;li>&lt;strong>SVD による検証。&lt;/strong> ファジーマッチングは形の似た位置や誤った位置を返すこともある。各候補について局所点とモデル点を対にし、特異値分解（SVD）で変換を推定し、変換後の点対の平均距離でマッチングを評価する。平均距離が最小の位置を残す。任意の ICP ステップで最終的な位置合わせを精密化する。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-coding.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-coding.webp" alt="左：2本の緑の矢印で結ばれた3点 p1、p2、p3 と、ベクトル p1p2 と p2p3 の間の角 θ。右：±22.5°、67.5°、112.5°、157.5° で8つの扇形に分けられた八角形で、0〜4 のコードが記されている。" loading="lazy">
+&lt;/a>&lt;figcaption>差分コードの計算。(a) ベクトル p₁p₂ と p₂p₃ の間の角 θ、(b) 8つの角度扇形とそのコード。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-method.webp" alt="局所点集合を Partial 1 と Partial 2 に分け、それぞれを緑の括弧内で点線のモデル点集合とマッチングし、costarray1 と costarray2 を得る。" loading="lazy">
+&lt;/a>&lt;figcaption>区間分割によるファジーマッチング。局所点集合を複数の部分に分け、各部分をモデル点集合とマッチングして部分ごとにコスト配列を得る。論文の図 4。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>8枚のテスト画像すべてで平均距離が Halcon と Smart より小さい：&lt;/strong> 提案手法 0.376–0.601、Halcon 0.694–1.027、Smart 0.642–0.958（表 1）。&lt;br>&lt;strong>ICP による精密化で 0.372–0.447&lt;/strong>、標準偏差は 0.155–0.189 で、Halcon の標準偏差は 0.269–0.483（表 1）。&lt;/aside>
+&lt;p>試験材料は、SmartFlash-2020 ワンクリック測定センサで取得した CAD 図面である。この装置は大型の平面製品向けで、測定範囲は最大 300 × 200 mm。各元画像を時計回りに 30°、60°、90°、120°、150° 回転させて元画像とマッチングし、さらに複数対象の干渉下でのマッチングも試験した。定量比較として、表 1 は8枚のテスト画像について、マッチングした輪郭と真値との平均距離と標準偏差を、Halcon、Smart と呼ばれるベースライン、提案手法、提案手法に ICP を加えたものについて示す。&lt;/p>
+&lt;p>提案手法はどの画像でも3手法の中で平均距離が最小である。たとえばテスト画像 2 では 0.426 で、Halcon は 1.027、Smart は 0.715。ICP による精密化は7枚の画像で平均距離をさらに下げ、画像 6 では変わらない（0.376）。減少幅が最も大きいのは画像 8、5、4 である（0.601 → 0.372、0.581 → 0.391、0.578 → 0.419）。今後の課題として、著者はより高度な平滑化、ファジーマッチングアルゴリズムの改良、深層学習の活用を挙げている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-results.webp" alt="部品断面図が8行。1列目は黒の元図面、残り5列は回転したコピーで、マッチした輪郭が青で重ねて表示されている。" loading="lazy">
+&lt;/a>&lt;figcaption>回転画像でのマッチング結果。各行が一つの部品で、1列目が元図面、他の列はマッチした輪郭（青）を重ねた回転画像。論文の図 11。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-multitarget.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2025-fast-shape-retrieval/fig-multitarget.webp" alt="部品図面が3行。各行は大きな形材図面1枚で始まり、それぞれ異なる形材を複数さまざまな回転で含む3つの場面が続く。" loading="lazy">
+&lt;/a>&lt;figcaption>複数対象のマッチング結果。さまざまな回転の異なる部品を複数含む場面。論文の図 10。&lt;/figcaption>
+&lt;/figure></description></item><item><title>Surface Smoothing based on Discrete Orthogonal Polynomial</title><link>https://willpan.xyz/ja/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>三角形メッシュは 3D 物体を表現する汎用的な形式であり、リバースエンジニアリング、ラピッドプロトタイピング、3D プリント、仮想シミュレーションで広く使われる。しかし 3D 計測で得たメッシュには、スキャンやデジタル化の過程で混入したノイズが含まれ、前処理で除去する必要がある。難しいのは、鋭いエッジなどの幾何特徴をできる限り保ちながらノイズを除くことである。&lt;/p>
+&lt;p>初期の平滑化手法は等方的で、こうした特徴を保持できない。たとえば単純で高速なラプラシアン平滑化は曲面を収縮させてしまう。異方的手法のほうが優れており、その多くは面法線を先に平滑化してから頂点を更新する。ノイズ除去中に特徴を判別する手法は局所近傍しか見ないことが多くノイズの影響を受けやすい。L0 最小化のようなスパース定式化は特徴を保てるが、非凸で遅い最適化を伴う。&lt;/p>
+&lt;h2 id="手法">手法&lt;/h2>
+&lt;p>本手法も法線を先に平滑化してから頂点を動かすが、2 点を変更している。第一に、面法線を単一の面やその直接の近傍からではなく、非局所類似構造、すなわちより広い近傍内で向きを同じくする面の集まりから推定する。第二に、これらの法線を直交多項式で当てはめてフィルタリングする。直交多項式は次数の異なる成分が互いに干渉しない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;ol>
+&lt;li>&lt;strong>局所構造の法線テンソル。&lt;/strong> ノイズを含む単一の面法線は十分に正確でないことがある。各面について、周囲 r リング内の面（r 近傍）が距離と法線間の角度で重み付けされて法線テンソルに投票し、最大固有値に対応する固有ベクトルをその局所構造の代表方向とする。&lt;/li>
+&lt;li>&lt;strong>同方向の局所構造。&lt;/strong> 法線がこの方向から閾値角 θth を超えてずれる面を除き、誤差の大きい面を構造から取り除く。ノイズの大きいモデルほど閾値を大きく設定する。&lt;/li>
+&lt;li>&lt;strong>非局所類似構造。&lt;/strong> 探索範囲を R 近傍（R &amp;gt; r）に広げ、その中で現在の構造との角度が θth 以内（高ノイズでは 40°、低ノイズでは 20°）の同方向構造をすべて、その面の非局所類似構造の集合に加える。&lt;/li>
+&lt;li>&lt;strong>直交多項式によるフィルタリング。&lt;/strong> これらの構造の面法線を行として積んだ行列を、ほぼ正方の形に並べ替える（n × 3 の行列のランクは高々 3 であり、並べ替えによって低ランク当てはめが意味をもつ）。[−1, 1] 上で X、Y 方向の離散 Legendre 多項式基底を構成し、これで行列を当てはめる。構造が重なる箇所では、各面の推定値を累積し、その面が使われた回数で割って更新後の法線とする。&lt;/li>
+&lt;li>&lt;strong>頂点更新。&lt;/strong> 各頂点を周囲の面の更新後法線に従って移動させ、複数回の反復でメッシュを更新する。&lt;/li>
+&lt;/ol>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-method.webp" alt="フローチャート：ノイズを含むメッシュの入力、類似構造、DOP 法線フィルタリング、頂点更新。その下に、ノイズを含む入力からノイズ除去結果までの各段階における機械部品のレンダリング 9 枚。一部は局所領域を赤で強調し、一部は法線場を示し、一部はカラーの誤差マップ。" loading="lazy">
+&lt;/a>&lt;figcaption>アルゴリズムの概要：ノイズを含むメッシュの入力 → 類似構造 → 離散直交多項式（DOP）による法線フィルタリング → 頂点更新。下段は各中間段階における機械部品のレンダリングで、カラー表示のパネルは右下の Ev 誤差スケールに従う。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="結果">結果&lt;/h2>
+&lt;aside class="keypoint">&lt;strong>Cube（ノイズ 0.2 lₑ、lₑ は平均エッジ長）：MSAE 0.075 × 10⁻²&lt;/strong>（面法線の平均二乗角度誤差）で、次点の UNF は 0.135 × 10⁻²。頂点誤差 Ev も最小の 1.224 × 10⁻³（表 2）。&lt;br>&lt;strong>Fandisk（ノイズ 0.4 lₑ）：頂点誤差 Ev が最小の 5.983 × 10⁻³&lt;/strong>、GNF は 6.976 × 10⁻³（表 2）。&lt;br>&lt;strong>Cad（ノイズ 0.3 lₑ）：法線誤差 MSAE が最小の 0.640 × 10⁻²&lt;/strong>、SNF は 2.529 × 10⁻²（表 2）。&lt;/aside>
+&lt;p>比較対象は 7 手法：L0 最小化、Bilateral・Unilateral・Guided Normal Filter（BNF、UNF、GNF）、L1 メディアンフィルタ、Half-kernel Laplacian Operator（HLO）、Segmentation-Driven Feature-Preserving filtering（SNF）である。合成テストメッシュは、標準偏差 σn が平均エッジ長 lₑ に比例するゼロ平均ガウスノイズを加えて作成する。真値に対して 2 種類の誤差を測る。頂点ベースの位置誤差 Ev と、面法線の平均二乗角度誤差 MSAE である。本手法は Cube で両指標とも最小、Fandisk と Cad ではそれぞれ一方が最小である。Fandisk の MSAE は L0 最小化が、Cad の Ev は SNF が最小である。Octaflower では SNF の Ev と MSAE がともに最小（Ev は L1 と同値）だが、論文の拡大図は本手法が局所特徴を保持していることを示している。&lt;/p>
+&lt;p>Angel モデルの生スキャンでは、本手法は SNF にわずかに劣るものの、ノイズ除去と特徴保持で他の手法を上回る。同じスキャン Bunny に 3 段階のノイズを加えた実験では、0.1 と 0.3 では良好だが、0.5 では一定の限界がある。著者らは、他の手法と同様に本手法も過大なノイズや不規則な三角形分割に対する頑健性が限られると述べ、今後の課題として、メッシュを分割し、特徴部（コーナーとエッジ）と非特徴部に別々に直交多項式を当てはめることを挙げている。&lt;/p>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-results.webp" alt="2 行計 10 枚の立方体のレンダリング：元モデル、ノイズ付き、8 種類のノイズ除去結果。下段は誤差を青から緑、赤で色付け。" loading="lazy">
+&lt;/a>&lt;figcaption>ノイズ σn = 0.2 lₑ の Cube：真値、ノイズを含む入力、比較 7 手法と本手法の結果。下段は頂点誤差 Ev で色付け。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-scan.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-scan.webp" alt="スキャンした天使像のレンダリング 9 枚：ノイズを含む入力と 8 種類のノイズ除去結果。それぞれ上に同じ細部の拡大図。" loading="lazy">
+&lt;/a>&lt;figcaption>生スキャンの Angel メッシュ：ノイズを含む入力、比較 7 手法と本手法の結果。各上部は枠内領域の拡大図。論文の図 7。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-noise.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lei-2025-surface-smoothing-based-on-discrete-orthogonal/fig-noise.webp" alt="ウサギモデルのレンダリング 7 枚：元モデル、ノイズを段階的に強めた 3 つのノイズ付き版、3 つのノイズ除去結果。" loading="lazy">
+&lt;/a>&lt;figcaption>同じ Bunny モデルにノイズ σn = 0.1、0.3、0.5 を加えた入力と、それぞれに対する本手法の結果。論文の図 9。&lt;/figcaption>
+&lt;/figure></description></item></channel></rss>

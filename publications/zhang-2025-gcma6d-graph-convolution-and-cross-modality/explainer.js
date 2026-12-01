@@ -40,6 +40,24 @@ export default function mount(el, { kit, lang }) {
       fused: "逐像素融合特征", glob: "全局", mlp: "MLP + 平均池化", conf: "置信度 c",
       best: "最大 c", pose: "R, t", refine: "精化", predictor: "位姿",
     },
+    ja: {
+      steps: [
+        "PoseCNN のセマンティックセグメンテーションが RGB 画像中の対象物体を見つける。そのマスクでカラー画像を切り出し、深度マップから物体領域を抜き出して、カメラ内部パラメータで三次元点群に変換する。",
+        "カラー分岐：ResNet18 とピラミッドプーリングがマルチスケール特徴を抽出する。大カーネル注意（深さ方向畳み込み、深さ方向拡張畳み込み、1×1 畳み込み）が注意マップを作り、特徴と要素ごとに乗じてカラー特徴 F1 を得る。",
+        "幾何分岐：3DGCN が各点の近傍に学習可能なグラフ畳み込みカーネルを適用し、グラフ最大プーリングを経て局所幾何特徴 F2 を得る。PointNet は点特徴 F3 を与え、最大プーリングで大域形状特徴を得る。",
+        "CMA-Net：1 回目の注意は F1、F2、F3 を Q、K、V としてカラー特徴を強化し、2 回目は F2、F1、F3 を Q、K、V として点群特徴を強化する。続いて SE モジュールがチャネルを再重み付けし、連結する。",
+        "各画素の融合特徴に大域特徴（MLP + 平均プーリング）を連結する。各画素が回転、並進、信頼度を予測し、信頼度最大の姿勢を残して反復的に精緻化する。",
+      ],
+      rgbd: "RGB-D 画像", mask: "マスク", rgbCrop: "RGB 切出し", depthCrop: "深度切出し", cloud: "点群",
+      intr: "内部パラメータ",
+      crop: "切出し", psp: "PSP", lka: "大カーネル注意", dw: "DW 畳込み", dwd: "DW 拡張畳込み", pw: "1×1 畳込み",
+      attn: "注意マップ", colour: "カラー",
+      graph: "近傍グラフ", gmax: "グラフ最大プール", local: "局所", pnet: "PointNet", mpool: "最大プール",
+      global: "大域",
+      se: "SE", concat: "連結",
+      fused: "画素ごとの融合特徴", glob: "大域", mlp: "MLP + 平均プール", conf: "信頼度 c",
+      best: "最大 c", pose: "R, t", refine: "精緻化", predictor: "姿勢",
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule, bg } = kit.palette();
