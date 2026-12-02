@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "在 8 张同尺寸图像上，本方法始终为 1.567–1.704 ms；区域生长则在 152.55 到 284.79 ms 之间。",
       ],
     },
+    ja: {
+      title: "同じ 1920 × 1080 深度画像", rows: ["本手法（GPU）", "flood fill（CPU）", "領域成長（CPU）"],
+      done: "完了", speed: "領域成長の約 99 倍高速",
+      cap: [
+        "同じ深度画像を 3 つのグレースケール手法でラベル付けする。時計はミリ秒単位。",
+        "GPU 手法は 1.567 ms で完了。CPU 手法はまだ目に見えて動き出してもいない。",
+        "flood fill は 156.60 ms、領域成長は 155.79 ms を要する（表 4）。",
+        "同サイズの 8 画像で本手法は常に 1.567–1.704 ms、領域成長は 152.55〜284.79 ms。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

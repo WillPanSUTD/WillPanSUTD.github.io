@@ -25,6 +25,15 @@ export default function mount(el, { kit, lang }) {
         "从 0.60% 起，本文方法误差最低：1.20% 时为 21.48°，AdaFit 为 21.94°，DeepFit 为 23.12°。",
       ],
     },
+    ja: {
+      title: "法線角度 RMSE（°）とノイズレベル", x: "ガウスノイズ（バウンディングボックス対角長に対する %）",
+      names: ["提案法", "AdaFit", "DeepFit", "PCA（大近傍）"],
+      cap: [
+        "ノイズが大きくなるとすべての手法の精度が下がる（表 I、PCPNet の 19 形状）。",
+        "最も低いノイズでは DeepFit がわずかに上回る：13.18° 対 13.25°。",
+        "0.60% 以上では重み付け手法の誤差が最小：1.20% で 21.48°、AdaFit は 21.94°、DeepFit は 23.12°。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

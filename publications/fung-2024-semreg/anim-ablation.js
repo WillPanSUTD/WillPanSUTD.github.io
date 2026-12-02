@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "在低重叠的 3DLoMatch 上提高 9.4 个百分点：共有部分越少，语义先验越重要。",
       ],
     },
+    ja: {
+      sets: ["3DMatch", "3DLoMatch"], ov: ["重なり率 > 30%", "重なり率 10–30%"],
+      base: "標準モジュール", full: "SemReg", axis: "レジストレーション再現率",
+      pts: (d) => `+${d.toFixed(1)} ポイント`,
+      cap: [
+        "アブレーション：4 つの意味モジュールをすべて標準モジュールに置き換える（表 3）。",
+        "重なりが 30% を超える 3DMatch では、意味情報で再現率が 2.6 ポイント上がる。",
+        "低重なりの 3DLoMatch では 9.4 ポイント上がる。共有部分が少ないほど意味事前情報が効く。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

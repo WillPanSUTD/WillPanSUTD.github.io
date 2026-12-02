@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "采样 250 个时，SuP 的匹配有 76.0% 是正确的（内点率），ColorPCR 为 68.0%。",
       ],
     },
+    ja: {
+      leftT: "サンプリングした対応数", chartT: "再現率（%）、Color3DLoMatch",
+      n: "N =", irT: "N = 250 での正しい対応", sup: "SuP", cpcr: "ColorPCR", geo: "GeoTr.",
+      cap: [
+        "表 1（RANSAC、Color3DLoMatch）：サンプリングする対応数を 5,000 から 250 まで減らしながら位置合わせを繰り返す。",
+        "SuP はどの段階でも再現率が最高：5,000 サンプルで 90.4 %、250 で 86.2 %。",
+        "最強のベースライン ColorPCR は 88.9 % から 85.0 % に、GeoTransformer は 75.0 % から 73.5 % に下がる。",
+        "250 サンプルでは、SuP の対応の 76.0 % が正しい（インライア率）。ColorPCR は 68.0 %。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

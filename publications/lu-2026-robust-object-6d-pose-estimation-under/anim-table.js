@@ -27,6 +27,17 @@ export default function mount(el, { kit, lang }) {
         "代价是速度略慢：推理时间增加 35.7 ms（7.19%）（表 2）。",
       ],
     },
+    ja: {
+      objs: ["PlugCN", "Miffy", "Piggy", "Scissors", "TFormer", "Knife", "PlugEN", "平均"],
+      gen: "Gen6D", ours: "VGG-ECA（本論文）", add: "ADD-0.1d（%）", prj: "Prj-5（%）",
+      time: "推論時間 0.4965 s → 0.5322 s（+35.7 ms、7.19%）",
+      cap: [
+        "GenMOP の 7 物体での ADD-0.1d：誤差が物体直径の 10% 以内の姿勢の割合（表 1）。",
+        "VGG-ECA バックボーンでは全物体でスコアが上がり、平均は 49.48 から 51.48 になる。",
+        "Prj-5（投影誤差 5 画素以内）も全物体で上がり、最大はナイフ：69.73 → 77.21。",
+        "代償は速度のわずかな低下：推論が 35.7 ms（7.19%）長くなる（表 2）。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -24,6 +24,16 @@ export default function mount(el, { kit, lang }) {
         "需要 CAD 模型的 FoundationPose 仍然更准：89.7%。",
       ],
     },
+    ja: {
+      axis: "平均 ADD(-S)、LM + LMO + YCB-Video（表 1）", cad: "CAD モデルを使用",
+      rows: ["FS6D + ICP", "LatentFusion", "Any6D", "SFRF6D（本手法）", "FoundationPose"],
+      refs: (n) => (n ? `参照 ${n} 枚` : "CAD"),
+      cap: [
+        "CAD モデルなしでは、従来の少数参照手法の平均 ADD(-S) は 70.1–76.5%。",
+        "SFRF6D は参照 4 枚で 83.2% に達し、物体あたり 0.9 秒と最速。",
+        "CAD モデルが必要な FoundationPose は依然として高精度：89.7%。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

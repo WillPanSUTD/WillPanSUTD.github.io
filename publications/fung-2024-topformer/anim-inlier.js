@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "1000 个对应点时 TopFormer 更高：3DMatch 上 82.8% 对 76.0%，3DLoMatch 上 53.1% 对 46.2%。",
       ],
     },
+    ja: {
+      title: "インライア率（%）と対応数", d: ["3DMatch", "3DLoMatch"],
+      top: "TopFormer", geo: "GeoTransformer",
+      cap: [
+        "対応数を 5,000 から 250 まで減らしたときのインライア率（表 1）。",
+        "対応数 5,000 では GeoTransformer が高い：3DMatch で 71.9% 対 71.7%、3DLoMatch で 43.5% 対 37.2%。",
+        "1,000 では TopFormer が高い：3DMatch で 82.8% 対 76.0%、3DLoMatch で 53.1% 対 46.2%。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

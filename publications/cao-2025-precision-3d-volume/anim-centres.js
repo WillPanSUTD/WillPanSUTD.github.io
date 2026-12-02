@@ -24,6 +24,15 @@ export default function mount(el, { kit, lang }) {
         "候选点 + DWMF-SS：0.0682 像素，比 Steger、灰度重心法、细化法分别低 74%、93%、55%。",
       ],
     },
+    ja: {
+      names: ["輝度重心法", "Steger", "細線化法", "本手法（DWMF-SS）"],
+      truth: "真の中心線", mag: "偏差は拡大表示", axis: "RMSD（画素）、表 2",
+      cap: [
+        "精度試験：校正板上のレーザ光条。その真の中心線（緑）は既知である。",
+        "各手法の中心線をこれと比較する。輝度重心法のずれが最大で、Steger、細線化法が続く。",
+        "候補点 + DWMF-SS：0.0682 画素。Steger、輝度重心法、細線化法よりそれぞれ 74%、93%、55% 低い。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

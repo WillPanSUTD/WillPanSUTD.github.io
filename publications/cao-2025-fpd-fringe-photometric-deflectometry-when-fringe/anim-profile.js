@@ -27,6 +27,17 @@ export default function mount(el, { kit, lang }) {
         "融合结果 R = w(PMD)·P + w(PS)·H 让每个特征取自能看到它的方法，两类缺陷都保留下来。",
       ],
     },
+    ja: {
+      body: "本体", logo: "光沢ロゴ", P: "P：PMD 位相勾配", H: "H：PS 平均曲率",
+      w: "S と D から得た重み", wP: "w(PMD)", wS: "w(PS)", R: "R = w(PMD)·P + w(PS)·H",
+      scratch: "傷", smudge: "汚れ", miss: "見逃し",
+      cap: [
+        "スマートフォン背面を横切る 1 本の線：本体、傷のある光沢ロゴ、指紋汚れのある本体。",
+        "PMD の勾配 P はロゴ上の傷を捉えるが汚れを見逃し、PS の曲率 H は汚れを捉えるが傷を見逃す。",
+        "重みは反射特性で決まる：光沢ロゴでは w(PMD) = S / (S + D)、本体では w(PS) = D / (S + D) が大きい。",
+        "融合結果 R = w(PMD)·P + w(PS)·H は各特徴をそれが見える手法から取るため、両方の欠陥が残る。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

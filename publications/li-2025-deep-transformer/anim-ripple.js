@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "逐像素跟踪并求解每个像素的 Z 向误差 ε 后，平板恢复平整：RMS 误差 0.072 mm。",
       ],
     },
+    ja: {
+      title: "移動する平板の断面", truth: "真値",
+      m: ["PSP", "Guo 法", "Lu 法", "Wang 法", "本手法"], rms: "RMS 誤差",
+      cap: [
+        "移動する平板に標準の 4 ステップ PSP：運動で平面に波紋が生じる（RMS 誤差 1.401 mm）。",
+        "Guo 法は波紋の一部を平滑化し、Lu 法は X–Y 面内の運動だけを補償する（1.384 mm と 1.352 mm）。",
+        "Wang 法は位相シフト誤差を単純化するため、誤差はさらに大きい（2.028 mm）。",
+        "画素ごとの追跡と画素ごとの Z 方向誤差 ε により、平板は平らになる：RMS 誤差 0.072 mm。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

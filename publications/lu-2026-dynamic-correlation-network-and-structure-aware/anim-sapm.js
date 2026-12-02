@@ -28,6 +28,17 @@ export default function mount(el, { kit, lang }) {
         "匹配变得更一致：同一对 patch 的内点率升至 75.0%。",
       ],
     },
+    ja: {
+      p: "P の patch", q: "Q の patch", sup: "マッチしたスーパーポイント",
+      before: "PARE-Net の点マッチング", after: "構造考慮型点マッチング",
+      ir: (v) => `インライア率 ${v}%（図 7）`, mutual: "行 top-k ∩ 列 top-k",
+      cap: [
+        "2 つのスーパーポイントは正しくマッチし、その patch は重なる。ただし内部の点はまだ対応づける必要がある。",
+        "各点を自身の記述子だけでマッチングすると、誤ったペア（赤）が多く残る：図 7 でインライア率 61.2%。",
+        "SAPM は各点に自身の patch の残りの点へ注意を向けさせ、行と列の両方で top-k に入るペアだけを残す。",
+        "マッチングの一貫性が高まる：同じペアでインライア率 75.0%。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

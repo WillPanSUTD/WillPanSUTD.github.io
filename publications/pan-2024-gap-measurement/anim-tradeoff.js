@@ -22,6 +22,15 @@ export default function mount(el, { kit, lang }) {
         "组合后，2D 模型先筛查每个继电器，只有通过的才做 3D 复检：误判率 0.05%，耗时 182.4 ms。",
       ],
     },
+    ja: {
+      x: "リレー 1 個あたりの時間（ms）· 低いほど良い", y: "誤判定率（%）· 低いほど良い",
+      n: ["Pixel Area", "SelfConvNet", "2D 投影線", "3D 点群", "2D + 3D（組合せ）"],
+      cap: [
+        "工場で 11,931 個のリレーを試験：誤判定率とリレー 1 個あたりの時間（表 2）。まず既存の 2 つの視覚手法。",
+        "本論文の 2D モデルは Pixel Area より速く正確で、3D モデルは両面で SelfConvNet を上回る。",
+        "組み合わせると、2D モデルが全数を選別し、合格品だけを 3D で再確認する：0.05%、182.4 ms。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

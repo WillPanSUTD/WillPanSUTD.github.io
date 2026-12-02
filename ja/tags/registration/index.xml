@@ -1,14 +1,30 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Registration | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/registration/</link><atom:link href="https://willpan.xyz/ja/tags/registration/index.xml" rel="self" type="application/rss+xml"/><description>Registration</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>Dynamic correlation network and structure-aware matching for robust point cloud registration</title><link>https://willpan.xyz/ja/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>点群レジストレーションは、同じシーンを写した部分的に重なる 2 つの三次元スキャン（たとえば異なる視点から取得した LiDAR や RGB-D スキャン）を位置合わせする回転と並進を求める問題である。学習ベースの手法は通常、各点をその近傍から集約した特徴で記述し、スキャン間で点を照合する。スキャン間の相対回転が大きいと、こうした特徴や特徴間の相関が向きによって変化し、マッチングが不安定になる。&lt;/p>
-&lt;p>一般的な対策は学習時にスキャンをランダムに回転させることだが、データ拡張では連続的な三次元回転空間 SO(3) を網羅できず、学習で現れなかった向きでは依然として性能が低下する。PARE-Net などの回転等変ネットワークはこの問題を緩和するが、近傍特徴の組み合わせには依然として固定の多層パーセプトロン（MLP）を用いており、すべての近傍に同じ相関モデルを適用する。さらに、2 つのスーパーポイント（粗くサンプリングした点で、それぞれがスキャンの局所 patch を代表する）が正しくマッチしていても、その内部の個々の点は誤って対応付けられうる。&lt;/p>
+&lt;p>学習ベースのレジストレーション手法は各点を近傍の特徴で記述するが、相対回転が大きいとそれらの特徴や相関が変わりうるため、マッチングが不安定になる。回転によるデータ拡張ではすべての向きを網羅できず、正しくマッチした patch の内部でも個々の点が誤って対応づけられることがある。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-problem.webp" alt="青と金の屋内スキャンを対応線で結んだ 3 つの図：丸で囲んだ 2 つの patch の間は主に赤線で結ばれ、続いて SAPM なし・ありの密な緑の対応関係。インライア率はそれぞれ 88.2 % と 93.2 %。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 正しくマッチしたスーパーポイント patch のペア（丸囲み）の内部でも、点レベルのマッチングは誤りうる（赤）。(b) SAPM なしと (c) SAPM ありの密な対応関係。後者のほうが一貫している。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点群レジストレーションは、同じシーンを写した部分的に重なる 2 つの三次元スキャン（たとえば異なる視点から取得した LiDAR や RGB-D スキャン）を位置合わせする回転と並進を求める問題である。学習ベースの手法は通常、各点をその近傍から集約した特徴で記述し、スキャン間で点を照合する。スキャン間の相対回転が大きいと、こうした特徴や特徴間の相関が向きによって変化し、マッチングが不安定になる。&lt;/p>
+&lt;p>一般的な対策は学習時にスキャンをランダムに回転させることだが、データ拡張では連続的な三次元回転空間 SO(3) を網羅できず、学習で現れなかった向きでは依然として性能が低下する。PARE-Net などの回転等変ネットワークはこの問題を緩和するが、近傍特徴の組み合わせには依然として固定の多層パーセプトロン（MLP）を用いており、すべての近傍に同じ相関モデルを適用する。さらに、2 つのスーパーポイント（粗くサンプリングした点で、それぞれがスキャンの局所 patch を代表する）が正しくマッチしていても、その内部の個々の点は誤って対応付けられうる。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>本手法は粗から密への枠組みに従う。バックボーンが粗いスーパーポイント（スキャンの局所 patch をそれぞれ代表する疎な点集合）と密な点特徴を抽出し、まずスーパーポイントをマッチングしてから、マッチしたスーパーポイント patch の内部でのみ点をマッチングする。本論文はこのパイプラインの 2 か所を改良する。PAREConv-FPN バックボーン内の動的相関ネットワーク（DCN）が回転不変な手がかりから近傍特徴の組み合わせ方を決め、構造考慮型点マッチング（SAPM）モジュールが各 patch 内の点マッチングを精緻化する。&lt;/p>
+&lt;p>粗から密へのパイプラインに 2 つの変更を加える。動的相関ネットワークは回転不変な手がかりから近傍特徴の組み合わせ方を選び、構造考慮型点マッチングはマッチした各 patch の内部で点の対応を精緻化する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/anim-sapm.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="ネットワーク構成図：金と青の点群 P、Q が PAREConv-FPN バックボーンに入り、スーパーポイントマッチングと複数の SAPM ブロックを経て姿勢仮説を出力する。下段の 2 つのパネルは動的相関ネットワークと構造考慮型点マッチングモジュールの詳細。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。DCN を組み込んだ PAREConv-FPN バックボーンが粗いスーパーポイントと密な点特徴を出力し、スーパーポイントのマッチが局所 patch を定め、SAPM が各 patch 内で密な対応関係を確立し、patch ごとの SVD による仮説 (R_i, t_i) のうち最良のものが最終的な変換となる。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>本手法は粗から密への枠組みに従う。バックボーンが粗いスーパーポイント（スキャンの局所 patch をそれぞれ代表する疎な点集合）と密な点特徴を抽出し、まずスーパーポイントをマッチングしてから、マッチしたスーパーポイント patch の内部でのみ点をマッチングする。本論文はこのパイプラインの 2 か所を改良する。PAREConv-FPN バックボーン内の動的相関ネットワーク（DCN）が回転不変な手がかりから近傍特徴の組み合わせ方を決め、構造考慮型点マッチング（SAPM）モジュールが各 patch 内の点マッチングを精緻化する。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>回転した入力。&lt;/strong> 2 つのスキャンは任意の相対回転をもつ。その向きが学習時に現れなかった場合でも、ネットワークは両者間の剛体変換を推定しなければならない。&lt;/li>
 &lt;li>&lt;strong>回転不変な手がかり。&lt;/strong> 各点とその最近傍について、ベクトルニューロンエンコーダが相対オフセット、近傍の平均オフセット、両者の外積から特徴を構成する。これらの特徴はスキャンとともに回転するが、そのノルムは変わらないため、ノルムを回転不変な記述子として用いる。&lt;/li>
@@ -16,15 +32,13 @@
 &lt;li>&lt;strong>patch 内の文脈。&lt;/strong> マッチした各スーパーポイントペアが 2 つの局所 patch を定める。SAPM は各点の記述子を自身の patch 上の線形自己注意で精緻化し、計算量は patch サイズに対して線形である。別のスーパーポイントのほうに近い点はマスクで除外する。&lt;/li>
 &lt;li>&lt;strong>一貫したマッチングと姿勢。&lt;/strong> patch の類似度行列に対する行方向・列方向のマスク付き softmax を、点ごとの信頼度スコアと統合する。両方向で上位 k に入る要素を密な対応とする。各 patch から SVD で姿勢仮説を求め、特徴ベースの仮説選択器が最良のものを残す。RANSAC は用いない。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="ネットワーク構成図：金と青の点群 P、Q が PAREConv-FPN バックボーンに入り、スーパーポイントマッチングと複数の SAPM ブロックを経て姿勢仮説を出力する。下段の 2 つのパネルは動的相関ネットワークと構造考慮型点マッチングモジュールの詳細。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要。DCN を組み込んだ PAREConv-FPN バックボーンが粗いスーパーポイントと密な点特徴を出力し、スーパーポイントのマッチが局所 patch を定め、SAPM が各 patch 内で密な対応関係を確立し、patch ごとの SVD による仮説 (R_i, t_i) のうち最良のものが最終的な変換となる。論文の図 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>レジストレーション再現率（位置合わせ後の RMSE が 0.2 m 未満のスキャンペアの割合）は 3DMatch で 95.4 %、3DLoMatch で 79.6 %&lt;/strong>。3DLoMatch の結果は比較手法の中で最高（表 3）。&lt;br>&lt;strong>変換再現率（回転誤差 15° 未満かつ並進誤差 0.3 m 未満のペアの割合）は 3DLoMatch で 82.3 %、回転を加えた 3DLoMatch で 82.7 %&lt;/strong>。FCGF は回転を加えると回転なしの 3DLoMatch より 15.1 ポイント低下する（表 4）。&lt;br>&lt;strong>KITTI での回転誤差 0.21°&lt;/strong> は比較手法の中で最小。並進誤差は 4.8 cm、再現率は 99.8 %（表 2）。&lt;/aside>
-&lt;p>3DMatch と 3DLoMatch は屋内ベンチマークで、重複率はそれぞれ 30 % 超と 10 %–30 %。KITTI は屋外の走行スキャンからなる。3DMatch では、RANSAC ベースで最良の BUFFER-X（95.6 %）に近く、DFAT と PARE-Net（いずれも 94.9 %）をわずかに上回る。独自の推定器を RANSAC に置き換えても 95.2 % と 79.3 % を保つ。3DLoMatch に任意の回転を加えると、FCGF や Predator など主に回転拡張に頼る手法は変換再現率が低下するのに対し、本手法を含む回転不変・等変な設計の手法は安定している。KITTI では CAST のほうが並進誤差は低い（2.5 cm）が、回転誤差は本手法が最小である。KITTI でのアブレーションでは、DCN と SAPM はそれぞれ単独でも誤差を減らし、両者を組み合わせると回転誤差は 0.239° から 0.211° に、並進誤差は 5.5 cm から 4.8 cm に下がる（表 6）。モデルのパラメータ数は 4.04 M、RTX 4090 での処理時間は 100.29 ms で、CAST（129.80 ms）や PARE-Net（122.80 ms）より速い（表 5）。&lt;/p>
-&lt;p>著者らは 2 つの限界を挙げている。重複率が極端に低い場合は粗いスーパーポイントのマッチが誤りうること、高度に反復的な構造は曖昧な記述子を生み、仮説選択を誤らせうることである。&lt;/p>
+&lt;p>任意の回転を加えても変換再現率は安定しているが、主にデータ拡張に頼る手法では再現率が低下する。著者らは、重複率が極端に低い場合や高度に反復的な構造では依然として誤りうると述べている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/anim-rotation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" alt="青と金の屋内スキャンペア 3 組のグリッド：入力、真値、GeoTransformer、PARE-Net、CAST、提案手法によるレジストレーション結果。" loading="lazy">
@@ -34,17 +48,41 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" alt="青と金のスキャン間の点レベル対応関係 2 行。緑の線は正しいマッチ、赤の線は誤ったマッチ。インライア率は左で 61.2 % と 62.6 %、右で 75.0 % と 74.8 %。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) PARE-Net の点マッチングと (b) 構造考慮型点マッチングによる点レベルの対応関係。インライア率（IR）は 61.2 % から 75.0 %、62.6 % から 74.8 % に向上。論文の図 7。&lt;/figcaption>
-&lt;/figure></description></item><item><title>SuP: Sub-cloud Driven Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>点群レジストレーションは、同じシーンを写した 2 つの 3D スキャンを重ね合わせる回転と並進を求める問題である。2 つのスキャンが多くの形状を共有していれば、現在の手法で高精度に位置合わせできる。しかし大規模マッピングや自律ナビゲーションなどの応用では、2 視点が共有するのはシーンのごく一部であることが多い。共有面が約 30 % を下回ると、古典的な ICP も学習ベースの手法も信頼できる対応点を見つけにくくなり、収束の遅れ、ずれ、あるいは失敗が生じる。&lt;/p>
-&lt;p>論文はこうした失敗の原因を、2 つのスキャンで共有されて&lt;em>いない&lt;/em>領域に求める。これらの領域どうしも幾何的・意味的に似ていることがあり、点群全体をそのまま照合すると誤対応が大量に生じ、少数の正しい対応が埋もれてしまう。初期の研究はどの点が重複領域にあるかを明示的に予測しようとしたが、その予測は一貫した特徴に依存するため、低重複ペアでは効果が落ちる。後続の手法はアテンション、幾何エンコーディング、意味情報や色情報で特徴を強化したが、重複率が下がるにつれて精度はやはり低下する。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>3DMatch と 3DLoMatch は屋内ベンチマークで、重複率はそれぞれ 30 % 超と 10 %–30 %。KITTI は屋外の走行スキャンからなる。3DMatch では、RANSAC ベースで最良の BUFFER-X（95.6 %）に近く、DFAT と PARE-Net（いずれも 94.9 %）をわずかに上回る。独自の推定器を RANSAC に置き換えても 95.2 % と 79.3 % を保つ。3DLoMatch に任意の回転を加えると、FCGF や Predator など主に回転拡張に頼る手法は変換再現率が低下するのに対し、本手法を含む回転不変・等変な設計の手法は安定している。KITTI では CAST のほうが並進誤差は低い（2.5 cm）が、回転誤差は本手法が最小である。KITTI でのアブレーションでは、DCN と SAPM はそれぞれ単独でも誤差を減らし、両者を組み合わせると回転誤差は 0.239° から 0.211° に、並進誤差は 5.5 cm から 4.8 cm に下がる（表 6）。モデルのパラメータ数は 4.04 M、RTX 4090 での処理時間は 100.29 ms で、CAST（129.80 ms）や PARE-Net（122.80 ms）より速い（表 5）。&lt;/p>
+&lt;p>著者らは 2 つの限界を挙げている。重複率が極端に低い場合は粗いスーパーポイントのマッチが誤りうること、高度に反復的な構造は曖昧な記述子を生み、仮説選択を誤らせうることである。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>SuP: Sub-cloud Driven Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>レジストレーションは 2 つの 3D スキャンを位置合わせするが、両者が共有するのがシーンのごく一部（約 30 % 未満）のとき、共有部分の外にある似た形状の構造が誤対応を引き寄せ、正しい対応を埋もれさせる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2026-sup-sub-cloud-driven-point-cloud/anim-anchor.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-2.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-2.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-2.webp" alt="上：ColorPCR/GeoTransformer による 2 スキャンの照合。似た構造の間に赤い誤マッチが多数生じ、レジストレーションに失敗。下：SuP の流れ（分割、OPS、MPN、merge-to-match）。緑は正しいマッチで、レジストレーションに成功。" loading="lazy">
 &lt;/a>&lt;figcaption>上：重複領域外の似た構造（赤枠）が誤マッチ（赤線）を引き寄せて正しい対応を覆い隠し、直接照合するベースライン（図中の ColorPCR と GeoTr.、すなわち GeoTransformer）はこのペアで失敗する（回転誤差 41.3°、並進誤差 101.7 cm）。下：SuP は重複率が高く特徴の一致度が高いサブクラウドペアを見つけ、そのマッチを統合してレジストレーションを達成する（1.3°、1.8 cm）。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点群レジストレーションは、同じシーンを写した 2 つの 3D スキャンを重ね合わせる回転と並進を求める問題である。2 つのスキャンが多くの形状を共有していれば、現在の手法で高精度に位置合わせできる。しかし大規模マッピングや自律ナビゲーションなどの応用では、2 視点が共有するのはシーンのごく一部であることが多い。共有面が約 30 % を下回ると、古典的な ICP も学習ベースの手法も信頼できる対応点を見つけにくくなり、収束の遅れ、ずれ、あるいは失敗が生じる。&lt;/p>
+&lt;p>論文はこうした失敗の原因を、2 つのスキャンで共有されて&lt;em>いない&lt;/em>領域に求める。これらの領域どうしも幾何的・意味的に似ていることがあり、点群全体をそのまま照合すると誤対応が大量に生じ、少数の正しい対応が埋もれてしまう。初期の研究はどの点が重複領域にあるかを明示的に予測しようとしたが、その予測は一貫した特徴に依存するため、低重複ペアでは効果が落ちる。後続の手法はアテンション、幾何エンコーディング、意味情報や色情報で特徴を強化したが、重複率が下がるにつれて精度はやはり低下する。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>SuP は探す対象を変える。2 つのスキャン全体の重複はわずかでも、それぞれを小さな断片に分けて総当たりで組み合わせれば、一部のサブクラウドペアは高い重複率をもつ。SuP はこの高重複ペアを&lt;em>アンカーペア&lt;/em>と呼び、2 段階で見つけ出したうえで、その内部だけからマッチを構築する。&lt;/p>
+&lt;p>SuP は両スキャンをサブクラウドに分割し、重複率の高い少数のサブクラウドペア（アンカーペア）を 2 段階で見つけ、その内部だけで対応を構築する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/fung-2026-sup-sub-cloud-driven-point-cloud/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" alt="ネットワーク構成図：特徴抽出、特徴集約、Dual-phase Sub-cloud Anchor Mining モジュール（分割、OPS、暫定サブクラウドマッチング、MPN）と merge-to-match、および各部の詳細パネル。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。マルチスケール特徴（3.2 節）をアテンションで集約する（3.3 節）。Dual-phase Sub-cloud Anchor Mining モジュール（3.4 節）は両点群を分割し、OPS で候補を選び、暫定姿勢（PSM）で位置合わせして MPN でスコア付けする。merge-to-match（3.5 節）はアンカーペアのマッチを統合して最終変換を求める。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>SuP は探す対象を変える。2 つのスキャン全体の重複はわずかでも、それぞれを小さな断片に分けて総当たりで組み合わせれば、一部のサブクラウドペアは高い重複率をもつ。SuP はこの高重複ペアを&lt;em>アンカーペア&lt;/em>と呼び、2 段階で見つけ出したうえで、その内部だけからマッチを構築する。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>スキャン全体の特徴抽出。&lt;/strong> KPConv バックボーンが複数スケールで点特徴を抽出し、アテンション層がスキャン内およびスキャン間で文脈を交換する。SuP は既定で ColorPCR のカラー拡張バックボーンとアテンションを用いる。&lt;/li>
 &lt;li>&lt;strong>分割。&lt;/strong> 各スキャンを k 個のサブクラウドに分ける。最遠点サンプリングで分散した中心点を選び、各中心点から半径内の近傍点を集めて 1 つのサブクラウドとする。&lt;/li>
@@ -53,30 +91,50 @@
 &lt;li>&lt;strong>merge-to-match。&lt;/strong> すべてのアンカーペアのインライア対応を統合し、より密な点上で精緻化したのち、標準的な推定器（RANSAC または RANSAC 不要の LGR）に渡して最終的な回転と並進を求める。&lt;/li>
 &lt;/ol>
 &lt;p>論文の設定では、各スキャンを 6 個のサブクラウドに分けて 36 通りの組合せとし、OPS がそのうち 24 ペアを残し、特徴一致度の上位 8 ペアがアンカーペアとなる。&lt;/p>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" alt="ネットワーク構成図：特徴抽出、特徴集約、Dual-phase Sub-cloud Anchor Mining モジュール（分割、OPS、暫定サブクラウドマッチング、MPN）と merge-to-match、および各部の詳細パネル。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要。マルチスケール特徴（3.2 節）をアテンションで集約する（3.3 節）。Dual-phase Sub-cloud Anchor Mining モジュール（3.4 節）は両点群を分割し、OPS で候補を選び、暫定姿勢（PSM）で位置合わせして MPN でスコア付けする。merge-to-match（3.5 節）はアンカーペアのマッチを統合して最終変換を求める。論文の図 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">RANSAC 不要の LGR 推定器を用いた場合、&lt;strong>レジストレーション再現率は Color3DMatch で 97.8 %、Color3DLoMatch で 90.2 %&lt;/strong> であり、LGR を用いる比較手法の中で最高（表 2）。&lt;br>RANSAC を用いた場合は &lt;strong>98.1 % と 90.4 %&lt;/strong> で、サンプリング対応点数 5,000 から 250 までのすべての設定でレジストレーション再現率が最高（表 1）。&lt;br>&lt;strong>姿勢誤差は最小&lt;/strong>：Color3DMatch で 1.374° / 0.046 m、Color3DLoMatch で 2.493° / 0.074 m（表 3）。&lt;/aside>
-&lt;p>評価には屋内ベンチマーク 3DMatch のカラー拡張版を用いる。Color3DMatch は重複率 30 % 超のペア、Color3DLoMatch は重複率 10–30 % のより難しいサブセットである。レジストレーション再現率は、RMSE 0.2 m 以内で位置合わせできたスキャンペアの割合を指す。SuP は既定で ColorPCR のカラー拡張バックボーンを用いる。最強のベースラインである ColorPCR 単体と比べると、LGR 設定で再現率を Color3DMatch では 96.5 % から 97.8 % に、Color3DLoMatch では 88.3 % から 90.2 % に引き上げる。正しいマッチの割合も高まり、Color3DLoMatch で対応点を 250 個サンプリングした場合のインライア率は SuP が 76.0 %、ColorPCR が 68.0 % である。&lt;/p>
-&lt;p>サブクラウドの手順は他手法へのアドオンとしても機能する。GeoTransformer に組み込むと Color3DLoMatch の再現率は 74.0 % から 76.7 % に、PEAL に組み込むと 81.2 % から 83.4 % に向上する（表 4）。アブレーションでは、4 つの構成要素（OPS、特徴一致の重み、MPN、アライメント考慮型損失）を 1 つずつ加えるたびに、両ベンチマークで再現率が向上した（表 5）。サブクラウドの大きさも重要で、小さすぎると重複不足で再現率が下がりうるし、大きすぎると局所的な細部を取りこぼす。既定の半径設定 τ = 0.35 が最良のバランスを示した（表 6）。論文の限界の節では、大きく異なるセンサで取得したスキャンでは特徴にわずかな不一致が生じ、OPS と MPN の効果が弱まりうると指摘し、特徴の正規化やドメイン適応を今後の方向として挙げている。&lt;/p>
+&lt;p>論文は、大きく異なるセンサで取得したスキャンでは、その特徴がこの 2 段階のペア選別を弱める可能性があると指摘している。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2026-sup-sub-cloud-driven-point-cloud/anim-samples.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-3.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-3.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-3.webp" alt="低重複のスキャンペア 3 組（黄と青）：入力、真値、ColorPCR と SuP のレジストレーション結果（RMSE 付き）、および両者の対応関係（緑が正、赤が誤、インライア率付き）。" loading="lazy">
 &lt;/a>&lt;figcaption>重複率 14.5–23.8 % の 3DLoMatch ペア 3 組：(a) 入力、(b) 真値、(c, d) ColorPCR と SuP のレジストレーション結果、(e, f) 両者の対応関係（緑が正、赤が誤）。最上段では、ColorPCR のマッチは 18.8 % のみが正しく、RMSE は 2.939 m。SuP のマッチは 51.0 % が正しく、RMSE は 0.066 m。論文の図 3。&lt;/figcaption>
-&lt;/figure></description></item><item><title>DeSC: Learning Deep Semantic Descriptor for NeRF Registration</title><link>https://willpan.xyz/ja/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>Neural Radiance Field（NeRF）はシーンをニューラルネットワークの内部に保持する。大規模シーンは複数の NeRF に分割されることが多く、信頼できる大域カメラ姿勢なしに撮影された画像からは、それぞれ独自の座標系を持つ NeRF が得られる。これらを統合するには、独立に学習された 2 つの NeRF 間の剛体回転と並進を推定する必要がある。これが NeRF レジストレーションである。&lt;/p>
-&lt;p>既存手法は幾何かレンダリングした色のいずれかに依存する。DReg-NeRF は各 NeRF から点群をサンプリングして対応を回帰するが、密度推定が不正確なため、特に NeRF の学習が不十分な場合、これらの点群はノイズが多くアーティファクトを含む。VF-NeRF は測光損失で最適化するため、テクスチャのない場合や対称性の高い場合に弱い。いずれも、NeRF が内部で各 3D 点について計算する視点非依存な埋め込みを無視している。この埋め込みは幾何と外観の両方を含む。ただし、これを直接使うのも容易ではない。2 つの NeRF は別々に学習されるため、埋め込み空間が一致しないからである。&lt;/p>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>評価には屋内ベンチマーク 3DMatch のカラー拡張版を用いる。Color3DMatch は重複率 30 % 超のペア、Color3DLoMatch は重複率 10–30 % のより難しいサブセットである。レジストレーション再現率は、RMSE 0.2 m 以内で位置合わせできたスキャンペアの割合を指す。SuP は既定で ColorPCR のカラー拡張バックボーンを用いる。最強のベースラインである ColorPCR 単体と比べると、LGR 設定で再現率を Color3DMatch では 96.5 % から 97.8 % に、Color3DLoMatch では 88.3 % から 90.2 % に引き上げる。正しいマッチの割合も高まり、Color3DLoMatch で対応点を 250 個サンプリングした場合のインライア率は SuP が 76.0 %、ColorPCR が 68.0 % である。&lt;/p>
+&lt;p>サブクラウドの手順は他手法へのアドオンとしても機能する。GeoTransformer に組み込むと Color3DLoMatch の再現率は 74.0 % から 76.7 % に、PEAL に組み込むと 81.2 % から 83.4 % に向上する（表 4）。アブレーションでは、4 つの構成要素（OPS、特徴一致の重み、MPN、アライメント考慮型損失）を 1 つずつ加えるたびに、両ベンチマークで再現率が向上した（表 5）。サブクラウドの大きさも重要で、小さすぎると重複不足で再現率が下がりうるし、大きすぎると局所的な細部を取りこぼす。既定の半径設定 τ = 0.35 が最良のバランスを示した（表 6）。論文の限界の節では、大きく異なるセンサで取得したスキャンでは特徴にわずかな不一致が生じ、OPS と MPN の効果が弱まりうると指摘し、特徴の正規化やドメイン適応を今後の方向として挙げている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>DeSC: Learning Deep Semantic Descriptor for NeRF Registration</title><link>https://willpan.xyz/ja/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>別々に学習した NeRF はそれぞれ独自の座標系にあり、レジストレーションとはそれらの間の回転と並進を求めることである。NeRF からサンプリングした点群はノイズが多く、色に基づく損失はテクスチャのない物体や対称な物体では機能せず、各 NeRF が計算する埋め込みは 2 つの NeRF の間で一致しない。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-problem.webp" alt="赤い消火栓の RGB レンダリング、生の NeRF 埋め込みと学習した記述子で色付けした点群、緑線と赤線で結ばれた消火栓点群の 2 組のペア。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 物体の 2 つのビュー。(b) 生の NeRF 埋め込み。色との相関は強いが、2 つの NeRF 間で一貫しない。(c) DeSC の深層意味記述子。両者で一貫している。(d, e) DeSC と GeoTransformer による対応。緑は正しい対応、赤は誤対応。論文の図 1 より。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>Neural Radiance Field（NeRF）はシーンをニューラルネットワークの内部に保持する。大規模シーンは複数の NeRF に分割されることが多く、信頼できる大域カメラ姿勢なしに撮影された画像からは、それぞれ独自の座標系を持つ NeRF が得られる。これらを統合するには、独立に学習された 2 つの NeRF 間の剛体回転と並進を推定する必要がある。これが NeRF レジストレーションである。&lt;/p>
+&lt;p>既存手法は幾何かレンダリングした色のいずれかに依存する。DReg-NeRF は各 NeRF から点群をサンプリングして対応を回帰するが、密度推定が不正確なため、特に NeRF の学習が不十分な場合、これらの点群はノイズが多くアーティファクトを含む。VF-NeRF は測光損失で最適化するため、テクスチャのない場合や対称性の高い場合に弱い。いずれも、NeRF が内部で各 3D 点について計算する視点非依存な埋め込みを無視している。この埋め込みは幾何と外観の両方を含む。ただし、これを直接使うのも容易ではない。2 つの NeRF は別々に学習されるため、埋め込み空間が一致しないからである。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>DeSC は各 NeRF を幾何の供給源としてだけでなく、点特徴の供給源としても扱う。各 NeRF から点群をサンプリングし、KPConv バックボーンで幾何特徴を抽出し、さらに Deep Semantic Aggregation Module（DSAM）を加えて、NeRF 自身の埋め込みを 2 つの NeRF 間で一致する記述子に変換する。続いて Transformer と coarse-to-fine のマッチャーが対応を求め、SVD で姿勢を解く。&lt;/p>
+&lt;p>DeSC は各 NeRF から点群をサンプリングし、幾何特徴と NeRF 自身の埋め込みを組み合わせた記述子を学習して、2 つの NeRF の記述子を一致させる。続いてマッチングと SVD で姿勢を求める。アブレーションでは、モジュールを 1 つ加えるごとに回転誤差が下がる。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-method.webp" alt="アーキテクチャ図：2 つの NeRF 点群 X と Y が Deep Semantic Aggregation Module に入り、幾何的セルフアテンションとクロスアテンションを持つ Transformer、Point Matching Module、外れ値除去と SVD を経る。下部パネルに KP-FCNN、NeRF 問い合わせ、パッチグラフネットワークの詳細。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。各 Deep Semantic Aggregation Module は KP-FCNN の幾何特徴と、パッチグラフネットワークで集約した NeRF 埋め込みを組み合わせる。Transformer、点マッチング、外れ値除去、SVD により最終的な位置合わせを得る。論文の図 2 より。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>DeSC は各 NeRF を幾何の供給源としてだけでなく、点特徴の供給源としても扱う。各 NeRF から点群をサンプリングし、KPConv バックボーンで幾何特徴を抽出し、さらに Deep Semantic Aggregation Module（DSAM）を加えて、NeRF 自身の埋め込みを 2 つの NeRF 間で一致する記述子に変換する。続いて Transformer と coarse-to-fine のマッチャーが対応を求め、SVD で姿勢を解く。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>各 NeRF のサンプリング。&lt;/strong> DeSC は各 NeRF の占有グリッドにおける非空ボクセルの中心をとり、密度が閾値 σt を超えるものを残す。KP-FCNN がこの点群を階層的にダウンサンプリングし、多階層の幾何特徴を抽出する。&lt;/li>
 &lt;li>&lt;strong>各疎点の周囲での埋め込み問い合わせ。&lt;/strong> 各疎点（最も粗いダウンサンプリング階層の点）について、半径 τ 内にある最近傍 k 個の密な点（一段密な階層の点）からパッチを作る。パッチ内の各点は NeRF に視点非依存な埋め込みを問い合わせ、正弦波エンコーディングでその点の色と密度を付加する。これにより、特徴は 2 つの NeRF に共通する測光情報を持つ。&lt;/li>
@@ -84,16 +142,13 @@
 &lt;li>&lt;strong>コンテキストの付加とマッチング。&lt;/strong> 幾何的セルフアテンションとクロスアテンションにより、各点群は自身と相手からコンテキストを集める。得られた特徴から粗い対応を選び、最適輸送層で密な点上において精緻化する。&lt;/li>
 &lt;li>&lt;strong>姿勢の求解。&lt;/strong> 外れ値を除去し、SVD で 2 つの NeRF を揃える回転と並進を求める。学習時には、密度考慮の測光一貫性損失により、対応するパッチが似た密度重み付き色を持つことも求める。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-method.webp" alt="アーキテクチャ図：2 つの NeRF 点群 X と Y が Deep Semantic Aggregation Module に入り、幾何的セルフアテンションとクロスアテンションを持つ Transformer、Point Matching Module、外れ値除去と SVD を経る。下部パネルに KP-FCNN、NeRF 問い合わせ、パッチグラフネットワークの詳細。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要。各 Deep Semantic Aggregation Module は KP-FCNN の幾何特徴と、パッチグラフネットワークで集約した NeRF 埋め込みを組み合わせる。Transformer、点マッチング、外れ値除去、SVD により最終的な位置合わせを得る。論文の図 2 より。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>Objaverse でのレジストレーション再現率（RMSE 0.2 m 未満のペアの割合）97.7 %&lt;/strong>。NeRF 手法 VF-NeRF は 92.1 %、点群レジストレーション手法 SIRA-PCR は 94.5 %。回転誤差は 2.57°（表 I）。&lt;br>&lt;strong>重複率 30 % でのレジストレーション再現率は 90.6 %、91.0 %、88.1 %&lt;/strong>（DTU、LLFF、Mip-NeRF360）。VF-NeRF は 86.6 %、88.5 %、84.8 %（表 III–V）。&lt;br>提案モジュールをすべて除くと、Objaverse での再現率は &lt;strong>93.2 %&lt;/strong> に低下し、回転誤差は &lt;strong>9.19°&lt;/strong> に増加（表 VI）。&lt;/aside>
-&lt;p>物体レベルのベンチマークは Objaverse から構築した。各物体について 120 枚のレンダリング画像を 2 ブロックに分け、各ブロックにランダムな変換を与え、それぞれで別の NeRF を学習する。テストには学習時に見ていない 44 物体を用いる。レジストレーション再現率は、推定変換の RMSE が 0.2 m 未満のペアを数える。DeSC は NeRF レジストレーション手法 DReg-NeRF および VF-NeRF と、NeRF からサンプリングした点上で実行した 8 つの点群レジストレーション手法と比較した。シーンサイズの 10 % の一様ノイズを加えても、再現率は 95.74 % を保つ（表 II）。&lt;/p>
-&lt;p>実シーンデータセット DTU、LLFF、Mip-NeRF360 では、各シーンを重複率 30 %、50 %、80 % の画像サブセットに分割した。DeSC は 9 つの設定すべてで最高のレジストレーション再現率を示し、その差は重複率 30 % で最も大きい。ただし一部の設定では VF-NeRF の回転誤差がわずかに小さい。アブレーションでは、深層意味集約、測光エンコーディング、テクスチャ考慮のエッジ重み、測光一貫性損失を順に加えるごとに Objaverse での再現率が段階的に向上し、いずれもない場合の 93.2 % から 93.9 %、95.1 %、96.9 %、97.7 % となる。&lt;/p>
-&lt;p>著者らは 2 つの限界を挙げている。DeSC は NeRF の暗黙的埋め込みに依存するため、3D Gaussian Splatting、ボクセルグリッド、ハッシュベース手法などの明示的表現には直接適用できない。また、カラーコーンのように形状とテクスチャの両方が高度に対称な物体では特徴も対称になり、レンダリング上の位置合わせがもっともらしく見えても誤対応が生じうる。&lt;/p>
+&lt;p>DeSC は NeRF の暗黙的埋め込みに依存するため、3D Gaussian Splatting などの明示的表現にはそのまま適用できず、形状とテクスチャがともに対称な物体では依然として誤マッチが起こりうる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/anim-overlap.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-objaverse.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-objaverse.webp" alt="3 つの物体（バナナ、椅子、電話）と、DeSC、DReg-NeRF、GeoTransformer それぞれの赤と緑のカメラ視錐台のリング。DeSC の列では 2 つのリングが重なり黄色に見える。" loading="lazy">
@@ -103,17 +158,41 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2025-desc-learning-deep-semantic-descriptor-for/fig-results.webp" alt="DTU、LLFF、Mip-NeRF360 のレンダリングシーンのグリッド。各画像は対角線でソースとターゲットの半分に分かれ、入力、真値、DReg-NeRF、VF-NeRF、DeSC の順。" loading="lazy">
 &lt;/a>&lt;figcaption>DTU、LLFF、Mip-NeRF360 の重複率 30 % の実シーン。各画像は対角線で区切られ、ソース NeRF とターゲット NeRF のレンダリングを示す。論文の図 6 より。&lt;/figcaption>
-&lt;/figure></description></item><item><title>SemReg: Semantics-Constrained Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2024-semreg/</link><pubDate>Sun, 01 Sep 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2024-semreg/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>点群レジストレーションは、同じシーンを部分的に重なって撮影した 2 つの 3D スキャンを揃える回転と並進を求め、1 つに統合するための処理である。近年の学習ベース手法は、各点をその周囲の形状で記述し、クロスアテンションで 2 つのスキャン間に情報を交換させてから点を対応付ける。しかし形状だけでは曖昧なことが多く、ベッドと机の部分スキャンは幾何的によく似て見えることがある。さらにクロスアテンションでは、一方のスキャンのあらゆる領域が他方のあらゆる領域と相互作用し、一方の椅子と他方の机のように重なりそうにない組も含まれる。こうした余計な相互作用が誤対応を招く。&lt;/p>
-&lt;p>RGB-D カメラで取得した屋内スキャンにはカラー画像が付随しており、意味理解は 3D 幾何よりも 2D 画像の方がはるかに成熟している。先行のクロスモーダル手法 PCR-CG は画像の色を 3D 特徴に加えたが、用いるのは色のみで画像の意味内容は使っておらず、特徴の一貫性も不十分なままである。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>物体レベルのベンチマークは Objaverse から構築した。各物体について 120 枚のレンダリング画像を 2 ブロックに分け、各ブロックにランダムな変換を与え、それぞれで別の NeRF を学習する。テストには学習時に見ていない 44 物体を用いる。レジストレーション再現率は、推定変換の RMSE が 0.2 m 未満のペアを数える。DeSC は NeRF レジストレーション手法 DReg-NeRF および VF-NeRF と、NeRF からサンプリングした点上で実行した 8 つの点群レジストレーション手法と比較した。シーンサイズの 10 % の一様ノイズを加えても、再現率は 95.74 % を保つ（表 II）。&lt;/p>
+&lt;p>実シーンデータセット DTU、LLFF、Mip-NeRF360 では、各シーンを重複率 30 %、50 %、80 % の画像サブセットに分割した。DeSC は 9 つの設定すべてで最高のレジストレーション再現率を示し、その差は重複率 30 % で最も大きい。ただし一部の設定では VF-NeRF の回転誤差がわずかに小さい。アブレーションでは、深層意味集約、測光エンコーディング、テクスチャ考慮のエッジ重み、測光一貫性損失を順に加えるごとに Objaverse での再現率が段階的に向上し、いずれもない場合の 93.2 % から 93.9 %、95.1 %、96.9 %、97.7 % となる。&lt;/p>
+&lt;p>著者らは 2 つの限界を挙げている。DeSC は NeRF の暗黙的埋め込みに依存するため、3D Gaussian Splatting、ボクセルグリッド、ハッシュベース手法などの明示的表現には直接適用できない。また、カラーコーンのように形状とテクスチャの両方が高度に対称な物体では特徴も対称になり、レンダリング上の位置合わせがもっともらしく見えても誤対応が生じうる。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>SemReg: Semantics-Constrained Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2024-semreg/</link><pubDate>Sun, 01 Sep 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2024-semreg/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>レジストレーションは、同じシーンの 2 つの部分的な 3D スキャンを揃える処理である。学習ベースの手法は局所形状で点を対応付けるが、形状はしばしば曖昧であり、さらにクロスアテンションによって 2 つのスキャンの無関係な領域同士が相互作用し、誤対応を招く。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2024-semreg/anim-lowoverlap.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-semreg/fig-lowoverlap.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-problem.webp" alt="室内点群 2 組の点特徴と対応線の比較：左の PCR-CG は赤線が多く、右の SemReg は緑線が中心。" loading="lazy">
 &lt;/a>&lt;figcaption>PCR-CG（左）と SemReg（右）の点特徴（色は t-SNE 投影による）と対応結果。緑線は正しい対応、赤線は誤対応。SemReg の特徴は各物体内で一貫しており、対応の大半が正しい。論文の図 1 より。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点群レジストレーションは、同じシーンを部分的に重なって撮影した 2 つの 3D スキャンを揃える回転と並進を求め、1 つに統合するための処理である。近年の学習ベース手法は、各点をその周囲の形状で記述し、クロスアテンションで 2 つのスキャン間に情報を交換させてから点を対応付ける。しかし形状だけでは曖昧なことが多く、ベッドと机の部分スキャンは幾何的によく似て見えることがある。さらにクロスアテンションでは、一方のスキャンのあらゆる領域が他方のあらゆる領域と相互作用し、一方の椅子と他方の机のように重なりそうにない組も含まれる。こうした余計な相互作用が誤対応を招く。&lt;/p>
+&lt;p>RGB-D カメラで取得した屋内スキャンにはカラー画像が付随しており、意味理解は 3D 幾何よりも 2D 画像の方がはるかに成熟している。先行のクロスモーダル手法 PCR-CG は画像の色を 3D 特徴に加えたが、用いるのは色のみで画像の意味内容は使っておらず、特徴の一貫性も不十分なままである。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>SemReg は 2D–3D クロスモーダルネットワークである。形状特徴には標準的な 3D バックボーンをそのまま用い、RGB フレームから得た意味信号を加えて、アテンション内部、マッチング時、学習損失の 3 か所で活用する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/fung-2024-semreg/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" alt="アーキテクチャ図：RGB フレームと点群 X、Y が KPConv、2 つの SGFI ブロック、SCM ブロックを通り、下部に GMSP、SGFI、SCM の詳細パネル。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。KPConv が多階層の形状特徴を抽出し、GMSP が 2D 意味特徴を事前分布 θ に変換する。2 つの Semantics Guided Feature Interaction（SGFI）ブロックがこれをセルフアテンションとクロスアテンションで用い、Semantics Constrained Matching（SCM）が最終的な対応を出力する。論文の図 3 より。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>2 つのスキャンとそのカラーフレーム。&lt;/strong> 入力は部分的に重なる点群のペアで、それぞれ RGB 画像を伴う。KPConv バックボーンが各点群をダウンサンプリングし、局所形状特徴を抽出する。&lt;/li>
 &lt;li>&lt;strong>画像からの意味特徴。&lt;/strong> 重みを固定した事前学習済み DINOv2 ネットワークが RGB 画像から特徴を抽出する。深度とカメラパラメータを用いてこれらを 3D 点に投影し、セルフアテンションで形状特徴に加える。&lt;/li>
@@ -121,15 +200,13 @@
 &lt;li>&lt;strong>意味的に近い領域内でのマッチング。&lt;/strong> Semantics Constrained Matching モジュールは、意味事前分布が 2 点を無関係な領域に属すると示す場合、その候補ペアのスコアを 0 にする。学習時には Semantics Aware Focal Loss が意味的に関連するペアのみを教師とする。&lt;/li>
 &lt;li>&lt;strong>残った対応からの姿勢推定。&lt;/strong> 最終的な回転と並進は対応点から RANSAC で推定し、さらに ICP で精緻化できる。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-method.webp" alt="アーキテクチャ図：RGB フレームと点群 X、Y が KPConv、2 つの SGFI ブロック、SCM ブロックを通り、下部に GMSP、SGFI、SCM の詳細パネル。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要。KPConv が多階層の形状特徴を抽出し、GMSP が 2D 意味特徴を事前分布 θ に変換する。2 つの Semantics Guided Feature Interaction（SGFI）ブロックがこれをセルフアテンションとクロスアテンションで用い、Semantics Constrained Matching（SCM）が最終的な対応を出力する。論文の図 3 より。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>3DMatch で 94.7 %、3DLoMatch で 75.9 % のレジストレーション再現率&lt;/strong>。いずれも比較した全手法中で最高（表 1）。&lt;br>ICP による精緻化後は &lt;strong>95.4 % と 77.4 %&lt;/strong>（表 2）。&lt;br>4 つの意味コンポーネント（意味制約マッチング、意味考慮 focal loss、意味セルフアテンション、GMSP 誘導クロスアテンション）をすべて標準的なものに置き換えると、再現率は &lt;strong>92.1 % と 66.5 %&lt;/strong> に低下（表 3）。&lt;/aside>
-&lt;p>評価には屋内 RGB-D ベンチマーク 3DMatch と、その低重複サブセット 3DLoMatch（重複率 10–30 % のスキャンペア）を用いた。レジストレーション再現率は、推定変換の誤差（RMSE）が 0.2 m 以内のスキャンペアの割合である。SemReg は両サブセットで首位となり、3DMatch では SIRA-PCR を、3DLoMatch では GeoTransformer を上回った。論文の ICP 精緻化比較では、次点手法との差は 1.5 ポイントと 2.9 ポイントに広がる。意味コンポーネントは重複が小さいほど効果が大きく、3DLoMatch では再現率 9.4 ポイント分、3DMatch では 2.6 ポイント分に寄与する。重複率わずか 12.53 % で共通する物体が椅子 1 脚のみという極端な例でも、意味事前分布はターゲットスキャン内の椅子を特定してレジストレーションに成功し、GeoTransformer は失敗した。&lt;/p>
-&lt;p>SemReg は粗いレベルでマッチングを行い、1 ペアあたりの対応数は 0.1K–1K で、GeoTransformer などの密な手法の 6K–7K より少ない。そのためインライア率（真値変換の下で 0.1 m 以内にある対応の割合）は一部の比較手法より低いが、レジストレーション再現率は高い。屋外 KITTI データセットでの結果は補足資料に掲載されている。本手法はスキャンと位置合わせされた RGB 画像を必要とするため、単独の点群には直接適用できない。著者らは将来の対処法として、点群から画像をレンダリングすることを提案している。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2024-semreg/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-semreg/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;p>各スキャンに位置合わせされた RGB 画像が必要なため、単独の点群にはそのまま適用できない。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-results.webp" alt="青と黄の室内スキャンペア 3 組：入力、真値、特徴と対応の可視化、Lepard と SemReg のレジストレーション結果。" loading="lazy">
@@ -139,24 +216,33 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-semreg/fig-lowoverlap.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2024-semreg/fig-lowoverlap.webp" alt="低重複の例：真値、赤いクエリ点のある灰色のソーススキャン、椅子領域が赤く示された暗色のターゲットスキャン、ずれた GeoTransformer の結果、正しく揃った SemReg の結果。" loading="lazy">
 &lt;/a>&lt;figcaption>重複率わずか 12.53 % で、共通するのは椅子のみのペア。ソース上のクエリ点（b の赤い点）に対し、意味事前分布はターゲット内の椅子を強調する（c の赤い領域）。GeoTransformer は位置合わせを誤り（d）、SemReg は正しく揃える（e）。論文の図 6 より。&lt;/figcaption>
-&lt;/figure></description></item><item><title>TopFormer: Topology-Aware Transformer for Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2024-topformer/</link><pubDate>Mon, 01 Apr 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2024-topformer/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>点群レジストレーションは、部分的に重なる 2 つのスキャンを揃える回転と並進を推定する問題である。多くの学習ベース手法は、各点を局所幾何で記述し、記述子をマッチングし、RANSAC で外れ値を除いて変換を求める。近年の Transformer ベース手法はサブサンプリングした疎な点集合上で動作し、各疎点が他のすべての疎点にアテンションを向ける。一部の手法は点の相対位置も加え、各点の位置をアテンションに知らせる。&lt;/p>
-&lt;p>しかしサブサンプリングでは細かな構造が失われ、2 つの疎点が空間的には近いが表面に沿っては遠い場合、相対位置も役に立たない。論文の例は、机の角の隣にある椅子の上端である。2 点は同じ近傍にあるため局所幾何が似ており、デカルト空間で近いため相対位置でもほとんど区別できない。その結果、特徴が曖昧になり誤対応を招く。密な点群では、表面に沿った一方から他方への経路が長いため違いは明らかだが、疎な点ではそれを捉えにくい。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>評価には屋内 RGB-D ベンチマーク 3DMatch と、その低重複サブセット 3DLoMatch（重複率 10–30 % のスキャンペア）を用いた。レジストレーション再現率は、推定変換の誤差（RMSE）が 0.2 m 以内のスキャンペアの割合である。SemReg は両サブセットで首位となり、3DMatch では SIRA-PCR を、3DLoMatch では GeoTransformer を上回った。論文の ICP 精緻化比較では、次点手法との差は 1.5 ポイントと 2.9 ポイントに広がる。意味コンポーネントは重複が小さいほど効果が大きく、3DLoMatch では再現率 9.4 ポイント分、3DMatch では 2.6 ポイント分に寄与する。重複率わずか 12.53 % で共通する物体が椅子 1 脚のみという極端な例でも、意味事前分布はターゲットスキャン内の椅子を特定してレジストレーションに成功し、GeoTransformer は失敗した。&lt;/p>
+&lt;p>SemReg は粗いレベルでマッチングを行い、1 ペアあたりの対応数は 0.1K–1K で、GeoTransformer などの密な手法の 6K–7K より少ない。そのためインライア率（真値変換の下で 0.1 m 以内にある対応の割合）は一部の比較手法より低いが、レジストレーション再現率は高い。屋外 KITTI データセットでの結果は補足資料に掲載されている。本手法はスキャンと位置合わせされた RGB 画像を必要とするため、単独の点群には直接適用できない。著者らは将来の対処法として、点群から画像をレンダリングすることを提案している。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>TopFormer: Topology-Aware Transformer for Point Cloud Registration</title><link>https://willpan.xyz/ja/publications/fung-2024-topformer/</link><pubDate>Mon, 01 Apr 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/fung-2024-topformer/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>Transformer ベースのレジストレーションは、サブサンプリングした疎な点の上で行われる。空間的には近いが表面に沿っては遠い 2 つの疎点、たとえば机の角の隣にある椅子の上端は似た特徴を持ち、誤ったマッチングを招く。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-problem.webp" alt="室内スキャンの 4 つのビュー：青と黄の点群、椅子の上端と机の角を結ぶ短い直線経路と長い表面経路、対応線。通常の Transformer は TopFormer より赤線が多い。" loading="lazy">
 &lt;/a>&lt;figcaption>椅子の上端（黄色の星）と机の角（赤い点）はユークリッド距離では近い（a）が、表面に沿った測地距離では遠い（c）。緑線は最短経路。ユークリッド情報のみを用いる通常の Transformer は多くの誤対応を生じ（b の赤線）、TopFormer では少ない（d）。論文の図 1 より。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点群レジストレーションは、部分的に重なる 2 つのスキャンを揃える回転と並進を推定する問題である。多くの学習ベース手法は、各点を局所幾何で記述し、記述子をマッチングし、RANSAC で外れ値を除いて変換を求める。近年の Transformer ベース手法はサブサンプリングした疎な点集合上で動作し、各疎点が他のすべての疎点にアテンションを向ける。一部の手法は点の相対位置も加え、各点の位置をアテンションに知らせる。&lt;/p>
+&lt;p>しかしサブサンプリングでは細かな構造が失われ、2 つの疎点が空間的には近いが表面に沿っては遠い場合、相対位置も役に立たない。論文の例は、机の角の隣にある椅子の上端である。2 点は同じ近傍にあるため局所幾何が似ており、デカルト空間で近いため相対位置でもほとんど区別できない。その結果、特徴が曖昧になり誤対応を招く。密な点群では、表面に沿った一方から他方への経路が長いため違いは明らかだが、疎な点ではそれを捉えにくい。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>TopFormer は coarse-to-fine のレジストレーションパイプラインに従い、要素を 1 つだけ加える。それが、疎な点の各ペアが表面に沿ってどうつながっているかを Transformer に伝えるトポロジー構造符号化である。疎な点は密な点の部分集合なので、この表面情報は密な点群上で測定して疎な点に渡すことができる。著者らはこれを sparse-through-dense 戦略と呼ぶ。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/fung-2024-topformer/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-topformer/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>空間的には近く、表面に沿っては遠い。&lt;/strong> KPConv エンコーダが疎と密の 2 階層で局所特徴を抽出する。椅子の上端と机の角のような 2 つの疎点はエンコーダには似て見え、相対位置でもほとんど区別できない。&lt;/li>
-&lt;li>&lt;strong>密なグラフの中の疎点。&lt;/strong> ダウンサンプリングには最遠点サンプリングを用いるため、すべての疎点は密な点でもある。TopFormer は密な点上に K 近傍グラフを構築し、半径 τ より短いエッジのみを残す。&lt;/li>
-&lt;li>&lt;strong>最短経路による測地距離。&lt;/strong> 2 つの疎点 p と q について、密なグラフ上で Dijkstra 法を実行し、表面に沿った最短経路の長さである p から q への測地距離を得る。&lt;/li>
-&lt;li>&lt;strong>法線から得る、符号に依存しない方向。&lt;/strong> PCA で推定した法線には向きがなく、スキャンは任意の姿勢をとりうるため、法線を一貫して向き直すのは難しい。そこで TopFormer は、p における法線と p から q へのベクトルのなす角、および 2 つの法線のなす角の正弦を用いる。法線を反転すると角 α は π − α になるが、正弦は変わらない。&lt;/li>
-&lt;li>&lt;strong>アテンション内の符号化とマッチング。&lt;/strong> 測地距離、ユークリッド距離、2 つの正弦を正弦関数で写像してトポロジー構造符号化とし、セルフアテンションのキーに加える。続いてクロスアテンションで 2 つの点群が情報を交換し、信頼度行列から疎点を対応付け、最適輸送層で密な階層において対応を精緻化し、RANSAC で最終的な回転と並進を推定する。&lt;/li>
-&lt;/ol>
+&lt;div class="explainer" data-explainer="/publications/fung-2024-topformer/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-topformer/fig-encoding.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-encoding.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-encoding.webp" alt="図：グラフとして結ばれた灰色の密な点、点線の直線で結ばれた赤い点 p と青い点 q、シアンの密な点を通る緑の経路 g1〜g9、p と q における法線の矢印と角 α、β。" loading="lazy">
@@ -167,13 +253,33 @@
 &lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-method.webp" alt="アーキテクチャ図：黄と青の点群 X、Y が KPConv エンコーダに入り、トポロジー構造符号化、セルフアテンション、クロスアテンションを備えたトポロジー考慮 Transformer が信頼度行列を出力し、最適輸送、相互 top-k 選択、RANSAC により位置合わせされた点群と R、t を得る。" loading="lazy">
 &lt;/a>&lt;figcaption>手法の概要。KPConv エンコーダが疎な点と密な点およびその特徴を出力する。トポロジー構造符号化を疎な特徴と統合してセルフアテンションとクロスアテンションを行う。信頼度行列から得た疎な対応が密な対応を制約し、密な対応は密な階層で（最適輸送と相互 top-k 選択により）精緻化されてから RANSAC に渡される。論文の図 3 より。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>空間的には近く、表面に沿っては遠い。&lt;/strong> KPConv エンコーダが疎と密の 2 階層で局所特徴を抽出する。椅子の上端と机の角のような 2 つの疎点はエンコーダには似て見え、相対位置でもほとんど区別できない。&lt;/li>
+&lt;li>&lt;strong>密なグラフの中の疎点。&lt;/strong> ダウンサンプリングには最遠点サンプリングを用いるため、すべての疎点は密な点でもある。TopFormer は密な点上に K 近傍グラフを構築し、半径 τ より短いエッジのみを残す。&lt;/li>
+&lt;li>&lt;strong>最短経路による測地距離。&lt;/strong> 2 つの疎点 p と q について、密なグラフ上で Dijkstra 法を実行し、表面に沿った最短経路の長さである p から q への測地距離を得る。&lt;/li>
+&lt;li>&lt;strong>法線から得る、符号に依存しない方向。&lt;/strong> PCA で推定した法線には向きがなく、スキャンは任意の姿勢をとりうるため、法線を一貫して向き直すのは難しい。そこで TopFormer は、p における法線と p から q へのベクトルのなす角、および 2 つの法線のなす角の正弦を用いる。法線を反転すると角 α は π − α になるが、正弦は変わらない。&lt;/li>
+&lt;li>&lt;strong>アテンション内の符号化とマッチング。&lt;/strong> 測地距離、ユークリッド距離、2 つの正弦を正弦関数で写像してトポロジー構造符号化とし、セルフアテンションのキーに加える。続いてクロスアテンションで 2 つの点群が情報を交換し、信頼度行列から疎点を対応付け、最適輸送層で密な階層において対応を精緻化し、RANSAC で最終的な回転と並進を推定する。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">対応数 5,000 のとき、&lt;strong>3DMatch で 92.4 %、3DLoMatch で 75.1 % のレジストレーション再現率&lt;/strong>（RMSE 0.2 m 未満で位置合わせされたスキャンペアの割合）。GeoTransformer は 92.0 % と 75.0 %（表 1）。&lt;br>&lt;strong>KITTI ではレジストレーション再現率 99.8 %&lt;/strong>、相対並進誤差は &lt;strong>6.7 cm&lt;/strong> で比較手法中最小（表 2）。&lt;br>トポロジー構造符号化を除くと、3DMatch と 3DLoMatch での再現率は &lt;strong>89.7 % と 67.4 %&lt;/strong> に低下（表 3）。&lt;/aside>
-&lt;p>屋内実験には 3DMatch と、重複率 10–30 % のスキャンペアからなる低重複サブセット 3DLoMatch を用いた。レジストレーション再現率は、推定変換の RMSE が 0.2 m 未満のペアの割合であり、RANSAC を 50K 回反復して算出する。両サブセットにおいて、試したすべての対応数（5,000 から 250 まで）で TopFormer のレジストレーション再現率は最高または同率最高であり、3DMatch での特徴マッチング再現率は 98.4 % から 98.7 % の間を保つ。&lt;/p>
-&lt;p>インライア率は対応数 5,000 では GeoTransformer を下回る（3DMatch で 71.7 % 対 71.9 %、3DLoMatch で 37.2 % 対 43.5 %）が、対応数が少ないほど上回り、たとえば 1,000 では 3DMatch で 82.8 % 対 76.0 %、3DLoMatch で 53.1 % 対 46.2 % である。屋外の KITTI オドメトリデータでは比較手法の多くがすでに 99.8 % の再現率に達しており、TopFormer も同等で、回転誤差は 0.27° である。&lt;/p>
-&lt;p>アブレーション実験では、符号化の両要素がともに寄与することが示された。測地距離を除くと、レジストレーション再現率は 3DMatch で 92.4 % から 90.3 % に、3DLoMatch で 75.1 % から 72.3 % に低下し、法線ベースの方向項を除くと 91.9 % と 73.9 % に低下する。符号化を完全に除いて通常の Transformer にすると、再現率は 2.7 ポイントと 7.7 ポイント、インライア率は 8.6 ポイントと 5.6 ポイント低下する。&lt;/p>
+&lt;p>インライア率は一様に優れているわけではない。対応数 5,000 では GeoTransformer を下回り、対応数がより少ないときは上回る。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2024-topformer/anim-inlier.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2024-topformer/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2024-topformer/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2024-topformer/fig-results.webp" alt="3 組のスキャンペアの黄と青のレジストレーション結果のグリッドと拡大図：行は重複率 43.1 % の 3DMatch、19.5 % の 3DLoMatch、68.4 % の KITTI、列は入力、真値、TopFormer、通常の Transformer、GeoTransformer。" loading="lazy">
 &lt;/a>&lt;figcaption>3DMatch（重複率 43.1 %）、3DLoMatch（19.5 %）、KITTI（68.4 %）でのレジストレーション例：入力、真値、および TopFormer、通常の Transformer、GeoTransformer の結果と拡大図。論文の図 5 より。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>屋内実験には 3DMatch と、重複率 10–30 % のスキャンペアからなる低重複サブセット 3DLoMatch を用いた。レジストレーション再現率は、推定変換の RMSE が 0.2 m 未満のペアの割合であり、RANSAC を 50K 回反復して算出する。両サブセットにおいて、試したすべての対応数（5,000 から 250 まで）で TopFormer のレジストレーション再現率は最高または同率最高であり、3DMatch での特徴マッチング再現率は 98.4 % から 98.7 % の間を保つ。&lt;/p>
+&lt;p>インライア率は対応数 5,000 では GeoTransformer を下回る（3DMatch で 71.7 % 対 71.9 %、3DLoMatch で 37.2 % 対 43.5 %）が、対応数が少ないほど上回り、たとえば 1,000 では 3DMatch で 82.8 % 対 76.0 %、3DLoMatch で 53.1 % 対 46.2 % である。屋外の KITTI オドメトリデータでは比較手法の多くがすでに 99.8 % の再現率に達しており、TopFormer も同等で、回転誤差は 0.27° である。&lt;/p>
+&lt;p>アブレーション実験では、符号化の両要素がともに寄与することが示された。測地距離を除くと、レジストレーション再現率は 3DMatch で 92.4 % から 90.3 % に、3DLoMatch で 75.1 % から 72.3 % に低下し、法線ベースの方向項を除くと 91.9 % と 73.9 % に低下する。符号化を完全に除いて通常の Transformer にすると、再現率は 2.7 ポイントと 7.7 ポイント、インライア率は 8.6 ポイントと 5.6 ポイント低下する。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

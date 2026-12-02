@@ -24,6 +24,15 @@ export default function mount(el, { kit, lang }) {
         "自适应迭代为每个模型自行确定 K（工件 1 的两个模型为 0.405 和 0.605），RMSE 最低，为 0.681。",
       ],
     },
+    ja: {
+      leftT: "残す点：曲率 > μ + Kσ", rightT: "ワーク 1 の RMSE（表 III）",
+      none: "全点", k: (v) => `K = ${v}`, ours: "適応", stand: "模式的な板",
+      cap: [
+        "ワーク 1 を全点のままマッチング（IVD-SVD+ICP、特徴選別なし）：RMSE 1.194。",
+        "しきい値 β = μ + Kσ を手動設定すると、K = 0.3、0.6、0.9 で 0.760、0.752、0.991：結果は K の選び方に左右される。",
+        "適応反復はモデルごとに K を求め（ワーク 1 の 2 モデルで 0.405 と 0.605）、最小の RMSE 0.681 に達する。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

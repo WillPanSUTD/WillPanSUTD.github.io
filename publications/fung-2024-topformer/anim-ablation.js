@@ -24,6 +24,16 @@ export default function mount(el, { kit, lang }) {
         "去掉整个编码，即普通 Transformer：89.7% 和 67.4%。低重叠数据集下降最多。",
       ],
     },
+    ja: {
+      title: "レジストレーション再現率（%）", d1: "3DMatch", d2: "3DLoMatch",
+      rows: ["TopFormer 完全版", "法線の正弦項なし", "測地距離なし", "通常の Transformer"],
+      cap: [
+        "TopFormer 完全版：3DMatch で再現率 92.4%、低重複の 3DLoMatch で 75.1%（表 3）。",
+        "法線に基づく正弦項なし：91.9% と 73.9%。",
+        "測地距離なし：90.3% と 72.3%。",
+        "符号化全体なし（通常の Transformer）：89.7% と 67.4%。低重複側の低下が最大。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

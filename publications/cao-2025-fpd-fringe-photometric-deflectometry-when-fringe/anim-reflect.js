@@ -32,6 +32,19 @@ export default function mount(el, { kit, lang }) {
         "FPD 由条纹测出镜面分量 S，逐像素加权：w(PMD) = S / (S + D)，w(PS) = D / (S + D)。",
       ],
     },
+    ja: {
+      title: "表面上の 1 点", screen: "縞スクリーン", cam: "カメラ", matte: "マット", glossy: "光沢",
+      pmd: "PMD：カメラが見る縞", ps: "PS：4 照明下の 1 画素",
+      lowC: "低コントラスト → 信頼性低", highC: "鮮明な縞 → 信頼できる",
+      psOk: "陰影がモデルに合う → 法線 OK", psBad: "ハイライト → 法線が誤る",
+      wP: "w(PMD)", wS: "w(PS)",
+      cap: [
+        "同じ部品でも、ある箇所はマット、別の箇所は鏡面に近い。表面上の 1 点の変化を追う。",
+        "マット：光は全方向に散乱する。PS の陰影モデルは成り立つが、反射縞のコントラストが落ち、PMD は信頼できない。",
+        "光沢：反射が細いローブに集まる。縞は鮮明で PMD に適するが、鏡面ハイライトで PS の法線が誤る。",
+        "FPD は縞から鏡面成分 S を測り、画素ごとに重み付けする：w(PMD) = S / (S + D)、w(PS) = D / (S + D)。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

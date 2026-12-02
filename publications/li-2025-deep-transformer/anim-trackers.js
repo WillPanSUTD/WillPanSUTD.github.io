@@ -26,6 +26,16 @@ export default function mount(el, { kit, lang }) {
         "重建 RMSE：COTR 为 0.092 mm，FlowFormer 0.157、GMFlow 0.181、RAFT 0.490 mm。",
       ],
     },
+    ja: {
+      t1: "縞画像上の対応誤差（AEPE、px）", t2: "各トラッカーでの 3D 再構成 RMSE（mm）",
+      of: "オプティカルフロー", cotr: "微調整した COTR", obj: "物体", ours: "COTR（本手法）",
+      cap: [
+        "学習で見ていない 5 物体の縞画像間で点を対応付ける。1 ペアあたりクエリ点 100 個（表 1）。",
+        "オプティカルフローの誤差は 12.32–21.06 px、微調整した COTR は縞があっても 0.47–0.83 px。",
+        "アブレーション：同じデータで微調整した各トラッカーで、パイプライン全体の COTR を置き換える（表 2）。",
+        "再構成 RMSE：COTR は 0.092 mm、FlowFormer 0.157、GMFlow 0.181、RAFT 0.490 mm。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -21,6 +21,15 @@ export default function mount(el, { kit, lang }) {
         "经 ICP 精配准后为 0.372–0.447；图像 6 保持 0.376 不变。",
       ],
     },
+    ja: {
+      img: (i) => `画像 ${i}`, axis: "真値との平均距離（表 1）",
+      names: ["Halcon", "Smart", "本手法", "本手法 + ICP"],
+      cap: [
+        "8 枚のテスト画像での真値との平均距離：Halcon と Smart は 0.64–1.03。",
+        "提案する区間分割マッチングはすべての画像でより低い：0.376–0.601。",
+        "ICP による精密化で 0.372–0.447 になる。画像 6 では 0.376 のまま。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

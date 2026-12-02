@@ -31,7 +31,7 @@ export default function mount(el, { kit, lang }) {
     ja: {
       pool: "仮説プール（異なる姿勢 ≤ 16）、3 mm 内カバー率で順位付け",
       top1: "1 位の姿勢だけ ICP", top6: "上位 6 を ICP + 窓ルール",
-      cad: "CAD", wrong: "誤った局所解", right: "正しい姿勢", rmse: "ICP 後 RMSE", pick: "窓内で RMSE 最小",
+      cad: "CAD", wrong: "誤った局所解", right: "正しい姿勢", rmse: "ICP 後 RMSE", pick: "窓内 RMSE 最小",
       cov: "融合カバー率",
       cap: [
         "位置合わせでは、最良の 1 つではなく明確に異なる姿勢のプールを保持する。",
@@ -98,7 +98,7 @@ export default function mount(el, { kit, lang }) {
         place(A, [40, -46, 150], [6, 6, 180], a);
         A.piece.setAttribute("opacity", String(kit.seg(t, 0.14, 0.18)));
         A.verdict.textContent = t > 0.38 ? `✗ ${L.wrong}` : "";
-        A.cov.textContent = t > 0.38 ? `${(75.28 * kit.seg(t, 0.38, 0.44)).toFixed(2)}%` : "";
+        A.cov.textContent = t > 0.38 ? "75.28%" : "";
         A.covL.setAttribute("opacity", t > 0.38 ? 1 : 0);
 
         // Lane B: six candidates' RMSE bars, window picks #3, piece settles on CAD
@@ -116,7 +116,7 @@ export default function mount(el, { kit, lang }) {
         place(B, [60, -18, 25], [0, 0, 0], b);
         B.piece.setAttribute("opacity", String(kit.seg(t, 0.46, 0.5)));
         B.verdict.textContent = t > 0.78 ? `✓ ${L.right}` : "";
-        B.cov.textContent = t > 0.78 ? `${(87.59 * kit.seg(t, 0.78, 0.84)).toFixed(2)}%` : "";
+        B.cov.textContent = t > 0.78 ? "87.59%" : "";
         B.covL.setAttribute("opacity", t > 0.78 ? 1 : 0);
       };
     },

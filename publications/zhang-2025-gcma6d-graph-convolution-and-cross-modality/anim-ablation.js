@@ -24,6 +24,16 @@ export default function mount(el, { kit, lang }) {
         "三个模块全部加入达到 97.7%，是表 2 中七种方法里最高的平均准确率。",
       ],
     },
+    ja: {
+      mods: ["3DGCN", "CMA-Net", "LKA"], sub: ["グラフ畳み込み", "クロスモダリティ注意", "Large Kernel Attention"],
+      base: "DenseFusion ベースライン", acc: "LineMOD 平均精度（%）", axis: "軸は 93% から",
+      cap: [
+        "ベースラインの DenseFusion は LineMOD で平均精度 94.3%（物体直径の 10% 以内の ADD(-S)、表 1）。",
+        "各モジュール単独でも向上：グラフ畳み込み 96.9%、クロスモダリティ注意 95.4%、Large Kernel Attention 96.2%。",
+        "任意の 2 モジュールの組み合わせで 96.8〜97.4%。",
+        "3 つすべてで 97.7% となり、表 2 の 7 手法で最高の平均精度。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

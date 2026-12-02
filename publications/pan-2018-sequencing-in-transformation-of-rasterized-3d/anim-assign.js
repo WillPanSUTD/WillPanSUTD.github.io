@@ -27,6 +27,17 @@ export default function mount(el, { kit, lang }) {
         "匈牙利算法只需约 n³ 量级的运算，因此 1643 对也能精确求解。",
       ],
     },
+    ja: {
+      head: ["M-V 対の数 n", "割当の数 n!", "ハンガリー法 ~ n³"],
+      ex: ["文中の例", "pyramid → igloo", "wall → pyramid"],
+      digits: (d) => `${d.toLocaleString("en")} 桁の数`,
+      note: "棒の長さ = 桁数",
+      cap: [
+        "各移動体 M を空所 V と対にするのは割当問題で、n 個の部品には n! 通りの対応がある。",
+        "pyramid → igloo の 325 対でも n! は数百桁、wall → pyramid では数千桁になる。",
+        "ハンガリー法なら n³ 程度の演算で済むため、1,643 対でも厳密に解ける。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();
@@ -68,7 +79,7 @@ export default function mount(el, { kit, lang }) {
           const g = kit.ease(kit.seg(t, 0.04 + 0.16 * k, 0.2 + 0.16 * k));
           const d = fact[k].digits;
           r.fb.setAttribute("width", (bw(d) * g).toFixed(1));
-          r.ft.textContent = g <= 0 ? "" : k === 0 ? Math.round(Math.pow(10, fact[0].log * g)).toLocaleString("en") : L.digits(Math.max(1, Math.round(d * g)));
+          r.ft.textContent = g < 0.97 ? "" : k === 0 ? Math.round(Math.pow(10, fact[0].log)).toLocaleString("en") : L.digits(d);   // final values only
           const h = kit.ease(kit.seg(t, 0.6 + 0.06 * k, 0.7 + 0.06 * k));
           r.cb.setAttribute("width", (bw(String(cube[k]).length) * h).toFixed(1));
           r.ct.textContent = h > 0.97 ? cube[k].toLocaleString("en") : "";

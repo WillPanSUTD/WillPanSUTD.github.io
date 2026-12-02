@@ -26,6 +26,16 @@ export default function mount(el, { kit, lang }) {
         "……但新增模块带来耗时：每张 20.9 ms，YOLOv11n 为 14.5 ms。",
       ],
     },
+    ja: {
+      t1: "傷セグメンテーション精度（mAP50）", t2: "モデルのコスト", par: "パラメータ数（M）", ms: "1 枚あたりの時間（ms）",
+      wt: "YOLOv11n + WTConv", ours: "WTAYOLO",
+      cap: [
+        "照度差ステレオの傷画像でのセグメンテーション精度、5 手法との比較（表 2）。",
+        "WTAYOLO は 0.868 で、ベースラインの YOLOv11n より 5.1 ポイント高い。ウェーブレット畳み込みのみでは 0.854。",
+        "パラメータ数は YOLOv11n と YOLOv8n より少ない（表 3）…",
+        "…が、追加モジュールの分だけ時間がかかる：1 枚 20.9 ms、YOLOv11n は 14.5 ms。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

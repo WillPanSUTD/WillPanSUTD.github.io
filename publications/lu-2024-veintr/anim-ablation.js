@@ -22,6 +22,15 @@ export default function mount(el, { kit, lang }) {
         "两者同时使用时，三个测试集上的正确识别率分别为 99.85%、98.17%、97.62%。",
       ],
     },
+    ja: {
+      sets: ["CASIA", "TPV", "PLUSVein"], train: "すべて CASIA で学習", axis: "正認識率",
+      cfg: ["どちらもなし", "残差ブロックのみ", "アテンションのみ", "VeinTr（両方）"],
+      cap: [
+        "アブレーション。全モデルを CASIA で学習（表 3）。残差ブロックもアテンションもないと認識性能は低い。",
+        "残差ブロックのみ、アテンションのみでも向上するが、未学習の TPV と PLUSVein ではなお劣る。",
+        "両方を使うと、3 つのデータセットでの正認識率は 99.85%、98.17%、97.62%。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

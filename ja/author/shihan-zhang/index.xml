@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Shihan Zhang | パン・ウェイ</title><link>https://willpan.xyz/ja/author/shihan-zhang/</link><atom:link href="https://willpan.xyz/ja/author/shihan-zhang/index.xml" rel="self" type="application/rss+xml"/><description>Shihan Zhang</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Jan 2025 00:00:00 +0000</lastBuildDate><item><title>GCMA6D: Graph Convolution and Cross-Modality Attention Fusion for 6D Pose Estimation</title><link>https://willpan.xyz/ja/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>低テクスチャ物体や遮蔽下では、6D 姿勢推定は難しい。RGB のみの手法は深度を欠き、DenseFusion などの RGB-D 手法は幾何を PointNet で記述するため細かな局所的詳細を見落とすことがあり、より重いモデルは遅い。GCMA6D は DenseFusion の画素単位融合を保ち、その各部分を強化する。&lt;/p>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;p>6D 姿勢推定はカメラに対する物体の三次元回転と並進を復元する処理であり、ロボットによるマニピュレーションや拡張現実はこれに依存する。低テクスチャ物体や部分的な遮蔽下では依然として難しい。RGB 画像のみを用いる手法は深度情報を欠くため、複雑な環境でのロバスト性が限られる。DenseFusion などの RGB-D 手法はカラー特徴と点群特徴を画素ごとに融合するが、幾何を PointNet で記述するため、細かな局所的詳細を見落とすことがある。PVN3D のように局所特徴のモデル化を加える手法は計算コストが増え、大規模基盤モデルはサイズと推論遅延がリアルタイム展開の妨げとなる。&lt;/p>
 &lt;p>GCMA6D は、アブレーション研究のベースラインでもある DenseFusion の画素単位融合を基礎とし、その各部分を強化する。グラフ畳み込みが局所幾何をモデル化し、Large Kernel Attention が画像特徴を鮮明にし、クロスモダリティ注意モジュールが融合の前に色と幾何を相互に参照させる。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>ネットワークは 1 枚の RGB-D 画像を入力とする。物体をセグメンテーションし、画像の切り出しからカラー特徴を、物体の点群から幾何特徴を抽出し、注意で融合して、物体の全画素から姿勢を回帰する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" alt="アーキテクチャ図：RGB-D 画像がセグメンテーションされる。画像の切り出しは ResNet18 と LKA-PSPNet を、マスクされた点群は 3DGCN と PointNet を通る。CMA-Net が埋め込みを融合し、続いて画素単位の密な融合、大域特徴のための平均プーリング付き MLP、姿勢予測器、信頼度に対する Argmax がある。" loading="lazy">
+&lt;/a>&lt;figcaption>ネットワークの概要：セグメンテーション、カラー分岐（ResNet18 + LKA-PSPNet）、幾何分岐（3DGCN + PointNet）、CMA-Net、大域特徴を伴う画素単位の密な融合、画素ごとの姿勢予測。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>セグメンテーションと切り出し。&lt;/strong> PoseCNN のセマンティックセグメンテーションネットワークが各物体のマスクを生成する。マスクでカラー画像を切り出し、深度マップから物体を抜き出し、カメラ内部パラメータで三次元点群に変換する。これにより特徴を計算する前に背景の干渉を抑える。&lt;/li>
 &lt;li>&lt;strong>Large Kernel Attention によるカラー特徴。&lt;/strong> ResNet18 バックボーンとピラミッドプーリングモジュールが画像の切り出しからマルチスケール特徴を抽出する。Large Kernel Attention（深さ方向畳み込み、深さ方向拡張畳み込み、1×1 畳み込み）が注意マップを作って特徴に乗じるため、ネットワークは局所的なテクスチャやエッジに加え、より広範囲の文脈も捉える。&lt;/li>
@@ -11,17 +25,21 @@
 &lt;li>&lt;strong>クロスモダリティ注意。&lt;/strong> CMA-Net モジュールはカラー特徴（F1）、3DGCN 特徴（F2）、PointNet 特徴（F3）を受け取る。1 つ目のドット積注意は F1、F2、F3 をクエリ、キー、バリューとしてカラー特徴を強化し、2 つ目は F2、F1、F3 を用いて点特徴を強化する。Squeeze-and-Excitation モジュールが両出力と F3 のチャネルを再重み付けし、3 つを連結する。&lt;/li>
 &lt;li>&lt;strong>密な融合と姿勢。&lt;/strong> 各画素の融合特徴は共有 MLP と平均プーリングを経て大域特徴となり、各画素の特徴に付加される。各画素は回転、並進、信頼度を予測し、信頼度が最も高い予測を残す。DenseFusion にならい、小さなネットワークが残差姿勢を予測して反復的に精緻化する。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" alt="アーキテクチャ図：RGB-D 画像がセグメンテーションされる。画像の切り出しは ResNet18 と LKA-PSPNet を、マスクされた点群は 3DGCN と PointNet を通る。CMA-Net が埋め込みを融合し、続いて画素単位の密な融合、大域特徴のための平均プーリング付き MLP、姿勢予測器、信頼度に対する Argmax がある。" loading="lazy">
-&lt;/a>&lt;figcaption>ネットワークの概要：セグメンテーション、カラー分岐（ResNet18 + LKA-PSPNet）、幾何分岐（3DGCN + PointNet）、CMA-Net、大域特徴を伴う画素単位の密な融合、画素ごとの姿勢予測。論文の図 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>LineMOD での平均精度 97.7 %&lt;/strong>（物体直径の 10 % 以内の ADD(-S)）、DenseFusion は 94.3 %（表 2）。&lt;br>各モジュール単独でも 94.3 % のベースラインを上回る&lt;strong>：グラフ畳み込み（3DGCN）96.9 %、Large Kernel Attention（LKA）96.2 %、クロスモダリティ注意（CMA-Net）95.4 %&lt;/strong>（表 1）。&lt;br>&lt;strong>YCB-Video で AUC 92.9 %（10 cm までの ADD(-S) 精度曲線の下側面積）、2 cm 未満の姿勢が 95.7 %&lt;/strong>、DenseFusion は 91.2 % と 95.3 %（4.4 節）。&lt;/aside>
-&lt;p>評価には 2 つの公開データセットを用いる。LineMOD は照明が変化する複雑な背景の前にある低テクスチャ物体を含む。画像の 15 % を学習に、85 % をテストに用い、ADD 距離（対称物体では ADD-S）が物体直径の 10 % 未満であれば姿勢を正解とみなす。表 2 では、GCMA6D は比較した 7 手法の中で平均精度が最も高く、TMFNet（96.8 %）や QaQ（95.3 %）を上回り、対称な eggbox と glue では 100 % に達する。LineMOD でのアブレーション研究は、モジュールが互いに補完し合うことを示す。任意の 2 つを組み合わせると 96.8–97.4 %、3 つすべてで 97.7 % となる。&lt;/p>
-&lt;p>YCB-Video は遮蔽の程度が異なる 21 物体を含み、テストには 12 本の動画から 2,949 枚のキーフレームを用いる。精度は 10 cm までの閾値に対する ADD(-S) 精度曲線の下側面積と、誤差が 2 cm 未満の姿勢の割合で測る。GCMA6D の AUC 92.9 % は SaMfNet（92.6 %）、G2L-Net（92.4 %）、MSCNet（91.5 %）、DenseFusion（91.2 %）を上回る。著者らは、large clamp と extra-large clamp では精度が低いことを指摘している。両者は外見が非常に似ているため、PoseCNN のセグメンテーションが正確なマスクを生成しにくい。また、高い対称性を持つ物体や遮蔽の激しい物体も残る限界として挙げ、背景をマスクした領域の処理を改善する予定としている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-7-linemod-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;p>外見が似ていて PoseCNN のセグメンテーションで区別しにくい large clamp と extra-large clamp では精度が低い。高い対称性を持つ物体や遮蔽の激しい物体は依然として限界である。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-8-ycb-visual-comparison.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-8-ycb-visual-comparison.webp" alt="YCB-Video の 4 シーンを 3 行に並べ、物体上に色付き点群を重ねたもの。PoseCNN&amp;#43;ICP、DenseFusion（反復）、GCMA6D の順。" loading="lazy">
 &lt;/a>&lt;figcaption>YCB-Video シーンでの推定姿勢：各手法の姿勢で変換した物体モデルを画像に投影し戻したもの。PoseCNN+ICP（上）、反復精緻化付き DenseFusion（中）、GCMA6D（下）。論文の図 8。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>評価には 2 つの公開データセットを用いる。LineMOD は照明が変化する複雑な背景の前にある低テクスチャ物体を含む。画像の 15 % を学習に、85 % をテストに用い、ADD 距離（対称物体では ADD-S）が物体直径の 10 % 未満であれば姿勢を正解とみなす。表 2 では、GCMA6D は比較した 7 手法の中で平均精度が最も高く、TMFNet（96.8 %）や QaQ（95.3 %）を上回り、対称な eggbox と glue では 100 % に達する。LineMOD でのアブレーション研究は、モジュールが互いに補完し合うことを示す。任意の 2 つを組み合わせると 96.8–97.4 %、3 つすべてで 97.7 % となる。&lt;/p>
+&lt;p>YCB-Video は遮蔽の程度が異なる 21 物体を含み、テストには 12 本の動画から 2,949 枚のキーフレームを用いる。精度は 10 cm までの閾値に対する ADD(-S) 精度曲線の下側面積と、誤差が 2 cm 未満の姿勢の割合で測る。GCMA6D の AUC 92.9 % は SaMfNet（92.6 %）、G2L-Net（92.4 %）、MSCNet（91.5 %）、DenseFusion（91.2 %）を上回る。著者らは、large clamp と extra-large clamp では精度が低いことを指摘している。両者は外見が非常に似ているため、PoseCNN のセグメンテーションが正確なマスクを生成しにくい。また、高い対称性を持つ物体や遮蔽の激しい物体も残る限界として挙げ、背景をマスクした領域の処理を改善する予定としている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

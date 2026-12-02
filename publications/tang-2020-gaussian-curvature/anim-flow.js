@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "它分别需要 1016.41 s 和 744.75 s，约为滤波器的 18 倍。",
       ],
     },
+    ja: {
+      title: "各 100 回反復", it: "反復回数", flow: "ガウス曲率流", filt: "GC フィルタ（本論文）",
+      mesh: ["Max Planck", "Vase"], done: "完了",
+      cap: [
+        "ガウス曲率流と本フィルタを 2 つのメッシュで各 100 回反復。時計は秒単位（表 1）。",
+        "フィルタは 100 回の反復を 56.39 s（Max Planck）と 40.34 s（Vase）で終える。",
+        "曲率流は安定のためメッシュごとに小さなステップ幅が必要で（Max Planck は τ = 1、Vase は 0.01）、進みが遅い。",
+        "所要時間は 1016.41 s と 744.75 s、約 18 倍。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

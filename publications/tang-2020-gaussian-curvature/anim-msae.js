@@ -28,6 +28,16 @@ export default function mount(el, { kit, lang }) {
         "Max Planck：6.60 对 7.32；Vaselion：12.72 对 16.84。四个网格上 MSAE 都最低。",
       ],
     },
+    ja: {
+      title: "ノイズ除去後の平均二乗角度誤差（低いほど良い）",
+      leg: ["ノイズ入力", "比較 7 手法中の最良", "GC フィルタ（本論文）"],
+      mesh: ["Armadillo", "Bunny", "Max Planck", "Vaselion"],
+      cap: [
+        "合成ノイズを加えた 4 メッシュのノイズ除去を、最適化系・フィルタ系の 7 手法と比較（表 3）。",
+        "Armadillo：9.72、最良の比較手法は 12.15。Bunny：11.76 対 14.49。",
+        "Max Planck：6.60 対 7.32、Vaselion：12.72 対 16.84。4 メッシュすべてで MSAE が最小。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

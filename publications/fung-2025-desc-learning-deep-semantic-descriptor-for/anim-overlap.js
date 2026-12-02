@@ -27,6 +27,17 @@ export default function mount(el, { kit, lang }) {
         "VF-NeRF 在部分设置下旋转误差略低，但 DeSC 的召回率在全部九种设置中都最高。",
       ],
     },
+    ja: {
+      a: "サブセット A → NeRF X", b: "サブセット B → NeRF Y", ov: (p) => `重複率 ${p}%`,
+      head: "重複率 30% でのレジストレーション再現率", ours: "DeSC", vf: "VF-NeRF",
+      ds: ["DTU", "LLFF", "Mip-NeRF360"],
+      cap: [
+        "各実シーンの画像を 2 つのサブセットに分け、それぞれで NeRF を 1 つ学習する。",
+        "論文は重複率 80%、50%、30% を試す。30% では 2 つの NeRF が共有するシーンはわずかである。",
+        "重複率 30% では 3 データセットすべてで DeSC の再現率が高い：90.6、91.0、88.1%（VF-NeRF は 86.6、88.5、84.8%）。",
+        "一部の設定では VF-NeRF の回転誤差がわずかに低いが、再現率は 9 設定すべてで DeSC が最高。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

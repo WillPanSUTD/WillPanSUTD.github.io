@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "采用旋转不变或等变设计的 PARE-Net 和本文方法保持稳定：82.3% 变为 82.7%。",
       ],
     },
+    ja: {
+      title: "3DLoMatch の変換再現率（表 4）", plain: "元データ", rot: "ランダム回転",
+      eq: "太字：回転不変または同変の設計", ours: "本論文",
+      cap: [
+        "3DLoMatch（低重複の屋内スキャン）の元データでの変換再現率。",
+        "同じスキャンペアに任意の回転を加える。主に回転拡張に頼る FCGF は 15.1 ポイント低下する。",
+        "回転不変または同変の設計をもつ PARE-Net と本手法は安定：82.3% が 82.7% になる。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

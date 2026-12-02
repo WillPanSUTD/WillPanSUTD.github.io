@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Zihong Yu | パン・ウェイ</title><link>https://willpan.xyz/ja/author/zihong-yu/</link><atom:link href="https://willpan.xyz/ja/author/zihong-yu/index.xml" rel="self" type="application/rss+xml"/><description>Zihong Yu</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 01 Jan 2025 00:00:00 +0000</lastBuildDate><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>工業ラインでは、メガピクセル画像の連結成分ラベリングを数ミリ秒で行う必要がある。CPU の逐次手法はグレースケールの細部を保つが遅すぎる。高速な GPU 手法は二値画像を必要とし、二値化によって低コントラストの部分が結合したり失われたりする。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-binarize.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;p>連結成分解析（CCA）は、値の近い隣接画素を 1 つの領域にまとめる処理であり、工業欠陥検出、深度マップのフィルタリング、医用組織の識別における基本的なステップである。センサの高解像度化に伴い、工業ラインではメガピクセル級の画像を数ミリ秒で、セグメンテーションの忠実度を損なわずに処理することが求められる。&lt;/p>
 &lt;p>既存の選択肢はどちらか一方を犠牲にする。領域成長や塗りつぶし（flood fill）といった CPU 上の逐次アルゴリズムはグレースケール輝度を直接扱い、微細な構造や緩やかな勾配を保つが、高スループットの生産ラインには遅すぎる。OpenCV の &lt;code>connectedComponents&lt;/code> のような高速な GPU アルゴリズムは二値画像向けに設計されている。先に二値化（例えば大津の閾値処理）が必要で、輝度情報が捨てられる。その結果、低コントラストの欠陥や輝度の近い隣接する深度平面は統合されるか失われる。&lt;/p>
 &lt;p>著者らによれば、二値向け GPU アルゴリズムをグレースケールに適応させるのは容易ではない。二値画像は主に疎で明確な塊からなるが、グレースケール画像には密で連続的な勾配がある。輝度差が閾値以下の隣接画素を連結すると、画素間の一時的な等価関係がはるかに多く生じる。ラベル伝播や並列 union-find では、これがグローバルメモリ上の激しいアトミック競合を招き、並列化による高速化を打ち消してしまう。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本手法はすべて GPU 上で動作し、生のグレースケール値または深度値を直接扱う。隣接する 2 画素は、輝度差が閾値 τ 以下であれば同じ領域に属する。画素単位で統合するのではなく、まず画像を小さな局所領域に分割し、それらが接する位置を見つけ、はるかに小さい領域 ID の空間で統合する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>局所分割。&lt;/strong> 各画素は、ラスタ順ですでに走査済みの 4 近傍（左上、上、右上、左）を調べる。この固定の優先順位で、輝度差が τ 以下の最初の近傍に接続し、該当がなければ自身がルートとなる。全画素が並列に判定する。その後、ポインタジャンピング（経路圧縮）で各画素にルートの ID を与える。マスクは後方しか見ないため、U 字形などの形状は複数の暫定領域に分かれる。&lt;/li>
-&lt;li>&lt;strong>境界検出。&lt;/strong> これらの領域をどこで接続すべきかを見つけるため、各画素は下側の 3 近傍（左下、下、右下）を調べる。ラベルが異なるが輝度差が τ 以内の近傍があれば、その領域 ID の組を 1 回のアトミックなインデックス加算でエッジリストに書き込む。エッジは領域隣接グラフを形成し、その規模は画像よりはるかに小さい。&lt;/li>
-&lt;li>&lt;strong>大域領域マッピング。&lt;/strong> 領域 ID 上のマッピング表は恒等写像から始まる。各エッジについて大きい ID を小さい ID に対応付け、チェーンを現在のルートまでたどるため、複数の領域と接続する領域も最終的に 1 つの成分にまとまる。最後の平坦化パスで各エントリがルートを直接指すようにし、画像を 1 回走査して各画素のラベルをルートに置き換える。&lt;/li>
-&lt;li>&lt;strong>特徴集約。&lt;/strong> 面積などの領域統計量は、まず各 GPU ブロックの共有メモリ内の小さなハッシュ表で数え、ブロックごとに 1 回だけグローバルメモリに加算する。これによりグローバルなアトミック操作の回数は画素ごとに 1 回から、おおよそ領域・ブロックごとに 1 回に減り、整数の総和は厳密かつ決定的になる。最小面積に満たない成分は同じパスで除外できる。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="フロー図：建物のグレースケール写真が 3 つの枠に入る。輝度条件による近傍走査での領域分割、領域界面の走査による境界検出（領域ペアのリストを出力）、領域 ID の大域マッピングによる領域統合。特徴集約の後、多数の色付き領域に分かれた建物が出力される。" loading="lazy">
@@ -31,14 +33,33 @@
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：番号付き領域からなる領域隣接グラフ。中：マッピング表で領域 6 は 4 を、4 は 1 を指し、平坦化後は 6 が直接 1 を指す。右：統合された成分がラベル 1 を持つ最終ラベル画像。" loading="lazy">
 &lt;/a>&lt;figcaption>大域的な領域統合：マッピング表が領域 ID のチェーンを 1 つのルートに解決し、画像を 1 パスで再ラベリングする。論文の図 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>局所分割。&lt;/strong> 各画素は、ラスタ順ですでに走査済みの 4 近傍（左上、上、右上、左）を調べる。この固定の優先順位で、輝度差が τ 以下の最初の近傍に接続し、該当がなければ自身がルートとなる。全画素が並列に判定する。その後、ポインタジャンピング（経路圧縮）で各画素にルートの ID を与える。マスクは後方しか見ないため、U 字形などの形状は複数の暫定領域に分かれる。&lt;/li>
+&lt;li>&lt;strong>境界検出。&lt;/strong> これらの領域をどこで接続すべきかを見つけるため、各画素は下側の 3 近傍（左下、下、右下）を調べる。ラベルが異なるが輝度差が τ 以内の近傍があれば、その領域 ID の組を 1 回のアトミックなインデックス加算でエッジリストに書き込む。エッジは領域隣接グラフを形成し、その規模は画像よりはるかに小さい。&lt;/li>
+&lt;li>&lt;strong>大域領域マッピング。&lt;/strong> 領域 ID 上のマッピング表は恒等写像から始まる。各エッジについて大きい ID を小さい ID に対応付け、チェーンを現在のルートまでたどるため、複数の領域と接続する領域も最終的に 1 つの成分にまとまる。最後の平坦化パスで各エントリがルートを直接指すようにし、画像を 1 回走査して各画素のラベルをルートに置き換える。&lt;/li>
+&lt;li>&lt;strong>特徴集約。&lt;/strong> 面積などの領域統計量は、まず各 GPU ブロックの共有メモリ内の小さなハッシュ表で数え、ブロックごとに 1 回だけグローバルメモリに加算する。これによりグローバルなアトミック操作の回数は画素ごとに 1 回から、おおよそ領域・ブロックごとに 1 回に減り、整数の総和は厳密かつ決定的になる。最小面積に満たない成分は同じパスで除外できる。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>1920 × 1080 の深度画像で 1.567 ms。逐次領域成長は 155.79 ms、flood fill は 156.60 ms&lt;/strong>（表 4 の画像 1）。スループットは約 1.32 ギガ画素/秒。&lt;br>&lt;strong>グレースケールの細部を保持&lt;/strong>：同じ画像で、二値化してからラベリングする OpenCV パイプラインは 27 成分、領域成長は 2,543 成分、提案手法は 2,586 成分を検出した（表 4）。領域成長を基準とすると、8 枚の深度マップでの平均 IoU は 99.98% である。&lt;br>&lt;strong>処理時間はシーンの複雑さにほとんど依存しない&lt;/strong>：同サイズの 8 枚で 1.567～1.704 ms に収まり、領域成長は 152.55～284.79 ms の範囲で変動する（表 4）。&lt;/aside>
-&lt;p>アルゴリズムは CUDA C++ で実装し、NVIDIA GeForce RTX 3060 と Intel Core i5-12500 CPU で評価した。時間は 100 回の平均で、データ転送は含まない。テスト画像は 400 × 300 から 4000 × 3000 画素の工業用深度マップとグレースケール画像である。比較対象は、二値画像を必要とする GPU 上の OpenCV &lt;code>connectedComponents&lt;/code> と、提案手法と同様にグレースケールで動作する CPU 上の逐次領域成長および flood fill である。&lt;/p>
+&lt;p>OpenCV は二値画像をラベル付けするため依然として速い（1920 × 1080 で 0.194 ms 対 0.865 ms、表 2）が、グレースケールの細部は失われる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-runtime.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="工業用深度画像の 3 行（ドットとリングのある板、コネクタ、キーボードのキー）と 5 列（深度画像、OpenCV 二値ラベリング、flood fill、領域成長、提案手法）。各領域は異なる色で示される。OpenCV は各画像の大部分を 1 つの領域に統合し、グレースケール手法は各部分を分離する。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 多円構造、(b) 工業部品、(c) キーボードのキーでの定性比較：OpenCV 二値ラベリング、グレースケールのベースラインである flood fill と領域成長、提案手法。論文の図 5。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>アルゴリズムは CUDA C++ で実装し、NVIDIA GeForce RTX 3060 と Intel Core i5-12500 CPU で評価した。時間は 100 回の平均で、データ転送は含まない。テスト画像は 400 × 300 から 4000 × 3000 画素の工業用深度マップとグレースケール画像である。比較対象は、二値画像を必要とする GPU 上の OpenCV &lt;code>connectedComponents&lt;/code> と、提案手法と同様にグレースケールで動作する CPU 上の逐次領域成長および flood fill である。&lt;/p>
 &lt;p>著者らによれば、二値パイプラインは閾値処理の後に微妙なグレースケール成分を過剰に統合するか見逃すのに対し、提案手法はより細かな領域分割を与える。二値画像をラベリングする OpenCV のほうが依然としてずっと速く、1920 × 1080 で 0.194 ms に対し提案手法は 0.865 ms である（表 2）。グレースケールのベースラインに対しては、どの解像度でも差が大きい。4000 × 3000 では提案手法が 8.659 ms、領域成長が 763.75 ms を要する。400 × 300 から 4000 × 3000 まで画素数は 100 倍に増えるが、処理時間は 0.355 ms から 8.659 ms へ 24.4 倍の増加にとどまる。&lt;/p>
 &lt;p>正しさの確認として、二値入力・閾値 1 の条件では、3 枚のテスト画像で 475、12,484、91,737 個という成分数が OpenCV および古典的な 2 パスアルゴリズムと完全に一致した（表 3）。IoU 比較で領域成長との間に見られるわずかな差について、著者らは CPU と GPU の浮動小数点の違いによるものとしている。&lt;/p>
-&lt;p>1920 × 1080 画像での段階別の内訳（表 5）を見ると、初期ラベリング 0.608 ms、境界検出とマッピング 0.693 ms、大域領域 ID 統合はわずか 0.028 ms、統計付きの最終再ラベリング 0.165 ms である。閾値 τ はセグメンテーションの細かさを決める。処理時間は成分数にほとんど依存しないため、レイテンシの代償なしに調整できる。統合は推移的なので、隣接画素間の各段差が τ 以内である限り、緩やかな輝度の傾斜は 1 つの成分のままとなる。著者らは今後の課題として、適応的閾値、トポロジーを考慮した境界規則、マルチ GPU への拡張を挙げている。&lt;/p></description></item></channel></rss>
+&lt;p>1920 × 1080 画像での段階別の内訳（表 5）を見ると、初期ラベリング 0.608 ms、境界検出とマッピング 0.693 ms、大域領域 ID 統合はわずか 0.028 ms、統計付きの最終再ラベリング 0.165 ms である。閾値 τ はセグメンテーションの細かさを決める。処理時間は成分数にほとんど依存しないため、レイテンシの代償なしに調整できる。統合は推移的なので、隣接画素間の各段差が τ 以内である限り、緩やかな輝度の傾斜は 1 つの成分のままとなる。著者らは今後の課題として、適応的閾値、トポロジーを考慮した境界規則、マルチ GPU への拡張を挙げている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

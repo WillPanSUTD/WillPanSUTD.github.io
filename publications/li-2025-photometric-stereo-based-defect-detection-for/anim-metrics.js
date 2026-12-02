@@ -26,6 +26,16 @@ export default function mount(el, { kit, lang }) {
         "信息熵、PSNR 和 SSIM 也有小幅提高；作者认为这说明原图结构得到了保留。",
       ],
     },
+    ja: {
+      names: ["鮮鋭度", "分散", "エントロピー", "PSNR", "SSIM"], ref: "文献 12", ours: "本論文",
+      note: "各組を大きい方の値で正規化",
+      det: "検出率：傷 95.38%、凹み 96.43%（表 2）",
+      cap: [
+        "強調した曲率画像と文献 12 の手法を、5 つの画質指標で比較（表 1）。",
+        "鮮鋭度と分散は 4 倍以上：欠陥がより強く際立つ。",
+        "エントロピー、PSNR、SSIM の向上は小幅。著者らは画像構造が保たれたためとみなす。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

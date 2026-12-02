@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "对每个像素保留幅值最小的距离并加到像素上（ABSMIN），然后进入下一次迭代。",
       ],
     },
+    ja: {
+      cpu: "CPU：1 画素ずつ処理", gpu: "GPU 上の PCF：畳み込みごとに画像全体",
+      done: "更新済み画素", conv: (k) => `畳み込み d${k}`, absmin: "ABSMIN → U + dm",
+      cap: [
+        "曲率フィルタは各画素を 3 × 3 近傍から更新する。CPU では画素を順に回すループになる。",
+        "PCF は 8 つの射影距離を 8 回の畳み込みとして書き、GPU は各畳み込みを全画素同時に計算する。",
+        "画素ごとに絶対値最小の距離を残して加え（ABSMIN）、次の反復に進む。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>M Wang | パン・ウェイ</title><link>https://willpan.xyz/ja/author/m-wang/</link><atom:link href="https://willpan.xyz/ja/author/m-wang/index.xml" rel="self" type="application/rss+xml"/><description>M Wang</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sun, 01 Jan 2023 00:00:00 +0000</lastBuildDate><item><title>Towards uniform point distribution in feature-preserving point cloud filtering</title><link>https://willpan.xyz/ja/publications/chen-2023-uniform-point/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/chen-2023-uniform-point/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>スキャナから得た生の点群はノイズを含むため、アップサンプリングや曲面再構成などの後段処理の前に通常フィルタリングされる。良いフィルタは、ノイズを含む点を本来の曲面上に戻し、鋭いエッジやコーナーを保ち、点を均一に分布させるべきである。既存手法はその一部しか満たせないことが多い。CLOP などの位置ベースの手法は平滑化に優れるが、法線を用いないため鋭い特徴をぼかしやすい。法線ベースの手法は鋭いエッジをよりよく保つが、フィルタ後の点の分布が不均一になりがちであり、反発項を含む手法の中にもエッジ付近に空隙を残すものがある。深層学習手法は真値付きのノイズを含む学習データを必要とし、局所パッチ単位で処理するため、反発損失を加えても分布は不均一になり、疎な入力や不均一にサンプリングされた入力の扱いも難しい。&lt;/p>
-&lt;p>本論文は、以前の低ランクフィルタリング手法のエッジ考慮型点更新を基礎とする。この更新を単独で用いると、点は鋭いエッジへ移動してそこに集中し、エッジの脇に空隙を残す。この空隙はアップサンプリングや曲面再構成などの後段処理に悪影響を与える。&lt;/p>
+&lt;p>スキャンした点群はノイズを含み、鋭いエッジをぼかさず、点の分布を不均一にせずにフィルタリングする必要がある。エッジを考慮した法線ベースの更新はエッジを鋭く保つが、それだけでは点をエッジへ引き寄せ、その脇に隙間を残す。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-problem.svg" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-problem.svg" alt="4 つの小さな模式図：青いサンプリング曲面の角付近にある黄と緑の 2 つの隣接点、赤い矢印の法線、2 点を結ぶベクトルと法線のなす角 α。" loading="lazy">
 &lt;/a>&lt;figcaption>鋭いエッジ付近でエッジ考慮型更新が点を動かす様子。(a, b) では黄の点を固定して緑の点を動かし、(c, d) では緑の点を固定して黄の点を動かす。点はエッジへ移動してそこに集中し、エッジ周囲に空隙を残す。論文の図 3 を基に再作図。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>スキャナから得た生の点群はノイズを含むため、アップサンプリングや曲面再構成などの後段処理の前に通常フィルタリングされる。良いフィルタは、ノイズを含む点を本来の曲面上に戻し、鋭いエッジやコーナーを保ち、点を均一に分布させるべきである。既存手法はその一部しか満たせないことが多い。CLOP などの位置ベースの手法は平滑化に優れるが、法線を用いないため鋭い特徴をぼかしやすい。法線ベースの手法は鋭いエッジをよりよく保つが、フィルタ後の点の分布が不均一になりがちであり、反発項を含む手法の中にもエッジ付近に空隙を残すものがある。深層学習手法は真値付きのノイズを含む学習データを必要とし、局所パッチ単位で処理するため、反発損失を加えても分布は不均一になり、疎な入力や不均一にサンプリングされた入力の扱いも難しい。&lt;/p>
+&lt;p>本論文は、以前の低ランクフィルタリング手法のエッジ考慮型点更新を基礎とする。この更新を単独で用いると、点は鋭いエッジへ移動してそこに集中し、エッジの脇に空隙を残す。この空隙はアップサンプリングや曲面再構成などの後段処理に悪影響を与える。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本手法は二段階からなる。まず点の法線を平滑化し、次にその法線を用いて点の位置を更新する。位置の更新では二つの項の和を最小化する：幾何学的特徴を保ちつつノイズを含む曲面を近似するエッジ考慮型のデータ項と、点分布を制御する反発項である。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/chen-2023-uniform-point/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="八面体上の処理の流れ：赤いノイズを含む点、青いフィルタ後の法線、データ項と反発項の作用および 1、5、15 回反復後の結果を示すパネル、フィルタ後の点群、灰色の再構成メッシュ。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要：(a) ノイズを含む入力；(b) フィルタ後の法線；(c) 位置更新。特徴保存のためのデータ項と均一分布のための反発項を用い、複数回反復する；(d) フィルタ後の点群；(e) (d) から再構成したメッシュ。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>ノイズを含む入力。&lt;/strong> 入力は法線付きのノイズを含む点群である。点座標しかない場合は、主成分分析（PCA）で初期法線を推定する。&lt;/li>
 &lt;li>&lt;strong>法線フィルタリング。&lt;/strong> バイラテラルフィルタで法線を平滑化する。フィルタ後の点の品質は、これらの法線の品質に大きく左右される。&lt;/li>
@@ -16,15 +30,13 @@
 &lt;li>&lt;strong>反発項。&lt;/strong> 点座標と法線に基づく反発項が、近傍点どうしを近傍点の法線に直交する方向へ押し離す。その重みは距離とともに滑らかに減衰し、パラメータ µ が反発の強さを決める。&lt;/li>
 &lt;li>&lt;strong>反復。&lt;/strong> 両項を各点に対する 1 回の勾配降下更新（論文の式 (6)）にまとめ、k 個の最近傍点からなるパッチ上で計算し、t 回反復する。大半の実験では k = 30、µ = 0.3、t = 5 を用いる（表 1）。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-method.webp" alt="八面体上の処理の流れ：赤いノイズを含む点、青いフィルタ後の法線、データ項と反発項の作用および 1、5、15 回反復後の結果を示すパネル、フィルタ後の点群、灰色の再構成メッシュ。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要：(a) ノイズを含む入力；(b) フィルタ後の法線；(c) 位置更新。特徴保存のためのデータ項と均一分布のための反発項を用い、複数回反復する；(d) フィルタ後の点群；(e) (d) から再構成したメッシュ。論文の図 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">合成ノイズを加えた 5 つのモデルで、&lt;strong>平均 Chamfer 距離 5.80 × 10&lt;sup>−5&lt;/sup>&lt;/strong> となり、比較した 7 手法の中で最も低い（低いほど良い）。次点の RIMLS の平均は 7.12 × 10&lt;sup>−5&lt;/sup>（表 2）。&lt;br>&lt;strong>平均二乗誤差の平均 15.69 × 10&lt;sup>−3&lt;/sup>&lt;/strong> で、こちらも最も低い（表 3）。&lt;br>&lt;strong>1 モデルあたり 0.91–28.16 s&lt;/strong> で、計時した 9 モデルすべてで CLOP、TotalDenoising、PointCleanNet、Pointfilter より高速（表 5）。&lt;/aside>
-&lt;p>比較対象は、位置ベースの CLOP、法線ベースの GPF と RIMLS、および三つの深層学習手法 TotalDenoising、PointCleanNet、Pointfilter（それぞれ TD、PCN、PF と略記）である。定量評価には、0.5 % または 1.0 % のガウスノイズを加えた 5 つのモデル（Bunnyhi、Rockerarm、Icosahedron、Dodecahedron、Kitten）を用いた。本手法は 5 モデル中 4 モデルで Chamfer 距離が最も低く、3 モデルで平均二乗誤差が最も低い。生の走査点群（Nefertiti、BuddhaStele、Realscan、David）には真値がないため視覚的に比較した。論文によれば、本手法は鋭いエッジ、BuddhaStele の段差、顔の特徴などの細部を他手法よりよく保つ。著者らは誤差の低さをより均一な点分布に帰している：たとえば RIMLS は一部のケースで視覚的には同等の結果を示すが、分布が不均一なため多くのケースで誤差が大きい。反発項を除くと、一部の点がエッジに集中する。&lt;/p>
-&lt;p>さらに、点密度、0.5 % から 3.0 % のノイズレベル、不規則なサンプリング、穴のあるモデル、屋内シーンについてもテストした。著者らは二つの限界を挙げている：法線ベースの手法であるため入力法線の品質に依存すること、ノイズが非常に大きい場合には結果が劣化しうること（1.5 % ですでに 0.5 % や 1.0 % より難しい）。また、曲面を大きく損なう大きな穴は埋めにくく、最適な近傍サイズ k は点密度に強く依存する。&lt;/p>
+&lt;p>法線ベースの手法であるため入力法線の品質に依存し、ノイズが非常に大きい場合はなお難しい。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/chen-2023-uniform-point/anim-scores.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-results.webp" alt="緑と赤で色付けしたウサギの点群：ノイズを含む入力と、CLOP、GPF、RIMLS、TD、PCN、PF、提案手法のフィルタ結果。下段に拡大パッチと灰色の再構成メッシュ。" loading="lazy">
@@ -34,4 +46,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/chen-2023-uniform-point/fig-repulsion.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/chen-2023-uniform-point/fig-repulsion.webp" alt="フィルタ後の 2 つの多面体点群と、その一つの角の拡大図：左では点がエッジに密集し、右では均一に分布している。" loading="lazy">
 &lt;/a>&lt;figcaption>反発項なし (a) とあり (b) のフィルタ結果。反発項がないと一部の点がエッジに集中し、あると分布がより均一になる。論文の図 16。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>比較対象は、位置ベースの CLOP、法線ベースの GPF と RIMLS、および三つの深層学習手法 TotalDenoising、PointCleanNet、Pointfilter（それぞれ TD、PCN、PF と略記）である。定量評価には、0.5 % または 1.0 % のガウスノイズを加えた 5 つのモデル（Bunnyhi、Rockerarm、Icosahedron、Dodecahedron、Kitten）を用いた。本手法は 5 モデル中 4 モデルで Chamfer 距離が最も低く、3 モデルで平均二乗誤差が最も低い。生の走査点群（Nefertiti、BuddhaStele、Realscan、David）には真値がないため視覚的に比較した。論文によれば、本手法は鋭いエッジ、BuddhaStele の段差、顔の特徴などの細部を他手法よりよく保つ。著者らは誤差の低さをより均一な点分布に帰している：たとえば RIMLS は一部のケースで視覚的には同等の結果を示すが、分布が不均一なため多くのケースで誤差が大きい。反発項を除くと、一部の点がエッジに集中する。&lt;/p>
+&lt;p>さらに、点密度、0.5 % から 3.0 % のノイズレベル、不規則なサンプリング、穴のあるモデル、屋内シーンについてもテストした。著者らは二つの限界を挙げている：法線ベースの手法であるため入力法線の品質に依存すること、ノイズが非常に大きい場合には結果が劣化しうること（1.5 % ですでに 0.5 % や 1.0 % より難しい）。また、曲面を大きく損なう大きな穴は埋めにくく、最適な近傍サイズ k は点密度に強く依存する。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

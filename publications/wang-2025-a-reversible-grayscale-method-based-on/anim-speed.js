@@ -21,6 +21,15 @@ export default function mount(el, { kit, lang }) {
         "代价是保真度：本文 PSNR 为 34.80 dB，IDN 为 42.16 dB，基于 CNN 的方法为 37.40 dB。",
       ],
     },
+    ja: {
+      timeT: "Kodak 画像 1 枚の符号化（表 II）", psnrT: "復元 PSNR（dB）、高いほど良い",
+      ours: "本手法", idn: "IDN", cnn: "CNN ベース", done: (v) => `${v} ms`,
+      cap: [
+        "Kodak 画像 1 枚の符号化（表 II）：本手法、IDN、CNN ベース手法が同時に開始する。",
+        "ビット詰めは 3.71 ms で完了。IDN は 175.30 ms、CNN ベース手法は 2486.75 ms。復号は 7.01、125.24、2453.82 ms。",
+        "代償は忠実度：PSNR は本手法 34.80 dB、IDN 42.16 dB、CNN ベース手法 37.40 dB。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -20,6 +20,14 @@ export default function mount(el, { kit, lang }) {
         "保留一半（论文的选择）误差最低：0.961。",
       ],
     },
+    ja: {
+      keep: (r) => `点の ${r} を保持`, patch: "局所パッチ", axis: "P2M ×10⁴（表 4）", ratio: "保持率",
+      cap: [
+        "ランダムスクリーニングは点特徴の一部を残す。1/3 を残すと P2M は 1.270。",
+        "2/3 や 3/4 と多く残しても良くならない：1.254 と 1.251。",
+        "論文が選んだ半分を残すと誤差が最小：0.961。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

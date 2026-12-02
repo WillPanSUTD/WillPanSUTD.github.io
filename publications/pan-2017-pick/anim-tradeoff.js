@@ -21,6 +21,14 @@ export default function mount(el, { kit, lang }) {
         "时间：墙 → 城堡上两者代价相同，但 LOS 只需 14.9 秒，GOS 需要 10,718 秒（表 1）。",
       ],
     },
+    ja: {
+      t1: "starfish → castle：総コスト（ボクセル単位）", t2: "wall → castle：計算時間",
+      names: ["GOS（下限）", "LOS", "GSS", "RSS"], s: "秒", same: "どちらもコスト 91,192", log: "対数目盛",
+      cap: [
+        "総コスト：LOS と GOS の下限との差は 0.3% 以内。ランダム選択（RSS）のコストははるかに高い。",
+        "時間：wall → castle では両者のコストは同じだが、LOS は 14.9 秒、GOS は 10,718 秒（表 1）。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

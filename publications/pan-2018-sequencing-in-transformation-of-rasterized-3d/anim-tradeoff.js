@@ -22,6 +22,15 @@ export default function mount(el, { kit, lang }) {
         "乐高：FT3 需 3,203 次取放，复用 56.1% 的积木；FT1 复用 69.3%，但需 6,015 次（图 4.13）。",
       ],
     },
+    ja: {
+      v: "ボクセル：wall → pyramid（1,643 対）", b: "LEGO：Growlithe → Charmander",
+      cost: "総コスト", time: "計算時間（s）", act: "ピックアンドプレース回数", reuse: "再利用率",
+      cap: [
+        "ボクセル：LOS のコストは 60,199 で、GOS の下限 60,021 に近い（表 3.1）。",
+        "…しかも計算は 4,440 s ではなく 9.5 s で、実行可能な順序も同時に得られる。",
+        "LEGO：FT3 は 3,203 回のピックアンドプレースでブロックの 56.1% を再利用。FT1 は 69.3% だが 6,015 回が必要（図 4.13）。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

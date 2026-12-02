@@ -1,14 +1,29 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Qinghui Zhang | パン・ウェイ</title><link>https://willpan.xyz/ja/author/qinghui-zhang/</link><atom:link href="https://willpan.xyz/ja/author/qinghui-zhang/index.xml" rel="self" type="application/rss+xml"/><description>Qinghui Zhang</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Wed, 28 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>Fusing Phase Map Servoing and MPC for High-Precision Robotic Tracking of Dynamic Objects</title><link>https://willpan.xyz/ja/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/</link><pubDate>Wed, 28 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>産業用ロボットは多くの場合ストップ・アンド・ゴーで動作する。固定姿勢へ移動し、画像を撮り、動作する。コンベア上で動き続ける部品を扱うには、代わりに連続的な視覚フィードバックで閉ループを構成する必要があり、これがビジュアルサーボである。点、エッジ、輪郭などの従来の視覚特徴は、産業で一般的なテクスチャのない面や鏡面では扱いにくい。縞投影による位相マップはその代替となる。プロジェクタが正弦波縞を投影し、復元した位相が三次元再構成ステップなしに密でサブピクセルの幾何情報を与える。しかし先行する位相マップサーボの研究は、静的またはゆっくり変化するシーンを対象としていた。&lt;/p>
-&lt;p>動く対象には 2 つの難しさが加わる。計測と画像処理の遅延により、計測された位相マップは物体の実際の状態から遅れ、その遅れは対象の速度とともに大きくなる。モデル予測制御（MPC）は制約下で将来状態にわたって計画するため動的追従に適しているが、位相マップ中の数千の位相画素に直接適用すると、高いレートで解くには計算コストが大きすぎる。&lt;/p>
+&lt;p>縞投影による位相マップは、テクスチャのない部品や鏡面の部品でも密な視覚特徴を与えるが、従来の位相マップサーボは静止または低速のシーンしか扱えなかった。動く対象では計測された位相マップが物体より遅れ、数千の位相画素に対する MPC は求解が遅すぎてカメラのレートに追いつかない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/anim-latency.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-ekf.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-problem.webp" alt="先端にプロジェクタとカメラを付けたロボットアームが物体に縞模様を投影する模式図。phase separation と記された矢印が物体の位相マップに向かい、そのカラー画像では物体がブロックとして浮かび上がる。" loading="lazy">
 &lt;/a>&lt;figcaption>計測の流れ。ロボット上のプロジェクタ–カメラ対が物体に縞を投影し、位相復調により縞画像を密な位相マップに変換して、そのまま視覚特徴として用いる。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>産業用ロボットは多くの場合ストップ・アンド・ゴーで動作する。固定姿勢へ移動し、画像を撮り、動作する。コンベア上で動き続ける部品を扱うには、代わりに連続的な視覚フィードバックで閉ループを構成する必要があり、これがビジュアルサーボである。点、エッジ、輪郭などの従来の視覚特徴は、産業で一般的なテクスチャのない面や鏡面では扱いにくい。縞投影による位相マップはその代替となる。プロジェクタが正弦波縞を投影し、復元した位相が三次元再構成ステップなしに密でサブピクセルの幾何情報を与える。しかし先行する位相マップサーボの研究は、静的またはゆっくり変化するシーンを対象としていた。&lt;/p>
+&lt;p>動く対象には 2 つの難しさが加わる。計測と画像処理の遅延により、計測された位相マップは物体の実際の状態から遅れ、その遅れは対象の速度とともに大きくなる。モデル予測制御（MPC）は制約下で将来状態にわたって計画するため動的追従に適しているが、位相マップ中の数千の位相画素に直接適用すると、高いレートで解くには計算コストが大きすぎる。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>この枠組みは密な位相マップをフィードバック信号として保持しつつ、そこから構築する制御問題を縮小して MPC をカメラのレートで実行できるようにし、さらに拡張カルマンフィルタ（EKF）を加えて計測遅延の先を見越す。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-method.webp" alt="ブロック図：期待位相図と観測位相図が組み合わさって誤差位相図となり、拡張カルマンフィルタ予測ブロック、ビジュアルサーボ制御則ブロック、ロボットアームに指令を出す最適化 MPC コントローラを含むコントローラモジュールに入る。ロボットからの観測位相図がループを閉じる。" loading="lazy">
+&lt;/a>&lt;figcaption>制御の枠組み。誤差位相マップがビジュアルサーボ制御則に入り、その速度 V&lt;sub>c&lt;/sub> が EKF の予測位相マップとともに最適化 MPC コントローラに渡される。ロボットの観測位相マップがループを閉じる。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>特徴としての位相マップ。&lt;/strong> カメラとプロジェクタはロボットのエンドエフェクタに取り付けられている。観測位相マップと目標位相マップの差は、解析的に導出した位相インタラクション行列 L（位相画素ごとに 1 行）を通じて 6 自由度のエンドエフェクタ速度に写像される。&lt;/li>
 &lt;li>&lt;strong>勾配誘導スパース化。&lt;/strong> 位相勾配が閾値 ε を下回る画素は運動に関する情報をほとんど持たないため、L の該当行を除去する。全実験で ε は最大勾配の大きさの 0.15 倍である。&lt;/li>
@@ -16,28 +31,35 @@
 &lt;li>&lt;strong>適応予測ホライズン。&lt;/strong> MPC のホライズンは位相変化率に従い、位相の変化が遅いときは N&lt;sub>min&lt;/sub> = 3 に留まり、対象が速くなるにつれて tanh 関数を介して N&lt;sub>max&lt;/sub> = 10 へ滑らかに増加する。&lt;/li>
 &lt;li>&lt;strong>MPC 参照としての EKF 予測。&lt;/strong> EKF が対象の位置と速度を推定し、ホライズンにわたって伝播させ、予測した各位置を予測位相マップに変換する。MPC はこの系列を参照として追従して遅延を補償し、各解の最初の制御入力だけを適用する。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-method.webp" alt="ブロック図：期待位相図と観測位相図が組み合わさって誤差位相図となり、拡張カルマンフィルタ予測ブロック、ビジュアルサーボ制御則ブロック、ロボットアームに指令を出す最適化 MPC コントローラを含むコントローラモジュールに入る。ロボットからの観測位相図がループを閉じる。" loading="lazy">
-&lt;/a>&lt;figcaption>制御の枠組み。誤差位相マップがビジュアルサーボ制御則に入り、その速度 V&lt;sub>c&lt;/sub> が EKF の予測位相マップとともに最適化 MPC コントローラに渡される。ロボットの観測位相マップがループを閉じる。論文の図 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
-&lt;aside class="keypoint">ベースラインと提案する M6 構成（ベースラインと M1–M6 の定義は後述）の比較で、&lt;strong>MPC の二次計画（QP）求解時間 6.8 → 1.9 ms&lt;/strong>（中央値、表 4）&lt;strong>、閉ループ遅延 12.9 → 8.3 ms&lt;/strong>（中央値。95 パーセンタイルでは 19.2 → 10.4 ms、表 4）。&lt;br>&lt;strong>0.1 m/s で動く対象：追従成功率 100 %、ベースラインは 33 %&lt;/strong>、12 試行での最終誤差 0.05 ± 0.02 mm（表 5）。&lt;br>&lt;strong>0.05 m/s：最終誤差 0.04 ± 0.01 mm（ベースライン 0.07 ± 0.02 mm）、収束時間 290 ± 40 ms（同 420 ± 55 ms）&lt;/strong>（表 5）。&lt;/aside>
-&lt;p>MATLAB によるシミュレーションでは 8 つのコントローラを比較する。2 つのベースライン（全位相マップを用い毎ステップインタラクション行列を再計算する A と、A にウォームスタートを加えた B）と、3 つの縮小手法のうち 1 つ、2 つ、または全部を用いる 6 つの変種（M1–M6）である。PCA、スパースインタラクション行列、適応ホライズンを組み合わせた M6 は約 20 回の反復で収束し、RMS 誤差が最も低く、求解時間の分布も最も低くまとまっている。縮小設定の掃引は ε = 0.15、d = 8 を均衡点として支持する。この設定で求解時間 1.9 ms、RMS 誤差 0.048 mm（表 2）となり、緩い設定（ε = 0.05、d = 12）では 3.5 ms と 0.042 mm、より積極的な設定（ε = 0.30、d = 6）では 1.3 ms と 0.081 mm である（表 2）。カメラの露光、位相計算、EKF 更新のコストは縮小の有無で変わらず、時間の短縮は MPC/QP ステップによる。試験には 120 Hz の 640 × 480 カメラと、Intel Core i7-12700 の単一 CPU スレッド、qpOASES ソルバを用いた。&lt;/p>
+&lt;aside class="keypoint">ベースラインと提案する M6 構成（ベースラインと M1–M6 の定義は後述）の比較で、&lt;strong>MPC の二次計画（QP）求解時間 6.8 → 1.9 ms&lt;/strong>（中央値、表 4）、&lt;strong>閉ループ遅延 12.9 → 8.3 ms&lt;/strong>（中央値。95 パーセンタイルでは 19.2 → 10.4 ms、表 4）。&lt;br>&lt;strong>0.1 m/s で動く対象：追従成功率 100 %、ベースラインは 33 %&lt;/strong>、12 試行での最終誤差 0.05 ± 0.02 mm（表 5）。&lt;br>&lt;strong>0.05 m/s：最終誤差 0.04 ± 0.01 mm（ベースライン 0.07 ± 0.02 mm）、収束時間 290 ± 40 ms（同 420 ± 55 ms）&lt;/strong>（表 5）。&lt;/aside>
+&lt;p>著者らは、到達可能な速度は計測スループットで制限されると述べている。120 Hz のカメラでは約 0.12 m/s まで追従が安定で、それより速い対象の結果は報告されていない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/anim-timing.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-results.webp" alt="4 つのグラフ。(a) 8 手法の反復回数に対する合成誤差：灰色の破線 7 本はゆっくり減衰し、青い M6 の曲線ははるかに速く下がって反復 20 回でほぼゼロに達する。(b) M6 の 4 つの誤差チャネルがすべて反復 20 回までにゼロへ減衰する。(c) RMS 誤差の棒グラフで、M6 の棒は他の 7 本の半分未満の高さ。(d) MPC 求解時間の箱ひげ図で、A から M5 へ減少し、M6 が最も低くまとまっている。" loading="lazy">
 &lt;/a>&lt;figcaption>8 つのコントローラのシミュレーション比較：(a) 合成収束、(b) M6 における 4 つの誤差チャネル、(c) RMS 誤差、(d) MPC 求解時間の分布。論文の図 7。&lt;/figcaption>
 &lt;/figure>
-&lt;p>実機実験では、プロジェクタ–カメラヘッドをロボットアームに載せ、物体はコンベア上を移動した。静止物体では、提案コントローラは元の位相マップサーボ則と同じ約 0.3 mm の誤差精度に達したが、収束は 30 回ではなく約 20 回の反復で済んだ。EKF が最も効くのは対象が速く動くときである。EKF なしでは位相誤差に 0.2 rad に迫るピークが現れ、EKF ありでは典型的なピークは 0.1 rad 未満に留まる。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-ekf.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2026-fusing-phase-map-servoing-and-mpc/fig-ekf.webp" alt="2 秒間の位相誤差（rad）の折れ線グラフ：EKF なしの赤い曲線は約 ±0.2 rad 振れ、EKF ありの青い曲線は 0.5 s に高速運動が始まった後もはるかにゼロ近くに留まる。" loading="lazy">
 &lt;/a>&lt;figcaption>高速運動中の EKF あり（青）となし（赤）の位相誤差。論文の図 6。&lt;/figcaption>
 &lt;/figure>
-&lt;p>著者らは、到達可能な速度は計測スループットで制限されると述べている。120 Hz のカメラと約 8.3 ms の制御周期では、追従は約 0.12 m/s まで安定である。それを超えると位相マップの生成が追いつかず位相ノイズが増えるため、より速い対象の結果は報告されていない。現在の実装は比較的管理された視覚条件下で単一の対象を追従するものであり、より高速な位相マップ生成と多物体追従は今後の課題とされている。&lt;/p></description></item><item><title>Deep diffusion model-based dual structured light for large-format complex surface imaging</title><link>https://willpan.xyz/ja/publications/lu-2026-deep-diffusion-model-based-dual-structured/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-deep-diffusion-model-based-dual-structured/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>位相シフト構造化光は、正弦波縞を投影してカメラ画像からその位相を求めることで、三次元形状を高精度に計測する。しかし単一のプロジェクタ–カメラユニットは物体を 1 つの角度からしか見られない。大面積あるいは複雑な形状の表面では、突起部が投影光やカメラの視線を遮り、位相情報のない影領域や死角が残り、計測範囲も限られる。複数の視点から計測したり、物体をターンテーブルで回転させたりすれば欠けた部分を補えるが、時間がかかり、動かせない物体には使えない。&lt;/p>
-&lt;p>プロジェクタ–カメラヘッドをもう 1 つ加えれば、1 つ目のヘッドから見えない領域を補えるが、それには 2 つのヘッドが視野を重ねたまま同時に計測できなければならない。両方のプロジェクタが同時に投影すると、各カメラは重複領域で 2 つの縞パターンが重なった像、すなわちエイリアス縞を記録し、再構成の誤りにつながる。従来のエイリアス縞の分離手法は、追加ハードウェア（カラーフィルタ、専用の光路）、色や方向の多重化、厳密な投影順序を必要とするか、同時計測そのものを諦めている。&lt;/p>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>MATLAB によるシミュレーションでは 8 つのコントローラを比較する。2 つのベースライン（全位相マップを用い毎ステップインタラクション行列を再計算する A と、A にウォームスタートを加えた B）と、3 つの縮小手法のうち 1 つ、2 つ、または全部を用いる 6 つの変種（M1–M6）である。PCA、スパースインタラクション行列、適応ホライズンを組み合わせた M6 は約 20 回の反復で収束し、RMS 誤差が最も低く、求解時間の分布も最も低くまとまっている。縮小設定の掃引は ε = 0.15、d = 8 を均衡点として支持する。この設定で求解時間 1.9 ms、RMS 誤差 0.048 mm（表 2）となり、緩い設定（ε = 0.05、d = 12）では 3.5 ms と 0.042 mm、より積極的な設定（ε = 0.30、d = 6）では 1.3 ms と 0.081 mm である（表 2）。カメラの露光、位相計算、EKF 更新のコストは縮小の有無で変わらず、時間の短縮は MPC/QP ステップによる。試験には 120 Hz の 640 × 480 カメラと、Intel Core i7-12700 の単一 CPU スレッド、qpOASES ソルバを用いた。&lt;/p>
+&lt;p>実機実験では、プロジェクタ–カメラヘッドをロボットアームに載せ、物体はコンベア上を移動した。静止物体では、提案コントローラは元の位相マップサーボ則と同じ約 0.3 mm の誤差精度に達したが、収束は 30 回ではなく約 20 回の反復で済んだ。EKF が最も効くのは対象が速く動くときである。EKF なしでは位相誤差に 0.2 rad に迫るピークが現れ、EKF ありでは典型的なピークは 0.1 rad 未満に留まる。&lt;/p>
+&lt;p>著者らは、到達可能な速度は計測スループットで制限されると述べている。120 Hz のカメラと約 8.3 ms の制御周期では、追従は約 0.12 m/s まで安定である。それを超えると位相マップの生成が追いつかず位相ノイズが増えるため、より速い対象の結果は報告されていない。現在の実装は比較的管理された視覚条件下で単一の対象を追従するものであり、より高速な位相マップ生成と多物体追従は今後の課題とされている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Deep diffusion model-based dual structured light for large-format complex surface imaging</title><link>https://willpan.xyz/ja/publications/lu-2026-deep-diffusion-model-based-dual-structured/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-deep-diffusion-model-based-dual-structured/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>単一のプロジェクタ–カメラヘッドは物体を 1 つの角度からしか見ないため、突起が位相の得られない影領域や死角を残す。2 つ目のヘッドで補えるが、両方が同時に投影すると、重なり領域ではカメラに 2 つの縞パターンが重なって写り、そこの再構成が誤る。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-deep-diffusion-model-based-dual-structured/anim-occlusion.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-setup.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-setup.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-setup.webp" alt="側面の模式図：ジグザグ状の表面の上にカメラ 1、プロジェクタ 1、プロジェクタ 2、カメラ 2 があり、破線は投影光線。左の青い影の三角形に Shade-Left、右の緑の影の三角形に Shade-Right と記されている。" loading="lazy">
@@ -48,16 +70,18 @@
 &lt;img src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-problem.webp" alt="かさ歯車の下にあるカメラ 2 台とプロジェクタ 2 台。カメラ 1 の撮影領域 A とカメラ 2 の撮影領域 B が中央で重なる。縞画像の挿入図のうち (a) と (c) は縞画像全体、(b) と (d) は重複領域の拡大で、縞がぼやけて混ざり合っている。" loading="lazy">
 &lt;/a>&lt;figcaption>カメラ 1 が撮影する領域 A とカメラ 2 が撮影する領域 B は中央で重なる。挿入図はカメラ 1（左）とカメラ 2（右）の縞画像とその重複領域の拡大で、両カメラとも重複領域でエイリアス縞を捉えている。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>位相シフト構造化光は、正弦波縞を投影してカメラ画像からその位相を求めることで、三次元形状を高精度に計測する。しかし単一のプロジェクタ–カメラユニットは物体を 1 つの角度からしか見られない。大面積あるいは複雑な形状の表面では、突起部が投影光やカメラの視線を遮り、位相情報のない影領域や死角が残り、計測範囲も限られる。複数の視点から計測したり、物体をターンテーブルで回転させたりすれば欠けた部分を補えるが、時間がかかり、動かせない物体には使えない。&lt;/p>
+&lt;p>プロジェクタ–カメラヘッドをもう 1 つ加えれば、1 つ目のヘッドから見えない領域を補えるが、それには 2 つのヘッドが視野を重ねたまま同時に計測できなければならない。両方のプロジェクタが同時に投影すると、各カメラは重複領域で 2 つの縞パターンが重なった像、すなわちエイリアス縞を記録し、再構成の誤りにつながる。従来のエイリアス縞の分離手法は、追加ハードウェア（カラーフィルタ、専用の光路）、色や方向の多重化、厳密な投影順序を必要とするか、同時計測そのものを諦めている。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本システムは、視野が局所的に重なる同期した 2 つのプロジェクタ–カメラヘッドを同時に動作させる。エイリアシングをハードウェアで防ぐのではなく、ソフトウェアで除去する。条件付き拡散モデルが、各エイリアス画像から 1 台のプロジェクタによるきれいな縞パターンを復元するよう学習する。その後は各ヘッドが通常の構造化光ユニットとして動作し、重複領域を使って 2 つの結果を融合する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2026-deep-diffusion-model-based-dual-structured/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>同期した 2 つのヘッド。&lt;/strong> 2 台のプロジェクタと 2 台のカメラを同期制御線で接続し、両ヘッドが同時に投影・撮影する。各ヘッドは表面の一部を計測し、両者の視野は局所的に重なる。&lt;/li>
-&lt;li>&lt;strong>エイリアシングは和として表される。&lt;/strong> 重複領域ではカメラ画素が両プロジェクタの光を積分するため、その輝度は 2 つの投影パターンの寄与の和となる。u を画素、l&lt;sub>n&lt;/sub> をプロジェクタ n のパターンとすると、I(u) = I(u; l&lt;sub>1&lt;/sub>) + I(u; l&lt;sub>2&lt;/sub>)（背景光は位相推定に影響しないと仮定）。したがって一方のヘッドのパターンは実測輝度から他方のパターンを引いたもの、I(u; l&lt;sub>n&lt;/sub>) = I(u) − I(u; l&lt;sub>3−n&lt;/sub>) となり、著者らはこれを、他方のヘッドのパターンをノイズとするノイズ除去問題とみなす。&lt;/li>
-&lt;li>&lt;strong>条件付き拡散によるきれいな縞の復元。&lt;/strong> 自己注意を備えた U-Net を条件付きノイズ除去拡散の枠組みで学習する。学習ペアはシステム自身から取得する。一方のヘッドだけを点灯するときれいなパターン x&lt;sub>0&lt;/sub> が、両ヘッドを点灯するとエイリアスパターン y が得られ、後者を条件入力とする。推論時、モデルはガウスノイズから出発し、y に導かれながら段階的にノイズを除去して、エイリアスのない縞を得る。&lt;/li>
-&lt;li>&lt;strong>ヘッドごとの位相と三次元座標。&lt;/strong> きれいな縞が得られたら、4 ステップ位相シフト法でラップ位相を、多周波ヘテロダイン法によるアンラップで絶対位相を求め、各ヘッドの校正済みプロジェクタ・カメラパラメータを用いた三角測量で部分的な三次元点群を得る。&lt;/li>
-&lt;li>&lt;strong>ICP による融合。&lt;/strong> 重複領域が対応点を与え、反復最近点（ICP）アルゴリズムが回転と並進を推定して、2 つの部分点群を完全な表面に統合する。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-method.webp" alt="4 段階のフローチャート。Step 1 システム構築：カメラ 2 台とプロジェクタ 2 台が緑と赤の 2 系統の光で胸像を照らし、エイリアシングが生じる。Step 2 拡散モデルによるエイリアス除去：エイリアス縞画像のスタックが拡散モデルに入り、きれいな縞画像のスタックが出力される。Step 3 位相推定：ラップ位相マップと位相プロファイル。Step 4 点群融合：胸像の 2 つのカラー部分点群を足し合わせて完全な点群を得る。" loading="lazy">
@@ -68,10 +92,24 @@
 &lt;img src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-diffusion.webp" alt="拡散モデルの学習とサンプリングの模式図。学習（緑の破線）：きれいな縞 x0 とノイズ z を混ぜて xt とし、エイリアス画像 y とともに Conv2D、残差ブロック、自己注意ブロックからなる U-Net に入力する。そのノイズ推定 z* と z を L1 損失で比較する。サンプリング（紫の実線）：ノイズ xT と条件 y から出発し、学習済みネットワークを t = t − 1 として t = 0 まで繰り返し適用する。" loading="lazy">
 &lt;/a>&lt;figcaption>条件付き拡散モデルの学習（破線）とサンプリング（実線）。学習時、ネットワークは L1 損失で加えたノイズを予測するよう学習し、サンプリング時はエイリアス画像 y を条件として T ステップ反復する。論文の図 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>同期した 2 つのヘッド。&lt;/strong> 2 台のプロジェクタと 2 台のカメラを同期制御線で接続し、両ヘッドが同時に投影・撮影する。各ヘッドは表面の一部を計測し、両者の視野は局所的に重なる。&lt;/li>
+&lt;li>&lt;strong>エイリアシングは和として表される。&lt;/strong> 重複領域ではカメラ画素が両プロジェクタの光を積分するため、その輝度は 2 つの投影パターンの寄与の和となる。u を画素、l&lt;sub>n&lt;/sub> をプロジェクタ n のパターンとすると、I(u) = I(u; l&lt;sub>1&lt;/sub>) + I(u; l&lt;sub>2&lt;/sub>)（背景光は位相推定に影響しないと仮定）。したがって一方のヘッドのパターンは実測輝度から他方のパターンを引いたもの、I(u; l&lt;sub>n&lt;/sub>) = I(u) − I(u; l&lt;sub>3−n&lt;/sub>) となり、著者らはこれを、他方のヘッドのパターンをノイズとするノイズ除去問題とみなす。&lt;/li>
+&lt;li>&lt;strong>条件付き拡散によるきれいな縞の復元。&lt;/strong> 自己注意を備えた U-Net を条件付きノイズ除去拡散の枠組みで学習する。学習ペアはシステム自身から取得する。一方のヘッドだけを点灯するときれいなパターン x&lt;sub>0&lt;/sub> が、両ヘッドを点灯するとエイリアスパターン y が得られ、後者を条件入力とする。推論時、モデルはガウスノイズから出発し、y に導かれながら段階的にノイズを除去して、エイリアスのない縞を得る。&lt;/li>
+&lt;li>&lt;strong>ヘッドごとの位相と三次元座標。&lt;/strong> きれいな縞が得られたら、4 ステップ位相シフト法でラップ位相を、多周波ヘテロダイン法によるアンラップで絶対位相を求め、各ヘッドの校正済みプロジェクタ・カメラパラメータを用いた三角測量で部分的な三次元点群を得る。&lt;/li>
+&lt;li>&lt;strong>ICP による融合。&lt;/strong> 重複領域が対応点を与え、反復最近点（ICP）アルゴリズムが回転と並進を推定して、2 つの部分点群を完全な表面に統合する。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>縞の復元：PSNR 45.80 dB、MSE 1.85、SSIM 0.98&lt;/strong>。エイリアスのない縞画像を参照とした（3.2 節、図 7）。&lt;br>&lt;strong>位相：テスト行に沿ったエイリアスのない縞の位相との差は最大 0.05 rad&lt;/strong>（図 8）。&lt;br>&lt;strong>三次元：エイリアス除去後の再構成は、各ヘッドを個別にエイリアスなしで計測した参照に対して RMS 誤差 0.057 mm&lt;/strong>（図 9）。&lt;br>&lt;strong>顕著な突起をもつ角柱で、サンプリングした深度断面に沿った再構成誤差は 8 µm 以内&lt;/strong>（図 12）。&lt;/aside>
-&lt;p>試作機は TJ20U2 プロジェクタ 2 台と解像度 3072 × 2048 の CMOS カメラ 2 台を用いる。縞周期 100、110、120、130 について、それぞれ 0.5π 刻みの 4 ステップ位相シフトで初期位相を変えながら撮影し、512 × 512 画素の学習サンプル 4043 枚とテストサンプル 1583 枚を得た。モデルは拡散ステップ数 T = 4000 で 800 エポック学習した。エイリアス除去を行わない場合、縞のエイリアシングにより両ヘッドの点群と融合結果のいずれにも大きな誤差が生じる。拡散モデルを用いると物体の再構成に成功する。比較として、同じエイリアス縞に適用した従来の微分ベースの復元手法は縞を歪め（明らかに密になり、局所的に輝度が増幅される）、得られる点群はノイズが多く層状のアーチファクトが目立つ。遮蔽の影響を強調するために選んだ角柱では、点群融合によって再構成範囲が広がり、単一ヘッドで生じる疎な領域が埋められた。&lt;/p>
-&lt;p>著者らは評価の範囲を、局所的な重複をもつ真に同時のデュアルヘッド計測に限定している。エイリアシングを除去する他の手法は、色や方向の多重化、光路の分離、制御された投影順序など特定のハードウェアや投影方式に依存しており、構成を変更しない限りこのシステム上では実行できない。そのため、単一プロジェクタによるエイリアスのない計測を参照とし、エイリアス縞に通常の位相シフト法を直接適用した結果をベースラインとして比較している。&lt;/p>
+&lt;p>他のエイリアシング除去手法はいずれも、この同時デュアルヘッド構成を変更せずには実行できなかった。そのため比較対象は、エイリアスのない単一ヘッド計測と、エイリアスのある縞に通常の位相シフトをそのまま適用した結果である。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-deep-diffusion-model-based-dual-structured/anim-phase.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-recovery.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-recovery.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-recovery.webp" alt="正方形のパネル 3 枚：(a) 物体のグレーの縞画像で、右側の一部で縞が混ざり合っている。(b) 復元した縞画像で、見た目はほぼ同じだが縞が規則的。(c) 全体が青い差分マップで、カラースケールは 0〜1。" loading="lazy">
@@ -81,24 +119,32 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-deep-diffusion-model-based-dual-structured/fig-results.webp" alt="かさ歯車のカラー点群を比較する 3 列。各列の上に左（L）・右（R）の部分点群、下に融合点群。(a) Ground truth：両半分ともきれいで、融合後の歯車は完全。(b) Aliased：両半分の中央に誤った点が多数散らばり、融合点群の中央に欠けと外れ値がある。(c) Ours：両半分ともきれいで、融合後の歯車は (a) と同様に完全。" loading="lazy">
 &lt;/a>&lt;figcaption>かさ歯車の再構成：(a) 両ヘッドで個別に計測して融合したもので、真値として使用、(b) 両ヘッドを同時に動作させ、エイリアス除去なし、(c) 両ヘッドを同時に動作させ、拡散モデルでエイリアス除去。論文の図 9。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Robust Object 6D Pose Estimation Under High Dynamic Ambient Light</title><link>https://willpan.xyz/ja/publications/lu-2026-robust-object-6d-pose-estimation-under/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-robust-object-6d-pose-estimation-under/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>物体の 6D 姿勢推定とは、カメラに対する物体の三次元回転と並進を求めることであり、本研究では 1 枚の RGB 画像を入力とする。Gen6D はモデルフリーの姿勢推定器で、テスト時に高品質な物体モデル、深度マップ、物体マスクを必要とせず、物体の参照画像を用いて推定する。処理は 3 段階からなる。検出器が物体の位置とサイズを求め、選択器が最も似た参照画像を選んで大まかな回転を得て、精緻化器が推定を補正する。&lt;/p>
-&lt;p>ハイライトと影のコントラストが極端な高ダイナミックな環境光の下では、この流れはうまく機能しない。物体表面の反射は光とともに変わり、影は表面の明るさやテクスチャを変え、色も歪む。著者らは投射光源で物体表面に不均一な反射を生じさせたシーンで Gen6D を試し、その姿勢推定が不正確になることを確認した。精緻化器は前段の大まかな推定に強く依存しており、その推定がすでに照明の影響を受けているため、単独ではこれを修復できないことが多い。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>試作機は TJ20U2 プロジェクタ 2 台と解像度 3072 × 2048 の CMOS カメラ 2 台を用いる。縞周期 100、110、120、130 について、それぞれ 0.5π 刻みの 4 ステップ位相シフトで初期位相を変えながら撮影し、512 × 512 画素の学習サンプル 4043 枚とテストサンプル 1583 枚を得た。モデルは拡散ステップ数 T = 4000 で 800 エポック学習した。エイリアス除去を行わない場合、縞のエイリアシングにより両ヘッドの点群と融合結果のいずれにも大きな誤差が生じる。拡散モデルを用いると物体の再構成に成功する。比較として、同じエイリアス縞に適用した従来の微分ベースの復元手法は縞を歪め（明らかに密になり、局所的に輝度が増幅される）、得られる点群はノイズが多く層状のアーチファクトが目立つ。遮蔽の影響を強調するために選んだ角柱では、点群融合によって再構成範囲が広がり、単一ヘッドで生じる疎な領域が埋められた。&lt;/p>
+&lt;p>著者らは評価の範囲を、局所的な重複をもつ真に同時のデュアルヘッド計測に限定している。エイリアシングを除去する他の手法は、色や方向の多重化、光路の分離、制御された投影順序など特定のハードウェアや投影方式に依存しており、構成を変更しない限りこのシステム上では実行できない。そのため、単一プロジェクタによるエイリアスのない計測を参照とし、エイリアス縞に通常の位相シフト法を直接適用した結果をベースラインとして比較している。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Robust Object 6D Pose Estimation Under High Dynamic Ambient Light</title><link>https://willpan.xyz/ja/publications/lu-2026-robust-object-6d-pose-estimation-under/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-robust-object-6d-pose-estimation-under/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>Gen6D は三次元モデルの代わりに参照画像を用い、1 枚の RGB 画像から物体の 6D 姿勢を推定する。ハイライトや深い影を伴う強く不均一な光の下では推定が悪化し、精緻化器もそれを修復できない。精緻化器は、すでに光の影響を受けた前段に依存しているためである。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-problem.webp" alt="強いスポットライトの下、暗いテーブル上の白い物体を写したグレースケール写真 4 枚。いずれも Gen6D による赤い三次元バウンディングボックスが物体にうまく合っていない。" loading="lazy">
 &lt;/a>&lt;figcaption>高ダイナミックな環境光下の Gen6D：強い光源に照らされた物体のテスト画像 4 枚 (a)–(d)。推定姿勢を赤い三次元ボックスで示す。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>物体の 6D 姿勢推定とは、カメラに対する物体の三次元回転と並進を求めることであり、本研究では 1 枚の RGB 画像を入力とする。Gen6D はモデルフリーの姿勢推定器で、テスト時に高品質な物体モデル、深度マップ、物体マスクを必要とせず、物体の参照画像を用いて推定する。処理は 3 段階からなる。検出器が物体の位置とサイズを求め、選択器が最も似た参照画像を選んで大まかな回転を得て、精緻化器が推定を補正する。&lt;/p>
+&lt;p>ハイライトと影のコントラストが極端な高ダイナミックな環境光の下では、この流れはうまく機能しない。物体表面の反射は光とともに変わり、影は表面の明るさやテクスチャを変え、色も歪む。著者らは投射光源で物体表面に不均一な反射を生じさせたシーンで Gen6D を試し、その姿勢推定が不正確になることを確認した。精緻化器は前段の大まかな推定に強く依存しており、その推定がすでに照明の影響を受けているため、単独ではこれを修復できないことが多い。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本手法は Gen6D の「検出器–選択器–精緻化器」の流れを保ち、3 段階が共有する特徴抽出器を変更する。VGG バックボーンに効率的チャネル注意（ECA）モジュールを埋め込む。得られた VGG-ECA ネットワークは情報量の多い特徴チャネルを強め、ノイズの多いチャネルを弱めるため、特徴がハイライトや影に乱されにくくなる。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2026-robust-object-6d-pose-estimation-under/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>ハイライトで元のモデルが失敗する。&lt;/strong> ナイフやはさみのように金属部品をもつ物体では、Gen6D は反射の弱いプラスチックの柄だけを見つけ、強く反射する金属部分を取りこぼすことが多い。&lt;/li>
-&lt;li>&lt;strong>バックボーンへのチャネル注意の導入。&lt;/strong> VGG のフィルタ数 64、128、256 の層の後に ECA モジュールを加える。各モジュールは各チャネルを 1 つの値に平均し、隣接チャネル方向に 1 次元畳み込み（カーネルサイズはチャネル数から適応的に決まる）を行い、Sigmoid で 0〜1 の重みに写像して各チャネルに掛ける。基となった Squeeze-and-Excitation（SE）モジュールと異なり、ECA は事前にチャネル次元を削減しない。&lt;/li>
-&lt;li>&lt;strong>検出器。&lt;/strong> 参照画像の VGG-ECA 特徴をカーネルとし、事前に定めた複数のスケールでクエリ画像の特徴と畳み込む。得られたヒートマップのピークが物体中心の二次元投影であり、その位置でのスケールマップの値がバウンディングボックスのサイズを与え、そこから深度と初期並進が求まる。&lt;/li>
-&lt;li>&lt;strong>選択器。&lt;/strong> 物体領域を参照画像と比較し、最も似た 1 枚が初期回転を与える。&lt;/li>
-&lt;li>&lt;strong>精緻化器。&lt;/strong> 3D CNN が現在の姿勢と真の姿勢の残差を回帰し、推定を更新する。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-method.webp" alt="パイプライン図：Detector、Selector、Refiner の 3 つのパネルにそれぞれ VGG-ECA 特徴抽出器が入力を与え、別のパネルが VGG ネットワークの各層の後に ECA ブロックが付いている様子を示す。" loading="lazy">
@@ -109,25 +155,66 @@
 &lt;img src="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-eca.webp" alt="ECA モジュールの図：特徴ブロックが大域平均プーリングで 1×1×C の列となり、K = 5 の 1 次元畳み込みで 2 列目につながり、Sigmoid がチャネル重みを生成し、元の特徴に掛け合わされる。" loading="lazy">
 &lt;/a>&lt;figcaption>ECA モジュール：大域平均プーリング、チャネル方向の 1 次元畳み込み（図ではカーネルサイズ K = 5）、Sigmoid、入力特徴とのチャネルごとの乗算。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>ハイライトで元のモデルが失敗する。&lt;/strong> ナイフやはさみのように金属部品をもつ物体では、Gen6D は反射の弱いプラスチックの柄だけを見つけ、強く反射する金属部分を取りこぼすことが多い。&lt;/li>
+&lt;li>&lt;strong>バックボーンへのチャネル注意の導入。&lt;/strong> VGG のフィルタ数 64、128、256 の層の後に ECA モジュールを加える。各モジュールは各チャネルを 1 つの値に平均し、隣接チャネル方向に 1 次元畳み込み（カーネルサイズはチャネル数から適応的に決まる）を行い、Sigmoid で 0〜1 の重みに写像して各チャネルに掛ける。基となった Squeeze-and-Excitation（SE）モジュールと異なり、ECA は事前にチャネル次元を削減しない。&lt;/li>
+&lt;li>&lt;strong>検出器。&lt;/strong> 参照画像の VGG-ECA 特徴をカーネルとし、事前に定めた複数のスケールでクエリ画像の特徴と畳み込む。得られたヒートマップのピークが物体中心の二次元投影であり、その位置でのスケールマップの値がバウンディングボックスのサイズを与え、そこから深度と初期並進が求まる。&lt;/li>
+&lt;li>&lt;strong>選択器。&lt;/strong> 物体領域を参照画像と比較し、最も似た 1 枚が初期回転を与える。&lt;/li>
+&lt;li>&lt;strong>精緻化器。&lt;/strong> 3D CNN が現在の姿勢と真の姿勢の残差を回帰し、推定を更新する。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>ADD-0.1d は 51.48、Gen6D は 49.48&lt;/strong>（姿勢誤差が物体直径の 10 % 以内の割合）。GenMOP の 7 物体の平均（表 1）。&lt;br>&lt;strong>Prj-5 は 91.94、Gen6D は 89.64&lt;/strong>。向上が最も大きいのはナイフで&lt;strong>、77.21 対 69.73&lt;/strong>（表 1）。&lt;br>&lt;strong>推論時間は 0.5322 s、元の VGG モデルは 0.4965 s&lt;/strong> で、35.7 ms（7.19 %）の増加（表 2）。&lt;/aside>
-&lt;p>モデルは Gen6D の公式データセット GenMOP（10 物体）で学習し、テストには表面の反射が強い物体を著者らが選んだ。ADD-0.1d は、モデル点と真値との平均距離が物体直径の 10 % 以内となる姿勢の割合、Prj-5 は二次元投影誤差が 5 画素以内となる姿勢の割合である。表 1 の 7 物体すべてで、改良モデルは両指標とも Gen6D を上回った。&lt;/p>
-&lt;p>高ダイナミックな環境光の下で別途撮影した RGB 画像は、効果を定性的に示している。Gen6D がナイフとはさみのプラスチックの柄しか囲まないのに対し、改良モデルは物体全体の姿勢を捉え、Gen6D が失敗する透明なガラスのコップも検出できる。暗（L1）から明（L5）までの 5 段階の光量では、Gen6D はナイフとはさみで低照度（L1、L2）と高照度（L4、L5）のいずれでも精度が大きく落ちるのに対し、改良モデルはより正確であり、特にガラスのコップで改善が目立つ。著者らは失敗例も報告している。強い光でナイフの刃の一部が画像上で黒く写り、改良モデルはその刃の部分の姿勢を検出できない。金属のはさみは L1、L2 で依然としてずれる。今後の課題として、より多くの物体とデータセットへの拡張、他の注意機構の検討、実際の工業応用での検証を挙げている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-robust-object-6d-pose-estimation-under/anim-table.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;p>失敗例も残る。強い光でナイフの刃の一部が黒く写るため、その刃の部分は検出されず、金属のはさみは低照度 L1、L2 で依然としてずれる。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-robust-object-6d-pose-estimation-under/fig-results.webp" alt="4 つのパネル（ナイフ、はさみ、コップ、Miffy）。各パネルに光量 L1〜L5 の写真 5 枚を 2 行並べ、赤い三次元姿勢ボックスを描画。(a) 行は Gen6D、(b) 行は提案手法。" loading="lazy">
 &lt;/a>&lt;figcaption>ナイフ、はさみ、ガラスのコップ、Miffy について、暗（L1）から明（L5）までの 5 段階の光量での姿勢推定：(a) 元の Gen6D、(b) 提案手法。論文の図 10。&lt;/figcaption>
-&lt;/figure></description></item><item><title>SFRF6D: Selective Fewer-Reference Fusion for 6D Pose Estimation</title><link>https://willpan.xyz/ja/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>6D 姿勢推定は物体の三次元回転と三次元並進を復元する処理であり、ロボットが精密な把持や組立を行うために必要な情報である。既存手法の多くは物体の CAD モデルか大量の参照画像に依存する。モデルベースの手法は画像特徴を CAD モデルと照合するため、モデルが存在しない実環境では制約を受ける。Gen6D、OnePose、FoundationPose などのモデルフリー手法は、代わりに多数の参照画像や動画から多視点表現を構築するが、激しい遮蔽や大きな視点変化のもとではクロスビューの位置合わせを安定に保つのが難しい。少数の参照だけを必要とする手法は、参照ビュー同士の重なりがほとんどないとマッチング能力の多くを失う。&lt;/p>
-&lt;p>SFRF6D は、CAD モデルを用いず、姿勢既知の少数の RGB-D 参照画像だけで姿勢を推定し、物体が激しく遮蔽されてもロバストであることを目指す。&lt;/p>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>モデルは Gen6D の公式データセット GenMOP（10 物体）で学習し、テストには表面の反射が強い物体を著者らが選んだ。ADD-0.1d は、モデル点と真値との平均距離が物体直径の 10 % 以内となる姿勢の割合、Prj-5 は二次元投影誤差が 5 画素以内となる姿勢の割合である。表 1 の 7 物体すべてで、改良モデルは両指標とも Gen6D を上回った。&lt;/p>
+&lt;p>高ダイナミックな環境光の下で別途撮影した RGB 画像は、効果を定性的に示している。Gen6D がナイフとはさみのプラスチックの柄しか囲まないのに対し、改良モデルは物体全体の姿勢を捉え、Gen6D が失敗する透明なガラスのコップも検出できる。暗（L1）から明（L5）までの 5 段階の光量では、Gen6D はナイフとはさみで低照度（L1、L2）と高照度（L4、L5）のいずれでも精度が大きく落ちるのに対し、改良モデルはより正確であり、特にガラスのコップで改善が目立つ。著者らは失敗例も報告している。強い光でナイフの刃の一部が画像上で黒く写り、改良モデルはその刃の部分の姿勢を検出できない。金属のはさみは L1、L2 で依然としてずれる。今後の課題として、より多くの物体とデータセットへの拡張、他の注意機構の検討、実際の工業応用での検証を挙げている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>SFRF6D: Selective Fewer-Reference Fusion for 6D Pose Estimation</title><link>https://willpan.xyz/ja/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>6D 姿勢推定には通常、物体の CAD モデルか多数の参照画像が必要であり、強い遮蔽下ではビュー間のマッチングが不安定になる。SFRF6D は、CAD モデルを使わず、姿勢既知の少数の RGB-D 参照画像だけで推定することを目指す。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-problem.webp" alt="散らかったテーブルを写した傾いた RGB-D 参照写真 4 枚とクエリ写真 1 枚、Rendering と記された矢印が赤い物体の切り出しビューへ向かい、クエリ写真の物体には緑の姿勢ボックスがある。" loading="lazy">
 &lt;/a>&lt;figcaption>問題設定：少数の RGB-D 参照画像とクエリ画像を入力し、物体のビューをレンダリングして、クエリ中の 6D 姿勢を推定する。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>6D 姿勢推定は物体の三次元回転と三次元並進を復元する処理であり、ロボットが精密な把持や組立を行うために必要な情報である。既存手法の多くは物体の CAD モデルか大量の参照画像に依存する。モデルベースの手法は画像特徴を CAD モデルと照合するため、モデルが存在しない実環境では制約を受ける。Gen6D、OnePose、FoundationPose などのモデルフリー手法は、代わりに多数の参照画像や動画から多視点表現を構築するが、激しい遮蔽や大きな視点変化のもとではクロスビューの位置合わせを安定に保つのが難しい。少数の参照だけを必要とする手法は、参照ビュー同士の重なりがほとんどないとマッチング能力の多くを失う。&lt;/p>
+&lt;p>SFRF6D は、CAD モデルを用いず、姿勢既知の少数の RGB-D 参照画像だけで姿勢を推定し、物体が激しく遮蔽されてもロバストであることを目指す。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>SFRF6D はまず参照画像から物体の粗い三次元形状を再構成し、クエリと粗く位置合わせする。次にその粗い姿勢から参照ビューをレンダリングし、三次元幾何で誘導された注意によってクエリと照合する。これにより可視領域が重視され、遮蔽領域は無視される。最後に姿勢を精緻化し、レンダリングと比較によって姿勢仮説の中から選択する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-method.webp" alt="パイプライン図：参照 RGB-D 画像が灰色の三次元再構成に入り、それがビューにレンダリングされる。refine/select pose のボックスが object update を経てループし、クエリ RGB-D は refine/select pose を経て緑の 6D 姿勢ボックスに至る。" loading="lazy">
+&lt;/a>&lt;figcaption>処理の流れ。参照画像から三次元形状を再構成し、クエリから粗い姿勢を生成する。レンダリングしたビューは姿勢の精緻化と選択を経て物体も更新し、最終的な 6D 姿勢が推定される。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-attention.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-attention.webp" alt="注意モジュールの図：参照画像、クエリ画像、クエリマスク。正規化方向ベクトルが Query/Ref の対の行を Top-K 選択に送り、位置符号化、Query/Key/Value、射影、注意スコア、Gumbel、注意重み付き集約、自己注意と混合注意を経て強化されたクエリ特徴に至る。" loading="lazy">
+&lt;/a>&lt;figcaption>幾何誘導スパース注意。正規化方向ベクトルと特徴類似度に基づく Top-K 選択が、各クエリ特徴が注目する参照特徴を制約する。論文の図 3。&lt;/figcaption>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>
 &lt;p>&lt;strong>少数の参照と 1 枚のクエリ。&lt;/strong> 入力は真値の姿勢を持つ少数の RGB-D 参照画像（主実験では 4 枚）と RGB-D クエリ画像である。クエリマスクで物体をセグメンテーションする。&lt;/p>
@@ -146,20 +233,14 @@
 &lt;p>&lt;em>選択：&lt;/em> 各姿勢仮説をレンダリングしてクエリと比較し、特徴ベクトルを得る。自己注意モジュールが全仮説をまとめて評価し、Top-K 選別で最終姿勢を選ぶ。&lt;/p>
 &lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-method.webp" alt="パイプライン図：参照 RGB-D 画像が灰色の三次元再構成に入り、それがビューにレンダリングされる。refine/select pose のボックスが object update を経てループし、クエリ RGB-D は refine/select pose を経て緑の 6D 姿勢ボックスに至る。" loading="lazy">
-&lt;/a>&lt;figcaption>処理の流れ。参照画像から三次元形状を再構成し、クエリから粗い姿勢を生成する。レンダリングしたビューは姿勢の精緻化と選択を経て物体も更新し、最終的な 6D 姿勢が推定される。論文の図 2。&lt;/figcaption>
-&lt;/figure>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-attention.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-attention.webp" alt="注意モジュールの図：参照画像、クエリ画像、クエリマスク。正規化方向ベクトルが Query/Ref の対の行を Top-K 選択に送り、位置符号化、Query/Key/Value、射影、注意スコア、Gumbel、注意重み付き集約、自己注意と混合注意を経て強化されたクエリ特徴に至る。" loading="lazy">
-&lt;/a>&lt;figcaption>幾何誘導スパース注意。正規化方向ベクトルと特徴類似度に基づく Top-K 選択が、各クエリ特徴が注目する参照特徴を制約する。論文の図 3。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>LM、LMO、YCB-Video で、参照画像 4 枚、物体あたり 0.9 s で平均 ADD(-S) 精度 83.2 %&lt;/strong>。FS6D + ICP は 75.8 %、LatentFusion は 70.1 %（いずれも参照 16 枚）、Any6D は 76.5 %（表 1）。&lt;br>&lt;strong>遮蔽の激しい LMO で 67.3 %&lt;/strong>、上記 3 手法は 58.6 %、53.5 %、57.9 %（表 1）。&lt;br>LMO で、幾何誘導スパース注意を単純な全結合注意に置き換えると精度は &lt;strong>64.5 %&lt;/strong> に低下（表 2）。&lt;/aside>
-&lt;p>比較には BOP の 3 ベンチマークを用いる：LINEMOD（LM）、物体の可視率が 40 % を下回ることもある Occlusion LINEMOD（LMO）、YCB-Video（YCBV）。精度は物体直径の 0.1 倍を閾値とする ADD(-S) スコアである。CAD モデルを用いない手法の中で、SFRF6D は 3 データセットすべてで最も高精度（92.1 %、67.3 %、90.2 %）かつ最速である。CAD モデルを用いる FoundationPose は依然としてより高精度で、平均 89.7 %、1.0 s である。著者らは SFRF6D の精度はやや低いとしつつ、その代わりに CAD モデルが不要で計算量も少ないと述べている。&lt;/p>
-&lt;p>LMO でのアブレーション（表 2）は各部分の寄与を切り分ける。レンダリングしたビューから選択するビューセレクタを外して全ビューを使うと、精度はほぼ同じ（66.2 %）だが時間は 0.94 s から 1.32 s に増える。参照の枚数は少ない側で最も効く：1 枚で 57.3 %、2 枚で 63.4 %、4 枚で 67.3 %、8 枚で 68.1 %（1.03 s）であり、著者らは精度とコストのバランスとして 4 枚を採用した。参照が 1 枚だと再構成形状がその 1 視点に大きく依存し、遮蔽や視点差が大きい場合に特徴をロバストに位置合わせできない。著者らは、事前学習済み基盤モデル、動的な多物体シーン、モバイル・エッジ向けの軽量モデルを今後の課題に挙げている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/anim-compare.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-table.webp" alt="" loading="lazy">&lt;/div>
+&lt;p>CAD モデルを用いる FoundationPose のほうが依然として精度が高い。SFRF6D はわずかな精度低下と引き換えに、CAD モデルが不要で計算量も少ない。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/anim-references.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-table.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-table.webp" alt="FS6D &amp;#43; ICP、LatentFusion、FoundationPose、Any6D、Ours を、CAD モデルの使用、モダリティ、参照画像数、LM・LMO・YCBV での精度、平均、時間で比較した表。" loading="lazy">
@@ -169,24 +250,33 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-sfrf6d-selective-fewer-reference-fusion-for/fig-results.webp" alt="ドリル、バナナ、ボトル、箱が置かれたテーブルシーン 4 枚。Ours、FoundationPose、LatentFusion、Any6D の順に、箱とボトル上に投影されたモデル点が緑で示されている。" loading="lazy">
 &lt;/a>&lt;figcaption>定性比較：物体の CAD モデルからサンプリングした 1,000 点を各手法の予測姿勢で変換し、クエリ画像に緑の点として投影したもの。論文の図 4。&lt;/figcaption>
-&lt;/figure></description></item><item><title>3D reconstruction of the moving object with double-shooting based on phase shifting profilometry</title><link>https://willpan.xyz/ja/publications/zhang-2023-3d-reconstruction-of-the-moving-object/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2023-3d-reconstruction-of-the-moving-object/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>位相シフト形状計測（PSP）は、高精度、ロバスト性、全視野計測を特長とする、最もよく使われる三次元計測技術の 1 つである。プロジェクタが位相をずらした正弦波縞パターンを少なくとも 3 枚物体に投影し、カメラが別の角度からそれを観測する。物体の高さが縞を歪ませ、縞の位相がその歪みを表し、位相とシステムパラメータから三次元形状が得られる。複数のパターンを用いるため、従来の PSP では物体が静止している必要がある。パターンの投影・撮影中に物体が動くと計測誤差が生じる。&lt;/p>
-&lt;p>フレームレートも第二の制約である。プロジェクタは通常 8 ビットの縞パターンを最大 120 Hz で表示するのに対し、カメラは容易に 1000 Hz を超えるため、再構成点群のフレームレートはプロジェクタに制限される。2 値パターンを表示するプロジェクタをデフォーカスさせれば 1000 Hz を超えられるが、デフォーカス量の制御と定量化が難しく、高速カメラと高速プロジェクタはコストを大きく押し上げる。本論文は、低コストの機器で運動物体を高フレームレートで再構成する方法を問う。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>比較には BOP の 3 ベンチマークを用いる：LINEMOD（LM）、物体の可視率が 40 % を下回ることもある Occlusion LINEMOD（LMO）、YCB-Video（YCBV）。精度は物体直径の 0.1 倍を閾値とする ADD(-S) スコアである。CAD モデルを用いない手法の中で、SFRF6D は 3 データセットすべてで最も高精度（92.1 %、67.3 %、90.2 %）かつ最速である。CAD モデルを用いる FoundationPose は依然としてより高精度で、平均 89.7 %、1.0 s である。著者らは SFRF6D の精度はやや低いとしつつ、その代わりに CAD モデルが不要で計算量も少ないと述べている。&lt;/p>
+&lt;p>LMO でのアブレーション（表 2）は各部分の寄与を切り分ける。レンダリングしたビューから選択するビューセレクタを外して全ビューを使うと、精度はほぼ同じ（66.2 %）だが時間は 0.94 s から 1.32 s に増える。参照の枚数は少ない側で最も効く：1 枚で 57.3 %、2 枚で 63.4 %、4 枚で 67.3 %、8 枚で 68.1 %（1.03 s）であり、著者らは精度とコストのバランスとして 4 枚を採用した。参照が 1 枚だと再構成形状がその 1 視点に大きく依存し、遮蔽や視点差が大きい場合に特徴をロバストに位置合わせできない。著者らは、事前学習済み基盤モデル、動的な多物体シーン、モバイル・エッジ向けの軽量モデルを今後の課題に挙げている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>3D reconstruction of the moving object with double-shooting based on phase shifting profilometry</title><link>https://willpan.xyz/ja/publications/zhang-2023-3d-reconstruction-of-the-moving-object/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2023-3d-reconstruction-of-the-moving-object/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>位相シフト形状計測は複数の縞画像から 3D 形状を復元するため、物体の静止を前提とし、物体が動くと誤差が生じる。また、プロジェクタのフレームレートが、毎秒再構成できる 3D フレーム数を制限する。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2023-3d-reconstruction-of-the-moving-object/anim-motion.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-problem.webp" alt="暗い背景上の仮面形状の物体の色分け高さマップ 2 枚。それぞれ 0〜15 mm のカラーバー付き。両マップとも目と口の輪郭に沿って暗い筋や欠損が走っている。" loading="lazy">
 &lt;/a>&lt;figcaption>従来の PSP で再構成した運動中の仮面。結果には大きな誤差が含まれる。論文の図 7。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>位相シフト形状計測（PSP）は、高精度、ロバスト性、全視野計測を特長とする、最もよく使われる三次元計測技術の 1 つである。プロジェクタが位相をずらした正弦波縞パターンを少なくとも 3 枚物体に投影し、カメラが別の角度からそれを観測する。物体の高さが縞を歪ませ、縞の位相がその歪みを表し、位相とシステムパラメータから三次元形状が得られる。複数のパターンを用いるため、従来の PSP では物体が静止している必要がある。パターンの投影・撮影中に物体が動くと計測誤差が生じる。&lt;/p>
+&lt;p>フレームレートも第二の制約である。プロジェクタは通常 8 ビットの縞パターンを最大 120 Hz で表示するのに対し、カメラは容易に 1000 Hz を超えるため、再構成点群のフレームレートはプロジェクタに制限される。2 値パターンを表示するプロジェクタをデフォーカスさせれば 1000 Hz を超えられるが、デフォーカス量の制御と定量化が難しく、高速カメラと高速プロジェクタはコストを大きく押し上げる。本論文は、低コストの機器で運動物体を高フレームレートで再構成する方法を問う。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>カメラとプロジェクタの間にトリガ制御装置を追加し、カメラが投影された各縞パターンを 2 回撮影して、運動物体についてより多くの縞情報を集める。論文はさらに、連続する 3 枚の画像間で物体の運動が位相をどう変えるかを解析し、運動を含む縞モデルを構築して、この混合位相シフト下で位相を抽出し、撮影画像を再利用して再構成フレームを増やす。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/zhang-2023-3d-reconstruction-of-the-moving-object/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>ダブル撮影。&lt;/strong> プロジェクタは N 枚の位相シフトパターンを通常の速度で表示し、カメラは各投影周期内で 2 回トリガされる。したがって、各投影パターンから運動物体のカメラ画像が 2 枚得られる。&lt;/li>
-&lt;li>&lt;strong>混合位相シフト。&lt;/strong> 同じパターン下で撮影した 2 枚の画像は、物体の運動による位相シフトだけが異なる。異なるパターン下で撮影した画像には、この運動による位相シフトに加えて通常の PSP の位相シフトが含まれる。3 枚の画像 I&lt;sub>1&lt;/sub>、I&lt;sub>2&lt;/sub>、I&lt;sub>3&lt;/sub> では、シフトは δ&lt;sub>1&lt;/sub> = δ&lt;sub>2&lt;/sub> = 0、δ&lt;sub>3&lt;/sub> = 2π/N である。&lt;/li>
-&lt;li>&lt;strong>運動を含む縞モデル。&lt;/strong> 物体運動追跡アルゴリズムが物体の運動を表す回転並進行列を求める。これが画像間の座標変換 (f&lt;sub>n&lt;/sub>, g&lt;sub>n&lt;/sub>) を与え、各画像は I&lt;sub>n&lt;/sub> = a + B cos h&lt;sub>n&lt;/sub> + C sin h&lt;sub>n&lt;/sub>、h&lt;sub>n&lt;/sub> = ϕ(f&lt;sub>n&lt;/sub>, g&lt;sub>n&lt;/sub>) + δ&lt;sub>n&lt;/sub> と書ける。ここで ϕ は基準面の位相、a は環境光強度である。&lt;/li>
-&lt;li>&lt;strong>最小二乗による位相。&lt;/strong> 各画素について、モデルと撮影画像との二乗差を最小化して a、B、C を求める。B と C は物体形状による位相変化 φ を担う（B = cos φ、C = −sin φ）ため、φ = arctan(−C / B) として読み取れる。&lt;/li>
-&lt;li>&lt;strong>画像の再利用。&lt;/strong> 撮影画像を再利用する。隣接する 3 枚ごとに物体位相が 1 フレーム得られるのに対し、従来の PSP では各フレームをそれぞれ専用の画像群から構成する。したがって、パターン 1 組が揃うのを待たず、新しい画像ごとに新しい位相フレームが得られる。これにより、プロジェクタ速度が限られたままでも運動物体の再構成フレームレートが上がる。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-method.webp" alt="時間軸上の 4 行のタイミング図：プロジェクタのトリガパルス、I p 1、I p 2、I p 3 と記されたプロジェクタの照射ブロック、照射ブロックごとに 2 つずつ入る I c 1〜I c 6 のカメラ撮影パルス、投影 1 回につき 2 つのカメラトリガパルス。" loading="lazy">
@@ -197,10 +287,23 @@
 &lt;img src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-reuse.webp" alt="I c 1〜I c 6 と記された灰色の縞画像 6 枚が 2 行並ぶ。(a) 行では画像 1〜3 が Frame 1、4〜6 が Frame 2 にまとめられる。(b) 行では色付きの線が画像 1〜3 を Frame 1、2〜4 を Frame 2、3〜5 を Frame 3、4〜6 を Frame 4 に結ぶ。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 従来の PSP と (b) 撮影画像を再利用する提案手法の再構成フレームレート。論文の図 2。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>ダブル撮影。&lt;/strong> プロジェクタは N 枚の位相シフトパターンを通常の速度で表示し、カメラは各投影周期内で 2 回トリガされる。したがって、各投影パターンから運動物体のカメラ画像が 2 枚得られる。&lt;/li>
+&lt;li>&lt;strong>混合位相シフト。&lt;/strong> 同じパターン下で撮影した 2 枚の画像は、物体の運動による位相シフトだけが異なる。異なるパターン下で撮影した画像には、この運動による位相シフトに加えて通常の PSP の位相シフトが含まれる。3 枚の画像 I&lt;sub>1&lt;/sub>、I&lt;sub>2&lt;/sub>、I&lt;sub>3&lt;/sub> では、シフトは δ&lt;sub>1&lt;/sub> = δ&lt;sub>2&lt;/sub> = 0、δ&lt;sub>3&lt;/sub> = 2π/N である。&lt;/li>
+&lt;li>&lt;strong>運動を含む縞モデル。&lt;/strong> 物体運動追跡アルゴリズムが物体の運動を表す回転並進行列を求める。これが画像間の座標変換 (f&lt;sub>n&lt;/sub>, g&lt;sub>n&lt;/sub>) を与え、各画像は I&lt;sub>n&lt;/sub> = a + B cos h&lt;sub>n&lt;/sub> + C sin h&lt;sub>n&lt;/sub>、h&lt;sub>n&lt;/sub> = ϕ(f&lt;sub>n&lt;/sub>, g&lt;sub>n&lt;/sub>) + δ&lt;sub>n&lt;/sub> と書ける。ここで ϕ は基準面の位相、a は環境光強度である。&lt;/li>
+&lt;li>&lt;strong>最小二乗による位相。&lt;/strong> 各画素について、モデルと撮影画像との二乗差を最小化して a、B、C を求める。B と C は物体形状による位相変化 φ を担う（B = cos φ、C = −sin φ）ため、φ = arctan(−C / B) として読み取れる。&lt;/li>
+&lt;li>&lt;strong>画像の再利用。&lt;/strong> 撮影画像を再利用する。隣接する 3 枚ごとに物体位相が 1 フレーム得られるのに対し、従来の PSP では各フレームをそれぞれ専用の画像群から構成する。したがって、パターン 1 組が揃うのを待たず、新しい画像ごとに新しい位相フレームが得られる。これにより、プロジェクタ速度が限られたままでも運動物体の再構成フレームレートが上がる。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>静止時の再構成に対する運動物体の平均誤差：従来の PSP で 0.1575 mm、提案手法で 0.0344 mm&lt;/strong>（表 1）。&lt;/aside>
-&lt;p>実験系は産業用カメラ（OPT-CC1-048A-RM-G、1800 × 1600 画素）、プロジェクタ（TJ-S50、1280 × 720 画素）、電動並進ステージからなる。計測対象は仮面である。カメラは 20 frames/s、ステージは 20 mm/s で動作し、視野は 70 mm × 80 mm である。まず静止した仮面を従来の PSP で再構成し、この結果を誤差評価の真値とする。運動するステージ上では、1 枚の投影パターン下で撮影した 2 枚の画像には物体の運動のみが含まれ、異なるパターン下の画像には運動と縞の位相シフトの両方が含まれる。回転並進行列は物体運動追跡アルゴリズムから得て、隣接する 3 枚ごとに位相マップを 1 枚得る。提案手法は運動中の仮面を再構成できるのに対し、運動物体に従来の PSP を適用すると大きな誤差が生じる。&lt;/p>
-&lt;p>著者らは最も重要な限界として物体追跡アルゴリズムの精度を挙げている。これは再構成精度を直接左右し、既存の追跡アルゴリズムは大きな運動を記述するのが難しい。本手法は二次元並進する物体しか再構成できず、運動追跡の限界から二次元回転や三次元運動には対応できない。物体が等速で動く必要はないが、カメラが運動物体の鮮明な縞画像を撮影できなければならない。&lt;/p>
+&lt;p>精度は物体追跡アルゴリズムに直接依存する。扱えるのは 2D 平行移動のみで、2D 回転や 3D 運動には対応しない。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-fringes.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-fringes.webp" alt="縦縞の下にある仮面形状の物体の灰色の縞画像 4 枚。(a)〜(d) と記され、2 × 2 に配置されている。" loading="lazy">
@@ -215,4 +318,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-static.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2023-3d-reconstruction-of-the-moving-object/fig-static.webp" alt="左：縦縞の下にある静止した仮面の灰色の縞画像。右：その色分け高さマップと 0〜15 mm のカラーバー。" loading="lazy">
 &lt;/a>&lt;figcaption>従来の PSP で再構成した静止時の仮面：(a) 撮影した縞パターン。(b) 真値として用いる再構成結果。論文の図 4。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>実験系は産業用カメラ（OPT-CC1-048A-RM-G、1800 × 1600 画素）、プロジェクタ（TJ-S50、1280 × 720 画素）、電動並進ステージからなる。計測対象は仮面である。カメラは 20 frames/s、ステージは 20 mm/s で動作し、視野は 70 mm × 80 mm である。まず静止した仮面を従来の PSP で再構成し、この結果を誤差評価の真値とする。運動するステージ上では、1 枚の投影パターン下で撮影した 2 枚の画像には物体の運動のみが含まれ、異なるパターン下の画像には運動と縞の位相シフトの両方が含まれる。回転並進行列は物体運動追跡アルゴリズムから得て、隣接する 3 枚ごとに位相マップを 1 枚得る。提案手法は運動中の仮面を再構成できるのに対し、運動物体に従来の PSP を適用すると大きな誤差が生じる。&lt;/p>
+&lt;p>著者らは最も重要な限界として物体追跡アルゴリズムの精度を挙げている。これは再構成精度を直接左右し、既存の追跡アルゴリズムは大きな運動を記述するのが難しい。本手法は二次元並進する物体しか再構成できず、運動追跡の限界から二次元回転や三次元運動には対応できない。物体が等速で動く必要はないが、カメラが運動物体の鮮明な縞画像を撮影できなければならない。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

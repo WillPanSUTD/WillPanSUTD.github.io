@@ -1,13 +1,28 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>W Wang | パン・ウェイ</title><link>https://willpan.xyz/ja/author/w-wang/</link><atom:link href="https://willpan.xyz/ja/author/w-wang/index.xml" rel="self" type="application/rss+xml"/><description>W Wang</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sat, 01 Jul 2023 00:00:00 +0000</lastBuildDate><item><title>Weighted Point Cloud Normal Estimation</title><link>https://willpan.xyz/ja/publications/wang-2023-weighted-normal/</link><pubDate>Sat, 01 Jul 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2023-weighted-normal/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。&lt;/p>
+&lt;p>生のスキャン点群には法線がなく、ノイズを含むことも多い。PCA は細部をぼかしノイズに弱い。学習型の回帰手法は点の近傍をすべて同等に関連するものとして扱い、曲面フィッティングネットワークは強いノイズ下でロバスト性を失う。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" alt="三次元モデルの黄色い点群上でパッチが丸で囲まれている。(a) 一様な重みでパッチの法線を回帰すると、赤い予測矢印が緑の真値からずれる。(b) 点を重みで色分けすると、赤い矢印が緑にほぼ一致する。誤差マップ (c) と (d) では重み付き版の誤差がはるかに小さい。" loading="lazy">
 &lt;/a>&lt;figcaption>一様な重みでパッチの法線を回帰する場合（a）は、点ごとの重みを先に予測してそれで回帰する場合（b、d）より法線誤差（c）が大きい。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本手法は各点の法線をその周囲の局所パッチから回帰し、パッチ内の点を中心点への関連度に応じて重み付けすることを学習する。学習は 2 段階からなる。対照事前学習の段階で点エンコーダと重み回帰器にパッチと法線の関係を学ばせ、法線推定の段階でそれらを法線回帰器とともに微調整する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>局所パッチ。&lt;/strong> 各点のパッチは N 個の最近傍点からなる（実験では N = 700）。パッチは単位球へ正規化し、パッチの PCA で求めた回転 R で整列する。&lt;/li>
 &lt;li>&lt;strong>一様な重みの限界。&lt;/strong> すべての点を等しく重み付けして法線を回帰すると、関連の低い近傍点が推定を真の法線から引き離す。&lt;/li>
@@ -15,15 +30,13 @@
 &lt;li>&lt;strong>対照事前学習。&lt;/strong> もう一方の分岐が中心点の真の法線を MLP で符号化する。両方の特徴は射影ヘッドを通り、温度付き交差エントロピー損失により各「パッチ–法線」対を引き寄せ、バッチ内の他の対を遠ざける。この損失に重み損失を加える。&lt;/li>
 &lt;li>&lt;strong>重み付き法線回帰。&lt;/strong> 事前学習した点エンコーダと重み回帰器を、全結合層からなる法線回帰器とともに微調整する。損失は余弦損失に重み損失を加えたものである。予測法線は正規化したのち R⁻¹ で元の向きへ戻す。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">ガウスノイズを加えた PCPNet 形状の 4 つのノイズレベル平均で、&lt;strong>法線角度の RMSE 17.42°&lt;/strong>、比較手法中で最小（AdaFit 17.66°、DeepFit 18.14°、PCA の最良設定 20.23°）（表 I）。&lt;br>&lt;strong>0.60 %、0.84 %、1.20 % のノイズレベルで誤差が最小&lt;/strong>（ノイズはバウンディングボックス対角長に対する割合）。例えば 1.20 % で 21.48°、AdaFit は 21.94°（表 I）。&lt;br>PCPNet 検証セットでは、完全なパイプラインが &lt;strong>14.46°&lt;/strong>、余弦損失のみで学習したベースラインは 21.15°（表 II）。&lt;/aside>
-&lt;p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。&lt;/p>
-&lt;p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。&lt;/p>
+&lt;p>最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。重み付け手法の優位は、ノイズが大きくなるにつれて現れる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-noise.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="Boxunion 形状を法線誤差で青（低）から赤（高）に色分けしたグリッド。ノイズ 0.60 %、0.84 %、1.20 % で Ours、AdaFit、DeepFit、Nesti-Net の順に並び、各結果の下に RMSE がある。どの行でも Ours の数値が最小。" loading="lazy">
@@ -38,17 +51,41 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" alt="建物の外壁と駐車中の車を含む街路シーンの点群を、法線の向きで色分けしたサーフェルとして描画し、拡大枠を付したもの。Ours、AdaFit、DeepFit、Nesti-Net の順。" loading="lazy">
 &lt;/a>&lt;figcaption>Paris-rue-Madame 街路スキャンで推定した法線（向きで色分け）と拡大領域。論文の図 5。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Random screening-based feature aggregation for point cloud denoising</title><link>https://willpan.xyz/ja/publications/wang-2023-random-screening/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2023-random-screening/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>センシング機器で取得した点群は、環境ノイズや機器の精度の限界によって汚染され、表現する幾何形状が損なわれる。従来の最適化ベースのノイズ除去は入念なパラメータ調整を要し、ノイズ除去と特徴保持の両立が難しい。学習ベースの手法は調整の負担を軽減するが、通常は点の分布と密度が一様なデータで学習されるため、ノイズが強い場合や点密度が変化する場合にはロバスト性が低下する。&lt;/p>
-&lt;p>点の位置情報を十分に活用する一般的な方法は、大きなパッチの特徴を小さなサブパッチへ融合することである。しかしこの技術は通常、点の解像度が一様な学習データで用いられるため、サンプリング密度が変化する点に対してネットワークのロバスト性が低下しうる。本論文では代わりに点をランダムにスクリーニングし、より密なパッチの大域特徴を残った点へ融合する。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。&lt;/p>
+&lt;p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Random screening-based feature aggregation for point cloud denoising</title><link>https://willpan.xyz/ja/publications/wang-2023-random-screening/</link><pubDate>Sun, 01 Jan 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2023-random-screening/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>センサで取得した点群にはノイズが含まれる。学習ベースのノイズ除去はパラメータ調整の手間を省くが、通常は均一にサンプリングされたデータで学習するため、ノイズが強い場合や点密度が変化する場合には頑健性が下がる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-random-screening/anim-density.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-random-screening/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-random-screening/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-random-screening/fig-problem.webp" alt="ノイズを含む正二十面体の 4 つのレンダリング。真の曲面への距離で青（近い）から黄（遠い）に色分けされている：ノイズ入力、Score、MoDNet、提案手法の順で、P2M はそれぞれ 3.0049、2.5784、1.9878。" loading="lazy">
 &lt;/a>&lt;figcaption>点分布が不規則でノイズに汚染された正二十面体。色は各点から真の曲面までの距離（青は近く、黄は遠い）、数値は点–メッシュ距離（P2M）誤差 ×10⁴。論文の図 5。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>センシング機器で取得した点群は、環境ノイズや機器の精度の限界によって汚染され、表現する幾何形状が損なわれる。従来の最適化ベースのノイズ除去は入念なパラメータ調整を要し、ノイズ除去と特徴保持の両立が難しい。学習ベースの手法は調整の負担を軽減するが、通常は点の分布と密度が一様なデータで学習されるため、ノイズが強い場合や点密度が変化する場合にはロバスト性が低下する。&lt;/p>
+&lt;p>点の位置情報を十分に活用する一般的な方法は、大きなパッチの特徴を小さなサブパッチへ融合することである。しかしこの技術は通常、点の解像度が一様な学習データで用いられるため、サンプリング密度が変化する点に対してネットワークのロバスト性が低下しうる。本論文では代わりに点をランダムにスクリーニングし、より密なパッチの大域特徴を残った点へ融合する。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>ネットワークは各点をその局所パッチからノイズ除去する。エンコーダが点特徴を抽出したのち、ランダムスクリーニングに基づく特徴集約モジュール 2 つが、それぞれ点の半分をランダムに捨て、より密なパッチ（スクリーニング前のパッチ）の大域特徴を残った半分の点へ融合する。最後に、点ごとの重みにより、ノイズ点を清浄な曲面へ移す変位に各残存点がどれだけ寄与するかを決める。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wang-2023-random-screening/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-random-screening/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-random-screening/anim-ratio.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-random-screening/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-random-screening/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-random-screening/fig-method.webp" alt="ネットワーク構成図：ノイズ点群とその入力パッチが特徴エンコーダに入る。3 段の行に N、N/2、N/4 点のパッチと C、2C、4C チャネルの特徴行列が並び、ランダムスクリーニングの矢印と連結で結ばれる。右側の重みと出力変位ベクトルからノイズ除去後の点群が得られる。" loading="lazy">
+&lt;/a>&lt;figcaption>処理の流れ。緑の破線矢印がランダムスクリーニングの段階で、各大域特徴 G は複製されてスクリーニング後のサブパッチ特徴と連結される。右側に点ごとの重みと 2 つの損失を示す。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>局所パッチの構築。&lt;/strong> 各ノイズ点について、半径 r（バウンディングボックス対角長の 5 %）の球内の近傍点でパッチを構成する。パッチは原点へ平行移動し、単位球へスケーリングし、PCA で正準姿勢へ回転したうえで、補完またはダウンサンプリングにより N = 500 点に揃える。&lt;/li>
 &lt;li>&lt;strong>符号化とスクリーニング。&lt;/strong> Dense Block からなるグラフベースのエンコーダが N × C の特徴行列を出力する。ネットワークはそこから大域特徴を抽出し、点特徴の半分をランダムに残す。&lt;/li>
@@ -56,15 +93,12 @@
 &lt;li>&lt;strong>もう一度繰り返す。&lt;/strong> 同じスクリーニングと融合を再度行い、各 4C チャネルを持つ N/4 点が残る。論文のアブレーションでは、この 2 段カスケードは単一の集約層より効果的である。&lt;/li>
 &lt;li>&lt;strong>重み付けと移動。&lt;/strong> ネットワークは N/4 点それぞれの重みを回帰する。重み損失により、パッチ中心点の接平面に近い点ほど高い重みを受けるよう学習される。重み付き特徴を最大プーリングして変位ベクトルに復号し、ノイズ点に加える。学習ではこの重み損失と曲面近接損失を組み合わせる。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-random-screening/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wang-2023-random-screening/fig-method.webp" alt="ネットワーク構成図：ノイズ点群とその入力パッチが特徴エンコーダに入る。3 段の行に N、N/2、N/4 点のパッチと C、2C、4C チャネルの特徴行列が並び、ランダムスクリーニングの矢印と連結で結ばれる。右側の重みと出力変位ベクトルからノイズ除去後の点群が得られる。" loading="lazy">
-&lt;/a>&lt;figcaption>処理の流れ。緑の破線矢印がランダムスクリーニングの段階で、各大域特徴 G は複製されてスクリーニング後のサブパッチ特徴と連結される。右側に点ごとの重みと 2 つの損失を示す。論文の図 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>PUNet テストセットで平均誤差が最小：Chamfer 距離（CD）2.25、点–メッシュ距離（P2M）0.65&lt;/strong>（×10⁴）、次点の MoDNet は 2.40 と 0.75（表 1）。&lt;br>&lt;strong>ABC データセットの CAD 形状 1,792 個で CD 2.299、P2M 0.920&lt;/strong>、MoDNet は 2.511 と 1.104、Score は 2.719 と 1.302（表 2）。&lt;br>アブレーションでは、完全なパイプラインが &lt;strong>P2M 0.961&lt;/strong>、特徴集約なしで 1.149、重み損失なしで 1.407（表 3）。&lt;/aside>
-&lt;p>ネットワークは PUNet の学習用 40 形状で学習し、バウンディング球半径の 0.5 %〜2 % のガウスノイズを学習中に逐次付加する。PUNet テストセットは 20 形状を 10,000 点と 50,000 点でサンプリングし、それぞれに 1 %、2 %、3 % のノイズを加えたものである。本手法はこれらの設定の大半および平均で Chamfer 距離（CD）と点–メッシュ距離（P2M）が最小となる。ノイズがガウスノイズと異なる Kinect Fusion データセットの実深度カメラスキャンでも、示された 3 スキャンすべてで P2M が最小であり（図 4）、上記の不規則サンプリングの正二十面体でも首位である。モバイルレーザスキャナで取得した Paris-rue-Madame の街路スキャンには真値がないため、その比較は目視のみである（図 6）。&lt;/p>
-&lt;p>さらに 2 つの検証が設計を裏付ける。各スクリーニング段階で特徴の半分を残すと P2M は最小の 0.961 となり、比率 1/3、2/3、3/4 ではそれぞれ 1.270、1.254、1.251 である（表 4）。先行研究で用いられたカスケード型スケール特徴集約と比べると、低いノイズレベルでは同程度だが、強いノイズ下では幾何形状をよりよく保持する（図 7）。ノイズ除去後の点群は Poisson 再構成でメッシュ化することもでき、論文はエッジや複雑な領域でより正確な結果を示している（図 8）。&lt;/p>
+&lt;p>Paris-rue-Madame の実際の街路スキャンには真値がないため、この比較は目視によるものにとどまる。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-random-screening/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-random-screening/fig-results.webp" alt="2 % と 3 % のノイズを加えた Kitten と Horse の点群を並べたグリッド。曲面への距離で青から黄に色分けされ、Noisy、Score、MoDNet、Ours の順で、各結果の下に P2M の値がある。" loading="lazy">
@@ -74,4 +108,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-random-screening/fig-paris.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-random-screening/fig-paris.webp" alt="建物の外壁と駐車中の車を含む街路シーンのオレンジ色のレンダリング 4 枚。Noisy、Score、MoDNet、Ours の順で、車の A ピラーと窓の拡大図に矢印が付いている。" loading="lazy">
 &lt;/a>&lt;figcaption>モバイルレーザスキャナで取得した Paris-rue-Madame データセットの実街路スキャン。拡大図は車の A ピラーと窓で、論文は本手法が Score や MoDNet より効果的に幾何形状を復元したと報告している。論文の図 6。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>ネットワークは PUNet の学習用 40 形状で学習し、バウンディング球半径の 0.5 %〜2 % のガウスノイズを学習中に逐次付加する。PUNet テストセットは 20 形状を 10,000 点と 50,000 点でサンプリングし、それぞれに 1 %、2 %、3 % のノイズを加えたものである。本手法はこれらの設定の大半および平均で Chamfer 距離（CD）と点–メッシュ距離（P2M）が最小となる。ノイズがガウスノイズと異なる Kinect Fusion データセットの実深度カメラスキャンでも、示された 3 スキャンすべてで P2M が最小であり（図 4）、上記の不規則サンプリングの正二十面体でも首位である。モバイルレーザスキャナで取得した Paris-rue-Madame の街路スキャンには真値がないため、その比較は目視のみである（図 6）。&lt;/p>
+&lt;p>さらに 2 つの検証が設計を裏付ける。各スクリーニング段階で特徴の半分を残すと P2M は最小の 0.961 となり、比率 1/3、2/3、3/4 ではそれぞれ 1.270、1.254、1.251 である（表 4）。先行研究で用いられたカスケード型スケール特徴集約と比べると、低いノイズレベルでは同程度だが、強いノイズ下では幾何形状をよりよく保持する（図 7）。ノイズ除去後の点群は Poisson 再構成でメッシュ化することもでき、論文はエッジや複雑な領域でより正確な結果を示している（図 8）。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

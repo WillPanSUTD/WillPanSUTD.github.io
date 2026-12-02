@@ -28,6 +28,18 @@ export default function mount(el, { kit, lang }) {
         "两者结合的 YOLO-WT 达到 93.8%，参数量 2.47M、5.7 GFLOPs；单张耗时由 5.5 ms 增至 7.3 ms。",
       ],
     },
+    ja: {
+      title: "2 つのウェーブレットモジュールのアブレーション（表 10）",
+      xl: "パラメータ数（M）", yl: "mAP@50",
+      base: "YOLOv11n", wds: "+ WDSConv", iwu: "+ IWUpsample", both: "YOLO-WT（両方）",
+      lat: "1 画像の遅延 5.5 → 7.3 ms",
+      cap: [
+        "出発点：レンダリング画像上の YOLOv11n。mAP@50 91.0%、パラメータ 2.59M、6.4 GFLOPs。",
+        "WDSConv 単独ではモデルが小さくなる（2.45M、5.6 GFLOPs）が、精度はわずかに下がる（90.7%）。",
+        "IWUpsample 単独では mAP@50 が 93.2% に上がり、コストはわずかに増える（2.61M、6.6 GFLOPs）。",
+        "両方を組み合わせた YOLO-WT は 93.8%、2.47M、5.7 GFLOPs。遅延は 5.5 ms から 7.3 ms に増える。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

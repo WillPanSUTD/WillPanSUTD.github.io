@@ -26,6 +26,16 @@ export default function mount(el, { kit, lang }) {
         "再加入光度一致性损失，即完整模型：2.57°，召回率 97.7%。",
       ],
     },
+    ja: {
+      title: "Objaverse でのアブレーション（表 VI）", rre: "回転誤差", rr: "レジストレーション再現率",
+      mods: ["DSAM", "PE", "LHTW", "DPCL"], base: "なし", added: "モジュールを順に追加", tgt: "NeRF Y", src: "NeRF X（位置合わせ後）",
+      cap: [
+        "提案モジュールがすべてない場合、位置合わせ後の NeRF はなお平均 9.19° 傾き、再現率は 93.2%。",
+        "深層意味集約、次に測光エンコーディング：7.57°、続いて 6.11°。",
+        "テクスチャ考慮のエッジ重み：3.90°。",
+        "さらに測光一貫性損失を加えた完全モデル：2.57°、再現率 97.7%。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

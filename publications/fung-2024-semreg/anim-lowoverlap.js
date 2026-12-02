@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "匹配限制在该区域内，配准成功。",
       ],
     },
+    ja: {
+      src: "ソーススキャン", tgt: "ターゲットスキャン", chair: "椅子",
+      geo: "GeoTransformer：ずれる", ours: "SemReg：一致", prior: "意味事前情報",
+      cap: [
+        "同じ部屋の 2 スキャンの重なりは 12.53% だけ。共通する物体は椅子 1 脚のみ（図 6）。",
+        "共有する形状が少なすぎて、GeoTransformer は 2 スキャンを誤って合わせる。",
+        "ソースの椅子上のクエリ点に対し、SemReg の意味事前情報がターゲット中の椅子を強調する。",
+        "対応はその領域内にとどまり、レジストレーションは成功する。",
+      ],
+    },
   }, lang);
 
   const { ink, body, mute } = kit.palette();

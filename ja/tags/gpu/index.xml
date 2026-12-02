@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>GPU | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/gpu/</link><atom:link href="https://willpan.xyz/ja/tags/gpu/index.xml" rel="self" type="application/rss+xml"/><description>GPU</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Tue, 01 Jan 2019 00:00:00 +0000</lastBuildDate><item><title>Parallel Curvature Filter for High Performance Image Processing</title><link>https://willpan.xyz/ja/publications/pan-2019-parallel/</link><pubDate>Tue, 01 Jan 2019 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2019-parallel/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>曲率フィルタは、計算量の小さい局所演算子を全画素に繰り返し適用して画像を平滑化・ノイズ除去する。それでも CPU では 2048 × 2048 のような大きな画像に数分かかり、リアルタイム用途には遅すぎる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2019-parallel/anim-parallel.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;p>曲率フィルタは、ガウス曲率、平均曲率、全変動などの曲率エネルギーを陰的に下げることで、画像を平滑化しノイズを除去する。画像を曲面とみなし、計算量の小さい局所演算子を全画素に繰り返し適用し、1回ごとに正則化エネルギーを下げる。フィルタ自体は高速だが、強調したい画像の多くは高解像度であったり、リアルタイムまたは準リアルタイムでの処理が必要であったりする。CPU では 2048 × 2048 のような大きな画像にまだ数分かかる。&lt;/p>
 &lt;p>フィルタで最も計算量が大きいのは、画像に対する8回の畳み込みである。GPU が畳み込みニューラルネットワークの畳み込みを処理する方法に着想を得て、著者はこれらの畳み込みを GPU で並列化する。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>曲率フィルタの各反復では、画素ごとに8つの更新候補を列挙し、最小のものを選んで適用する。PCF は GPU 上の畳み込みカーネルで、全画素の8つの候補を一度に計算する。&lt;/p>
+&lt;p>各反復で最も重いのは、全画素に 8 つの更新候補を与える 8 回の畳み込みである。PCF はこれを GPU 上で全画素同時に計算し、画素ごとに最小の更新量を残す。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/pan-2019-parallel/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" alt="フロー図。8種類の 3 × 3 投影パターン、写真を d1 から d8 の距離マップの束に変換する畳み込みカーネルを含む赤い GPU の枠、距離マップ dm を出す ABSMIN ステップ、画像へ戻すプラスのノード。" loading="lazy">
+&lt;/a>&lt;figcaption>並列曲率フィルタの流れ。3 × 3 近傍で8つの投影距離を列挙し、GPU 上の畳み込みで全画素について計算する。各反復で最小のもの（d&lt;sub>m&lt;/sub>）が画像を更新する。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>曲率フィルタの各反復では、画素ごとに8つの更新候補を列挙し、最小のものを選んで適用する。PCF は GPU 上の畳み込みカーネルで、全画素の8つの候補を一度に計算する。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>画像を曲面とみなす。&lt;/strong> 画像の輝度 U を画素グリッド上の曲面と解釈する。曲率の正則化項はいずれも各画素の周囲 3 × 3 の局所近傍に作用する。&lt;/li>
 &lt;li>&lt;strong>8つの接平面への投影。&lt;/strong> 曲面は局所的に接平面で近似できる。3 × 3 近傍で隣接画素を通る8つの接平面を列挙し、中心画素について8つの投影距離 d&lt;sub>1&lt;/sub> … d&lt;sub>8&lt;/sub> を得る。&lt;/li>
@@ -11,15 +27,13 @@
 &lt;li>&lt;strong>最小距離を選んで更新する。&lt;/strong> 各画素について絶対値が最小の距離 d&lt;sub>m&lt;/sub> を選び（ABSMIN）、画素に加える：U&lt;sup>t+1&lt;/sup> = U&lt;sup>t&lt;/sup> + d&lt;sub>m&lt;/sub>。最小距離は、望ましい幾何形状と元画像の両方に最もよく適合することを意味する。&lt;/li>
 &lt;li>&lt;strong>反復する。&lt;/strong> 更新を繰り返すと画像の曲面が段階的に正則化される。論文は、画像の1本の直線に沿った輝度を 10 回と 30 回の反復後に描いてこれを示している。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-method.webp" alt="フロー図。8種類の 3 × 3 投影パターン、写真を d1 から d8 の距離マップの束に変換する畳み込みカーネルを含む赤い GPU の枠、距離マップ dm を出す ABSMIN ステップ、画像へ戻すプラスのノード。" loading="lazy">
-&lt;/a>&lt;figcaption>並列曲率フィルタの流れ。3 × 3 近傍で8つの投影距離を列挙し、GPU 上の畳み込みで全画素について計算する。各反復で最小のもの（d&lt;sub>m&lt;/sub>）が画像を更新する。論文の図 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">単一の GPU で &lt;strong>毎秒 332 億画素（33.2 Gpixel/s）&lt;/strong>。&lt;br>同じ画像で 3,000 回反復した場合&lt;strong>、CPU で約 87 s、GPU で約 6 s&lt;/strong>（図 3）。&lt;/aside>
-&lt;p>CUDA 実装は GPU ブロックサイズ 16〜32 で、NVIDIA GeForce GTX 1080 Ti（CUDA コア 3,584 個、グローバルメモリ 11,264 MB、ブロックあたり共有メモリ 49,152 バイト）上で実行し、Intel Xeon E5-1620 v4（3.50 GHz）CPU 上の元の曲率フィルタと比較した。図 3 では、どちらも反復回数とともに計算時間が増えるが、GPU での増加ははるかに緩やかである。著者は、この速度により曲率フィルタを動画処理や生体医用画像処理などのリアルタイム用途に使えると結論づけている。&lt;/p>
-&lt;p>論文はさらに、ガウス曲率版と平均曲率版の PCF を写真に適用し、1本の直線に沿った輝度を 10 回と 30 回の反復後に描いている。どちらでも反復が進むにつれて輝度プロファイルは滑らかになる。これらのプロファイルから、著者は平均曲率 PCF のほうがガウス曲率 PCF より平滑化の効率が高いと判断している（比較しているのは平滑化の効果であり、実行時間ではない）。&lt;/p>
+&lt;p>計時は、同じ画像を NVIDIA GTX 1080 Ti GPU と Intel Xeon E5-1620 v4 CPU で処理して比較したものである。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2019-parallel/anim-race.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2019-parallel/fig-timing.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-timing.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-timing.webp" alt="反復回数（0〜3000）に対する計算時間（秒）の折れ線グラフ。青の破線（CPU）は約 87 秒まで上昇し、赤の実線（GPU）は終始約 7 秒未満にとどまる。" loading="lazy">
@@ -29,4 +43,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2019-parallel/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2019-parallel/fig-results.webp" alt="大きな彫刻の前に集まった人々の写真3枚。オレンジの破線が横切っており、各写真の下にはその線に沿った輝度プロファイルがあり、左から右へ滑らかになる。" loading="lazy">
 &lt;/a>&lt;figcaption>写真に平均曲率 PCF を適用した結果。元画像、10 回反復後、30 回反復後。グラフはオレンジの破線に沿った輝度。論文の図 5。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>CUDA 実装は GPU ブロックサイズ 16〜32 で、NVIDIA GeForce GTX 1080 Ti（CUDA コア 3,584 個、グローバルメモリ 11,264 MB、ブロックあたり共有メモリ 49,152 バイト）上で実行し、Intel Xeon E5-1620 v4（3.50 GHz）CPU 上の元の曲率フィルタと比較した。図 3 では、どちらも反復回数とともに計算時間が増えるが、GPU での増加ははるかに緩やかである。著者は、この速度により曲率フィルタを動画処理や生体医用画像処理などのリアルタイム用途に使えると結論づけている。&lt;/p>
+&lt;p>論文はさらに、ガウス曲率版と平均曲率版の PCF を写真に適用し、1本の直線に沿った輝度を 10 回と 30 回の反復後に描いている。どちらでも反復が進むにつれて輝度プロファイルは滑らかになる。これらのプロファイルから、著者は平均曲率 PCF のほうがガウス曲率 PCF より平滑化の効率が高いと判断している（比較しているのは平滑化の効果であり、実行時間ではない）。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

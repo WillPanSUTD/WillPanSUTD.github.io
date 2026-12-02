@@ -1,13 +1,28 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Normal Estimation | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/normal-estimation/</link><atom:link href="https://willpan.xyz/ja/tags/normal-estimation/index.xml" rel="self" type="application/rss+xml"/><description>Normal Estimation</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sat, 01 Jul 2023 00:00:00 +0000</lastBuildDate><item><title>Weighted Point Cloud Normal Estimation</title><link>https://willpan.xyz/ja/publications/wang-2023-weighted-normal/</link><pubDate>Sat, 01 Jul 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wang-2023-weighted-normal/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。&lt;/p>
+&lt;p>生のスキャン点群には法線がなく、ノイズを含むことも多い。PCA は細部をぼかしノイズに弱い。学習型の回帰手法は点の近傍をすべて同等に関連するものとして扱い、曲面フィッティングネットワークは強いノイズ下でロバスト性を失う。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" alt="三次元モデルの黄色い点群上でパッチが丸で囲まれている。(a) 一様な重みでパッチの法線を回帰すると、赤い予測矢印が緑の真値からずれる。(b) 点を重みで色分けすると、赤い矢印が緑にほぼ一致する。誤差マップ (c) と (d) では重み付き版の誤差がはるかに小さい。" loading="lazy">
 &lt;/a>&lt;figcaption>一様な重みでパッチの法線を回帰する場合（a）は、点ごとの重みを先に予測してそれで回帰する場合（b、d）より法線誤差（c）が大きい。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本手法は各点の法線をその周囲の局所パッチから回帰し、パッチ内の点を中心点への関連度に応じて重み付けすることを学習する。学習は 2 段階からなる。対照事前学習の段階で点エンコーダと重み回帰器にパッチと法線の関係を学ばせ、法線推定の段階でそれらを法線回帰器とともに微調整する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>局所パッチ。&lt;/strong> 各点のパッチは N 個の最近傍点からなる（実験では N = 700）。パッチは単位球へ正規化し、パッチの PCA で求めた回転 R で整列する。&lt;/li>
 &lt;li>&lt;strong>一様な重みの限界。&lt;/strong> すべての点を等しく重み付けして法線を回帰すると、関連の低い近傍点が推定を真の法線から引き離す。&lt;/li>
@@ -15,15 +30,13 @@
 &lt;li>&lt;strong>対照事前学習。&lt;/strong> もう一方の分岐が中心点の真の法線を MLP で符号化する。両方の特徴は射影ヘッドを通り、温度付き交差エントロピー損失により各「パッチ–法線」対を引き寄せ、バッチ内の他の対を遠ざける。この損失に重み損失を加える。&lt;/li>
 &lt;li>&lt;strong>重み付き法線回帰。&lt;/strong> 事前学習した点エンコーダと重み回帰器を、全結合層からなる法線回帰器とともに微調整する。損失は余弦損失に重み損失を加えたものである。予測法線は正規化したのち R⁻¹ で元の向きへ戻す。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">ガウスノイズを加えた PCPNet 形状の 4 つのノイズレベル平均で、&lt;strong>法線角度の RMSE 17.42°&lt;/strong>、比較手法中で最小（AdaFit 17.66°、DeepFit 18.14°、PCA の最良設定 20.23°）（表 I）。&lt;br>&lt;strong>0.60 %、0.84 %、1.20 % のノイズレベルで誤差が最小&lt;/strong>（ノイズはバウンディングボックス対角長に対する割合）。例えば 1.20 % で 21.48°、AdaFit は 21.94°（表 I）。&lt;br>PCPNet 検証セットでは、完全なパイプラインが &lt;strong>14.46°&lt;/strong>、余弦損失のみで学習したベースラインは 21.15°（表 II）。&lt;/aside>
-&lt;p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。&lt;/p>
-&lt;p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。&lt;/p>
+&lt;p>最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。重み付け手法の優位は、ノイズが大きくなるにつれて現れる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-noise.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="Boxunion 形状を法線誤差で青（低）から赤（高）に色分けしたグリッド。ノイズ 0.60 %、0.84 %、1.20 % で Ours、AdaFit、DeepFit、Nesti-Net の順に並び、各結果の下に RMSE がある。どの行でも Ours の数値が最小。" loading="lazy">
@@ -38,9 +51,17 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" alt="建物の外壁と駐車中の車を含む街路シーンの点群を、法線の向きで色分けしたサーフェルとして描画し、拡大枠を付したもの。Ours、AdaFit、DeepFit、Nesti-Net の順。" loading="lazy">
 &lt;/a>&lt;figcaption>Paris-rue-Madame 街路スキャンで推定した法線（向きで色分け）と拡大領域。論文の図 5。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Iteratively weighted principal component analysis and orientation consistency for normal estimation in point cloud</title><link>https://willpan.xyz/ja/publications/wen-2020-iteratively-weighted/</link><pubDate>Wed, 01 Jan 2020 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wen-2020-iteratively-weighted/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>点群は三次元座標の集合にすぎない。ノイズ除去、セグメンテーション、曲面再構成、可視化など後段の多くの処理は各点の面法線も必要とするため、法線推定は点群処理の基本操作である。Hoppe らによる古典的手法は、各点の最近傍点に主成分分析（PCA）で平面を当てはめ、その平面の法線を採る。近傍が平面に近いことを前提としており、点がまばらな箇所や曲面に鋭いエッジがある箇所ではうまく機能しない。例えば直角の周りで、法線が真のエッジに従わずに徐々に回転してしまう（図 2）。&lt;/p>
-&lt;p>点密度が変化し鋭い特徴がある箇所では、隣接点の法線の向きが不揃いになり、内側を向くものと外側を向くものが混在することもある。ball-pivoting や Poisson などの再構成手法は向きの揃った法線を必要とする。鋭い特徴での誤った法線は再構成後にその特徴をぼかし、向きの不一致は再構成曲面を破綻させうる。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。&lt;/p>
+&lt;p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Iteratively weighted principal component analysis and orientation consistency for normal estimation in point cloud</title><link>https://willpan.xyz/ja/publications/wen-2020-iteratively-weighted/</link><pubDate>Wed, 01 Jan 2020 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/wen-2020-iteratively-weighted/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>点群処理の多くのステップは各点の法線を必要とする。古典的 PCA は各点の近傍に平面を当てはめるため、鋭いエッジ付近では法線が角の周りで徐々に回転し、隣接する法線が内側と外側を向くこともある。どちらも特徴をぼかすか、Poisson 再構成を破綻させる。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-problem.webp" alt="赤いサンプル点と青い法線からなる 2 次元の模式図 2 枚。左：長方形の輪郭で、左の角の法線は角の周りで扇状に徐々に回転し、右の角の法線は各辺に垂直のまま。右：楕円で、法線の一部は外向き、一部は内向き。" loading="lazy">
@@ -51,9 +72,26 @@
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-poisson.webp" alt="シアン色の Stanford bunny の Poisson 再構成 2 つ。左：耳が浮遊する断片に砕け、胴体も損傷している。右：耳が無傷の完全な bunny。" loading="lazy">
 &lt;/a>&lt;figcaption>Stanford bunny の Poisson 再構成：(a) 法線の向きが不揃いだと耳が壊れる。(b) 向きが揃っていれば bunny は完全に再構成される。論文の図 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点群は三次元座標の集合にすぎない。ノイズ除去、セグメンテーション、曲面再構成、可視化など後段の多くの処理は各点の面法線も必要とするため、法線推定は点群処理の基本操作である。Hoppe らによる古典的手法は、各点の最近傍点に主成分分析（PCA）で平面を当てはめ、その平面の法線を採る。近傍が平面に近いことを前提としており、点がまばらな箇所や曲面に鋭いエッジがある箇所ではうまく機能しない。例えば直角の周りで、法線が真のエッジに従わずに徐々に回転してしまう（図 2）。&lt;/p>
+&lt;p>点密度が変化し鋭い特徴がある箇所では、隣接点の法線の向きが不揃いになり、内側を向くものと外側を向くものが混在することもある。ball-pivoting や Poisson などの再構成手法は向きの揃った法線を必要とする。鋭い特徴での誤った法線は再構成後にその特徴をぼかし、向きの不一致は再構成曲面を破綻させうる。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本手法は PCA による平面当てはめを中核に据え、その周りに 2 つの要素を加える。法線をよりロバストで信頼できるものにするため、各近傍点を距離と法線の類似度で重み付けし、重み付き当てはめを数回繰り返す。著者らはこれを反復重み付き PCA（IWPCA）と呼ぶ。向きを揃えるため、まず点群の中心を用いて法線を反転し、次に最小全域木（MST）に沿って向きを伝播する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wen-2020-iteratively-weighted/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wen-2020-iteratively-weighted/anim-iwpca.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="緑の法線が密に描かれた立方体点群の 4 つのビュー。(a) では法線が乱れてエッジが見えにくい。(b) と (c) ではエッジがやや明瞭。(d) では手前の角で交わる 3 本のエッジがくっきり浮かび上がる。" loading="lazy">
+&lt;/a>&lt;figcaption>立方体モデルの法線：(a) 古典的 PCA。(b) IWPCA、1 回反復。(c) IWPCA、3 回反復。(d) (c) の法線をステップ 4–5 の事前反転と MST 伝播で向き直したもの。論文の図 7。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>局所平面当てはめ。&lt;/strong> Kd 木で各点の k 近傍を求め、最小二乗平面を当てはめる。法線は近傍共分散行列の最小固有値に対応する固有ベクトルである。&lt;/li>
 &lt;li>&lt;strong>双方向の重み。&lt;/strong> IWPCA は共分散行列を点自身を中心として求め、各近傍点を 2 通りに重み付けする。空間重みは近傍点の点からの距離とともに減少し、σ&lt;sub>d&lt;/sub>（通常は kNN 探索半径の半分）で制御する。法線重みは近傍点の法線が点の法線から離れるほど減少し、σ&lt;sub>n&lt;/sub>（通常 15°〜30°）で制御する。最初の回では全点の法線を (1, 0, 0) とするため、法線重みは一様から始まる。&lt;/li>
@@ -62,15 +100,12 @@
 &lt;li>&lt;strong>最小全域木に沿った伝播。&lt;/strong> Prim 法で近傍点間に MST を構築する。辺の重みは 1 − |n&lt;sub>i&lt;/sub> · n&lt;sub>j&lt;/sub>| である。根から始め、子の法線と親の法線の内積が負であれば子の法線を反転する。&lt;/li>
 &lt;/ol>
 &lt;p>鋭い部分では、同じ空間重みと法線重みで法線をさらに平滑化することもできる（双方向重み付き平滑化）。著者らの実験では、これにより鋭い部分の法線のロバスト性は高まったが信頼性は低下したため、IWPCA 単体でもエッジでのロバスト性は向上することから、必要な場合にのみ用いることを推奨している。&lt;/p>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="緑の法線が密に描かれた立方体点群の 4 つのビュー。(a) では法線が乱れてエッジが見えにくい。(b) と (c) ではエッジがやや明瞭。(d) では手前の角で交わる 3 本のエッジがくっきり浮かび上がる。" loading="lazy">
-&lt;/a>&lt;figcaption>立方体モデルの法線：(a) 古典的 PCA。(b) IWPCA、1 回反復。(c) IWPCA、3 回反復。(d) (c) の法線をステップ 4–5 の事前反転と MST 伝播で向き直したもの。論文の図 7。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>テストモデル 4 つ&lt;/strong>はいずれも Stanford Computer Graphics Lab のもの：Stanford bunny（34,835 点）、cube（39,846）、sharp cone（50,000）、スキャン曲面（30,443）。すべて σ&lt;sub>n&lt;/sub> = 30°、σ&lt;sub>d&lt;/sub> = 0.5（表 1）。&lt;br>&lt;strong>Stanford bunny の実行時間：PCA 564 ms、IWPCA 1 回反復 697 ms、3 回反復 896 ms&lt;/strong>（表 1）。&lt;br>推奨は &lt;strong>2 回または 3 回の反復&lt;/strong>（4.1 節）。&lt;br>IWPCA の法線による Poisson 再構成では、古典的 PCA の法線より &lt;strong>立方体のエッジと角が鋭い&lt;/strong>（図 8）。&lt;/aside>
-&lt;p>論文の比較は目視によるものである。立方体では、IWPCA により鋭いエッジでの法線のロバスト性が向上し、MST による向き直しの後には全法線の信頼性、ロバスト性、向きの一貫性が改善し、立方体の形状がより明瞭になる（図 7）。Poisson 法で立方体を再構成すると、IWPCA の法線から得たエッジと角は、古典的 PCA の法線から得たものより鋭く明瞭である（図 8）。sharp cone では、古典的 PCA は先端で満足のいかない法線を与え、一部の法線を計算できず、底面の多くの法線が内向きになる。IWPCA は先端と底面の両方でロバスト性を改善する（図 9）。スキャン曲面では、事前反転と MST 伝播（ステップ 4–5）により不揃いだった法線が向き直され、大多数が隆起側を向く（図 11）。&lt;/p>
-&lt;p>IWPCA は古典的 PCA より計算コストが大きく、その実行時間には法線の向き直しも含まれる。1 回反復では PCA より遅く、3 回反復では古典的 PCA を 3 回実行するよりいくらか速い。実験は Windows 7（64 ビット）、Intel Core i7-5650U CPU 2.20 GHz、RAM 8 GB で行った。近傍サイズ k と重みパラメータ σ&lt;sub>d&lt;/sub>、σ&lt;sub>n&lt;/sub> は決定が難しく経験的に選んだ。著者らは今後の課題として、局所曲率、ノイズ分布、点密度からそれらを導くことを提案している。&lt;/p>
+&lt;p>論文の比較はすべて目視によるもので、パラメータ k、σ&lt;sub>d&lt;/sub>、σ&lt;sub>n&lt;/sub> は経験的に選んだ。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-results.webp" alt="立方体の曲面再構成 4 つ。(a) エッジが柔らかく丸いシアンの立方体。(b) エッジがよりくっきりしたオレンジの立方体。(c) 2 つの立方体を同じ姿勢で重ねたもので、エッジ沿いと面の大きな領域にオレンジが透けて見え、1 つの角が赤い円で囲まれている。(d) 重ねた立方体の他の角の拡大図 4 つ。" loading="lazy">
@@ -80,4 +115,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-orientation.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-orientation.webp" alt="緑とマゼンタの法線が描かれたスキャン曲面の 4 つのビュー。上段では同じ領域の法線が両側を向いている。下段では大きな領域が主に一方の面の色を示す。" loading="lazy">
 &lt;/a>&lt;figcaption>スキャン曲面の法線：(a, b) ステップ 4–5 の事前反転と MST 伝播による向き直しの前、(c, d) 後。向き直し後は大多数が隆起側を向く。論文の図 11。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>論文の比較は目視によるものである。立方体では、IWPCA により鋭いエッジでの法線のロバスト性が向上し、MST による向き直しの後には全法線の信頼性、ロバスト性、向きの一貫性が改善し、立方体の形状がより明瞭になる（図 7）。Poisson 法で立方体を再構成すると、IWPCA の法線から得たエッジと角は、古典的 PCA の法線から得たものより鋭く明瞭である（図 8）。sharp cone では、古典的 PCA は先端で満足のいかない法線を与え、一部の法線を計算できず、底面の多くの法線が内向きになる。IWPCA は先端と底面の両方でロバスト性を改善する（図 9）。スキャン曲面では、事前反転と MST 伝播（ステップ 4–5）により不揃いだった法線が向き直され、大多数が隆起側を向く（図 11）。&lt;/p>
+&lt;p>IWPCA は古典的 PCA より計算コストが大きく、その実行時間には法線の向き直しも含まれる。1 回反復では PCA より遅く、3 回反復では古典的 PCA を 3 回実行するよりいくらか速い。実験は Windows 7（64 ビット）、Intel Core i7-5650U CPU 2.20 GHz、RAM 8 GB で行った。近傍サイズ k と重みパラメータ σ&lt;sub>d&lt;/sub>、σ&lt;sub>n&lt;/sub> は決定が難しく経験的に選んだ。著者らは今後の課題として、局所曲率、ノイズ分布、点密度からそれらを導くことを提案している。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

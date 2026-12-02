@@ -28,6 +28,17 @@ export default function mount(el, { kit, lang }) {
         "拟合值替代带噪的法向。论文中是用 X、Y 两个方向的 Legendre 基拟合二维矩阵。",
       ],
     },
+    ja: {
+      data: "積み重ねた法線の 1 成分", order: "次数", fit: "当てはめ",
+      leg: "Legendre 係数", mono: "1、x、x²、x³ の係数",
+      same: "既存の係数は不変", moved: "既存の係数も変わる",
+      cap: [
+        "積み重ねた面法線の 1 行（1 成分、1D で表示）を、次数を上げながら離散 Legendre 多項式で当てはめる。",
+        "次数を 1 つ加えてもその係数が増えるだけで、求めた係数はまったく変わらない。",
+        "単純なべき 1、x、x²、x³ では、当てはめ直すたびに前の係数も変わる。",
+        "当てはめ値がノイズのある法線を置き換える。論文では X、Y 方向の Legendre 基底で 2D 行列を当てはめる。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

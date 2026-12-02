@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "EKF 在预测时域内预测目标运动，MPC 跟踪预测的相位图：典型峰值保持在 0.1 rad 以下。",
       ],
     },
+    ja: {
+      conv: "コンベア", tru: "実際", meas: "計測値（遅れ）", pred: "EKF 予測",
+      slow: "低速", fast: "高速", err: "位相誤差（rad）", noE: "EKF なし", withE: "EKF あり",
+      cap: [
+        "計測と画像処理には時間がかかるため、計測された位相マップは対象の実際の位置より遅れる。",
+        "遅れは対象の速度とともに大きくなる。予測なしでは位相誤差のピークが 0.2 rad 近くに達する（図 6）。",
+        "EKF が予測ホライズン内で対象を予測し、MPC は予測した位相マップを追従する：典型的なピークは 0.1 rad 未満。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

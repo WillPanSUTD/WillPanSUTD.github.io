@@ -26,6 +26,16 @@ export default function mount(el, { kit, lang }) {
         "代价是时间：在 Stanford bunny 上，PCA 为 564 ms，IWPCA 迭代一次 697 ms、三次 896 ms（表 1）。",
       ],
     },
+    ja: {
+      pca: "古典的 PCA", it: (k) => `IWPCA、${k} 回目`, off: "面から外れる（> 10°）",
+      time: "実行時間、Stanford bunny（表 1）", rows: ["PCA", "IWPCA ×1", "IWPCA ×3"], ms: "ms",
+      cap: [
+        "鋭い角での古典的 PCA（2D の模式図）：角付近の法線は 2 つの面に沿わず、角の周りで扇状に回転する。",
+        "IWPCA の 1 回目：点を中心に当てはめ、近傍を距離で重み付けする。法線はすべて (1, 0, 0) から始まるため、法線重みはまだ一様。",
+        "以降は法線の類似度でも重み付けし、エッジの向こう側の点の寄与が小さくなる。2〜3 回で法線が各面に沿う。",
+        "代償は時間：Stanford bunny で PCA 564 ms、IWPCA 1 回 697 ms、3 回 896 ms（表 1）。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

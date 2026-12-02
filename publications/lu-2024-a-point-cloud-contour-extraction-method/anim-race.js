@@ -24,6 +24,16 @@ export default function mount(el, { kit, lang }) {
         "它得到的边界点也更少：514 个，轮廓稀疏且断续；本文方法为 919 个，轮廓连续（图 6）。",
       ],
     },
+    ja: {
+      alpha: "Alpha shapes", ours: "提案手法", same: "同一点群：62,668 点",
+      pts: "境界点", ms: "ms",
+      cap: [
+        "両手法で、62,668 点の同じ点群から同じチップの輪郭を抽出する（表 1）。",
+        "提案手法は平面の 2D 画像上で処理し、64.614 ms で終わる。",
+        "Alpha shapes は同じチップに 745.253 ms かかる。",
+        "境界点も少なく、514 点でまばらに途切れた輪郭になる。提案手法は 919 点で連続した輪郭（図 6）。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

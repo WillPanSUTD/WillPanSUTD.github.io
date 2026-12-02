@@ -24,6 +24,15 @@ export default function mount(el, { kit, lang }) {
         "逐像素求解 I = ρ L·N 即可把两者分开：污渍出现在反射率图中，划痕出现在曲率图中。",
       ],
     },
+    ja: {
+      light: (k) => `光源 ${k}`, dirt: "汚れ", scratch: "傷", bright: "輝度",
+      alb: "アルベド ρ", curv: "曲率",
+      cap: [
+        "1 枚の画像では、汚れも浅い傷も暗い跡に見え、混同しやすい。",
+        "4 つの光源で見ると、汚れは常に暗いが、傷の斜面は照明方向に応じて明暗が変わる。",
+        "画素ごとに I = ρ L·N を解くと両者が分かれる：汚れはアルベド画像に、傷は曲率画像に現れる。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

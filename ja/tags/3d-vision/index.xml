@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>3D Vision | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/3d-vision/</link><atom:link href="https://willpan.xyz/ja/tags/3d-vision/index.xml" rel="self" type="application/rss+xml"/><description>3D Vision</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>3D Surface Matching Based on Adaptive Threshold and Curvature Map</title><link>https://willpan.xyz/ja/publications/qiu-2026-3d-surface-matching-based-on-adaptive/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/qiu-2026-3d-surface-matching-based-on-adaptive/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>単一視点の 3D スキャンはワークの一部しか覆わないため、モデルとのマッチングでは特徴が疎で、冗長なデータが多く、重複率も低い。ICP にはよい初期姿勢が必要で、記述子ベースの粗マッチングは密な点群では計算コストが高い。&lt;/p>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;p>産業用の欠陥検査やロボットによる仕分けでは、三次元スキャナの取得範囲が限られるため、1回のスキャンで得られるのは単一視点の点群または深度マップ1枚であり、表面の一部しか覆わない。ワークのモデルをこのようなスキャンとマッチングするのは難しい。特徴点は疎で、冗長なデータが多く、重なりが小さい。&lt;/p>
 &lt;p>著者によれば、標準的な手法にはそれぞれ弱点がある。ICP（反復最近点）はよい初期姿勢からなら非常に正確に位置合わせできるが、初期値に敏感で、幾何形状が不完全または曖昧なときは局所最小に陥りうる。RANSAC ベースの手法は隣接する面や連続する面を分離しにくい。積分体積記述子（IVD）は粗マッチングのノイズ頑健性を高めるが、密な点群やノイズのある点群では計算量が急増する。学習ベースの位置合わせは一般に大規模な注釈付きデータと多くの計算を必要とし、産業の場面間での汎化も弱い。そこで本論文は、重要な点だけを残して IVD と ICP の処理量を減らす幾何的手法を目指す。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>本手法は曲率変化の大きいワークを対象とする。まず自ら求めたしきい値でモデル点群を高曲率点だけに絞り、続いて2段階でマッチングする。IVD の対応から粗い姿勢を、ICP から精密な姿勢を得る。&lt;/p>
+&lt;p>まず自ら求めたしきい値でモデル点群を高曲率点に絞り、続いて 2 段階でマッチングする。IVD の対応と SVD から粗い姿勢を、ICP から精密な姿勢を求める。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/qiu-2026-3d-surface-matching-based-on-adaptive/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>深度マップと曲率マップ。&lt;/strong> モデル点群を深度マップに変換する。各画素について近傍に二次曲面を当てはめ、得られた平均曲率を曲面曲率マップの画素値とする。&lt;/li>
-&lt;li>&lt;strong>適応しきい値の反復。&lt;/strong> 曲率値のヒストグラム（ビン幅は Scott の規則）から、高曲率点の目標割合、すなわち上側パーセンタイルを超える点の割合を定める。しきい値は β = μ + Kσ で、μ と σ は曲率マップの平均と標準偏差である。しきい値を超える点の割合が大きすぎれば K を 1% 増やし、小さすぎれば 1% 減らす。割合が目標の許容範囲に入るまで繰り返す。最終しきい値を超える点が、マッチングに使うモデル点群となる。&lt;/li>
-&lt;li>&lt;strong>IVD による対応。&lt;/strong> ある点の IVD は、その点を中心とする球が曲面の内部と重なる体積であり、ボクセル占有グリッドと球形グリッドの畳み込みで計算するため、微分的特徴のノイズへの敏感さを避けられる。IVD と位置が近いモデル点とシーン点から暫定的な点対を作る。&lt;/li>
-&lt;li>&lt;strong>SVD による粗い姿勢。&lt;/strong> 両点集合の重心を除いた後、点対の共分散行列を SVD で分解し、シーン内の対象のおおよその姿勢を得る。&lt;/li>
-&lt;li>&lt;strong>ICP による精マッチング。&lt;/strong> モデルを粗い姿勢で動かし、ICP でシーン点との距離の二乗和を最小化する。目的関数の変化が設定値を下回ったら停止する。&lt;/li>
-&lt;/ol>
+&lt;div class="explainer" data-explainer="/publications/qiu-2026-3d-surface-matching-based-on-adaptive/anim-kdial.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-threshold.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-method.webp" alt="3行のフローチャート。データ準備ではモデル点群を深度マップと曲率マップに変換し、シーン点群を前処理する。特徴領域の計算では適応的な高曲率しきい値の反復を適用する。IVD に基づくマッチングでは SVD による粗マッチングと ICP による精マッチングを行い、マッチング結果を示す。" loading="lazy">
@@ -21,11 +22,25 @@
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-threshold.webp" alt="曲率のヒストグラムで、上側分位の赤い裾が高曲率の特徴領域を示す。右側には特徴点の層が上の少なすぎる状態から下の多すぎる状態まで縦に並び、矢印が中央の層へ収束する。" loading="lazy">
 &lt;/a>&lt;figcaption>適応しきい値の反復。曲率ヒストグラムの赤い裾が高曲率の特徴領域であり、特徴点の数が少なすぎも多すぎもしなくなるまでしきい値を調整する。論文の図 2。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>本手法は曲率変化の大きいワークを対象とする。まず自ら求めたしきい値でモデル点群を高曲率点だけに絞り、続いて2段階でマッチングする。IVD の対応から粗い姿勢を、ICP から精密な姿勢を得る。&lt;/p>
+&lt;ol>
+&lt;li>&lt;strong>深度マップと曲率マップ。&lt;/strong> モデル点群を深度マップに変換する。各画素について近傍に二次曲面を当てはめ、得られた平均曲率を曲面曲率マップの画素値とする。&lt;/li>
+&lt;li>&lt;strong>適応しきい値の反復。&lt;/strong> 曲率値のヒストグラム（ビン幅は Scott の規則）から、高曲率点の目標割合、すなわち上側パーセンタイルを超える点の割合を定める。しきい値は β = μ + Kσ で、μ と σ は曲率マップの平均と標準偏差である。しきい値を超える点の割合が大きすぎれば K を 1% 増やし、小さすぎれば 1% 減らす。割合が目標の許容範囲に入るまで繰り返す。最終しきい値を超える点が、マッチングに使うモデル点群となる。&lt;/li>
+&lt;li>&lt;strong>IVD による対応。&lt;/strong> ある点の IVD は、その点を中心とする球が曲面の内部と重なる体積であり、ボクセル占有グリッドと球形グリッドの畳み込みで計算するため、微分的特徴のノイズへの敏感さを避けられる。IVD と位置が近いモデル点とシーン点から暫定的な点対を作る。&lt;/li>
+&lt;li>&lt;strong>SVD による粗い姿勢。&lt;/strong> 両点集合の重心を除いた後、点対の共分散行列を SVD で分解し、シーン内の対象のおおよその姿勢を得る。&lt;/li>
+&lt;li>&lt;strong>ICP による精マッチング。&lt;/strong> モデルを粗い姿勢で動かし、ICP でシーン点との距離の二乗和を最小化する。目的関数の変化が設定値を下回ったら停止する。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>両方のワークで比較手法中最小の RMSE：ワーク 1 で 0.681、ワーク 2 で 0.405&lt;/strong>。特徴選別なしの IVD-SVD+ICP はそれぞれ 1.194 と 0.521（表 III）。&lt;br>しきい値はモデルごとに適応的に決まるため手動の調整は不要。収束した K は3つのモデルで 0.405、0.605、0.368（表 II）。&lt;br>&lt;strong>ガウスノイズ（標準偏差 0.1、0.3、0.5）を加えても、RMSE はすべての場合で IVD-SVD+ICP を下回る&lt;/strong>。たとえばワーク 1、標準偏差 0.3 で 0.826、対して 1.01（表 IV）。&lt;/aside>
-&lt;p>実験には、構造化光カメラで取得した2種類のワークの点群を用いる（論文の図 4）。ワーク 1 は表と裏の2つのモデルで、149,469 点のシーンとマッチングする。ワーク 2 は1つのモデルを用いる（表 I）。精度はマッチした点の間の RMSE で測り、シーンに複数の対象があるときは全結果の平均をとる。&lt;/p>
-&lt;p>分割では曲率値の上位 20%（80 パーセンタイル）を目標とする。分割後の点群は元の点群よりはるかに疎だが、エッジなど幾何的に重要な点は残る。表 II に収束時のパラメータを示す。3つのモデルはそれぞれ 502、904、622 回の反復を要し、最終的に 3,671、3,369、4,860 個の特徴点が残った。&lt;/p>
-&lt;p>マッチングでは、IVD-SVD+ICP、同じ流れで3つの固定 K 値（0.3、0.6、0.9）によりしきい値を手動設定したもの、提案手法を比較する。提案手法は両方のワークで RMSE が最小である。ワーク 2 では差は小さく、K = 0.3 の 0.406 に対し 0.405 である。固定 K の結果は、ワーク 1 で K の選び方がいかに効くかを示す。RMSE は 0.752 から 0.991 まで変わるが、適応しきい値ならこうした調整は要らない。実行時間（表 III）は同程度で、提案手法は 543 ms と 337 ms、IVD-SVD+ICP は 532 ms と 489 ms であり、ワーク 2 では固定 K の一部の設定のほうが速かった。&lt;/p>
+&lt;p>試験したワークは 2 種類である。ワーク 2 では手動設定したしきい値に対する優位はわずか（0.405 対 0.406）で、著者らは高ノイズ点群での限界も指摘している。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/qiu-2026-3d-surface-matching-based-on-adaptive/anim-noise.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-noise.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-data.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-data.webp" alt="試験ワークの点群。赤のモデルと青のモデルの横に、穴のある緑の正方形の板が並ぶシーン。さらに赤い円盤のモデルと緑の円盤のシーン。" loading="lazy">
@@ -36,24 +51,34 @@
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-segmentation.webp" alt="2つのワークそれぞれについて3列。色分けした深度マップ、曲率マップ、エッジと穴の輪郭を描く疎な赤い分割点群。" loading="lazy">
 &lt;/a>&lt;figcaption>2つのワークの深度マップ、曲率マップ、分割後のモデル点群。分割後の点群はエッジと穴を保っている。論文の図 5。&lt;/figcaption>
 &lt;/figure>
-&lt;p>ノイズ頑健性を調べるため、点群に標準偏差 0.1、0.3、0.5 のガウスノイズを低・中・高のノイズとして加え、IVD-SVD+ICP と比較した。提案手法の RMSE はノイズとともに増えるが、6つの場合すべてで低い。ワーク 1 で 0.748、0.826、0.978（対して 0.811、1.01、1.121）、ワーク 2 で 0.417、0.497、0.557（対して 0.656、0.667、0.728）である（表 IV と表 V）。低・中程度のノイズでは、マッチングに位置の偏差は見られない。著者は、高ノイズの点群では本手法にまだ限界があると述べ、今後の課題として特徴抽出のさらなる改良、より多くのデータによる場面横断的な検証、異種点群のマッチングにおける誤差解析を挙げている。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-noise.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-noise.webp" alt="ノイズの標準偏差 0.1、0.3、0.5 に対応する3列と、マッチング前のシーン、IVD-SVD&amp;#43;ICP の結果、提案手法の結果の3行。緑、赤、青の点群を重ねて表示している。" loading="lazy">
 &lt;/a>&lt;figcaption>3段階のノイズにおけるワーク 1 のマッチング結果。マッチング前（上）、IVD-SVD+ICP（中）、提案手法（下）。論文の図 7。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Few-Shot 6D Object Pose Estimation via Decoupled Rotation and Translation with Viewpoint Encoding</title><link>https://willpan.xyz/ja/publications/lu-2026-few-shot-6d-object-pose-estimation/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-few-shot-6d-object-pose-estimation/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>実験には、構造化光カメラで取得した2種類のワークの点群を用いる（論文の図 4）。ワーク 1 は表と裏の2つのモデルで、149,469 点のシーンとマッチングする。ワーク 2 は1つのモデルを用いる（表 I）。精度はマッチした点の間の RMSE で測り、シーンに複数の対象があるときは全結果の平均をとる。&lt;/p>
+&lt;p>分割では曲率値の上位 20%（80 パーセンタイル）を目標とする。分割後の点群は元の点群よりはるかに疎だが、エッジなど幾何的に重要な点は残る。表 II に収束時のパラメータを示す。3つのモデルはそれぞれ 502、904、622 回の反復を要し、最終的に 3,671、3,369、4,860 個の特徴点が残った。&lt;/p>
+&lt;p>マッチングでは、IVD-SVD+ICP、同じ流れで3つの固定 K 値（0.3、0.6、0.9）によりしきい値を手動設定したもの、提案手法を比較する。提案手法は両方のワークで RMSE が最小である。ワーク 2 では差は小さく、K = 0.3 の 0.406 に対し 0.405 である。固定 K の結果は、ワーク 1 で K の選び方がいかに効くかを示す。RMSE は 0.752 から 0.991 まで変わるが、適応しきい値ならこうした調整は要らない。実行時間（表 III）は同程度で、提案手法は 543 ms と 337 ms、IVD-SVD+ICP は 532 ms と 489 ms であり、ワーク 2 では固定 K の一部の設定のほうが速かった。&lt;/p>
+&lt;p>ノイズ頑健性を調べるため、点群に標準偏差 0.1、0.3、0.5 のガウスノイズを低・中・高のノイズとして加え、IVD-SVD+ICP と比較した。提案手法の RMSE はノイズとともに増えるが、6つの場合すべてで低い。ワーク 1 で 0.748、0.826、0.978（対して 0.811、1.01、1.121）、ワーク 2 で 0.417、0.497、0.557（対して 0.656、0.667、0.728）である（表 IV と表 V）。低・中程度のノイズでは、マッチングに位置の偏差は見られない。著者は、高ノイズの点群では本手法にまだ限界があると述べ、今後の課題として特徴抽出のさらなる改良、より多くのデータによる場面横断的な検証、異種点群のマッチングにおける誤差解析を挙げている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Few-Shot 6D Object Pose Estimation via Decoupled Rotation and Translation with Viewpoint Encoding</title><link>https://willpan.xyz/ja/publications/lu-2026-few-shot-6d-object-pose-estimation/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-few-shot-6d-object-pose-estimation/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>単一画像からの 6D 姿勢推定手法には、姿勢を注釈した大量の実画像が必要だが、そうしたデータは乏しい。本研究は回転を合成レンダリング画像だけから学習するため、実画像は並進にのみ必要となる。&lt;/p>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;p>6D 姿勢推定は、カメラに対する物体の三次元回転と三次元並進を求める問題であり、ロボットの把持、自動運転、拡張現実の中核となる。深度センサはノイズ、遮蔽、コストの影響を受け、反射や透明な物体も苦手とするため、1 枚の RGB 画像のみを用いる手法が注目されている。キーポイント、テンプレート、直接回帰に基づく単眼手法は着実に進歩してきたが、いずれも大規模なアノテーション付き実データに強く依存しており、実画像の姿勢アノテーションの不足がさらなる向上を妨げている。&lt;/p>
 &lt;p>本研究は回転と並進を分離する。回転は合成画像のみから学習するため、実画像で学習するのは並進部分だけでよく、並進部分はそこから回転を学ぶ必要もないため、必要な実サンプル数が減る。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>まず物体検出器が画像から物体を切り出す。続いて回転と並進を、互いに独立な 2 つのブランチで推定する。回転ブランチは完全な回転 R を面外成分 R&lt;sup>γ&lt;/sup>（物体の視点）と面内成分 R&lt;sup>θ&lt;/sup>（カメラ光軸まわりの回転）に分解し、R = R&lt;sup>θ&lt;/sup>R&lt;sup>γ&lt;/sup> とする。両成分とも合成画像のみで学習したモジュールで扱う。並進ブランチは GDR-Net に基づき、実画像で学習する唯一の部分である。&lt;/p>
+&lt;p>検出後、2 つの独立したブランチが切り出し画像を処理する。回転は検索で得る視点と回帰で得る面内角に分け、合成画像のみで学習する。並進は密な幾何マップから回帰し、物体あたり 600 枚の実画像を用いる。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2026-few-shot-6d-object-pose-estimation/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>検出と切り出し。&lt;/strong> 物体検出器が RGB 画像から物体周辺の 128×128 の関心領域（ROI）を抽出し、両ブランチはこの領域を入力とする。&lt;/li>
-&lt;li>&lt;strong>候補視点の検索。&lt;/strong> ShapeNet から描画した画像で学習した視点エンコーダが、ROI を 64 次元ベクトルに写像する。このベクトルは視点の変化には敏感で、面内回転には不変である。対象物体については、メッシュモデル周囲の球面上で 4,000 視点を一様にサンプリングして描画し、コードブックを構築する。コードブックとのコサイン類似度により上位 K 個の候補視点を得る。&lt;/li>
-&lt;li>&lt;strong>面内回転の回帰。&lt;/strong> 各候補について、回帰ヘッドが ROI とその視点での描画画像を比較して面内回転を予測し、完全な三次元回転仮説を得る。&lt;/li>
-&lt;li>&lt;strong>姿勢の検証。&lt;/strong> 検証ヘッドが各仮説と ROI の一致度をスコア化し、最高スコアの仮説を回転推定とする。&lt;/li>
-&lt;li>&lt;strong>並進の回帰。&lt;/strong> GDR-Net の設計に従い、ResNet-34 が ROI から 3 枚の 64×64 マップ（密な 2D–3D 対応マップ、表面領域注意マップ、可視物体マスク）を予測し、軽量ネットワークが対応マップと表面領域マップからスケール不変な並進を回帰する。このブランチは物体あたり 600 枚の実画像で学習する。&lt;/li>
-&lt;/ol>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-few-shot-6d-object-pose-estimation/anim-split.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-viewpoints.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-method.webp" alt="パイプライン図：RGB 画像が物体検出器を通って ROI となる。視点エンコーダ、コードブック、面内回転回帰、姿勢検証からなる回転ブランチが R を出力し、幾何特徴回帰マップと並進回帰からなる並進ブランチが T を出力する。両者を合わせた 6 自由度姿勢を画像上に描画している。" loading="lazy">
@@ -64,10 +89,25 @@
 &lt;img src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-viewpoints.webp" alt="小さな黄色いアヒルのモデルの周囲に灰色の視点の点からなる半球。強調された 2 つの視点 a と b には、それぞれ 3 つの面内回転で描画したアヒルが示されている。" loading="lazy">
 &lt;/a>&lt;figcaption>物体周囲の球面上で一様にサンプリングした視点。2 つの視点 a と b について、3 つの面内回転で物体を描画し、回転が視点 R&lt;sup>γ&lt;/sup> と面内回転 R&lt;sup>θ&lt;/sup> に分解される様子を示す。論文の図 2。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>まず物体検出器が画像から物体を切り出す。続いて回転と並進を、互いに独立な 2 つのブランチで推定する。回転ブランチは完全な回転 R を面外成分 R&lt;sup>γ&lt;/sup>（物体の視点）と面内成分 R&lt;sup>θ&lt;/sup>（カメラ光軸まわりの回転）に分解し、R = R&lt;sup>θ&lt;/sup>R&lt;sup>γ&lt;/sup> とする。両成分とも合成画像のみで学習したモジュールで扱う。並進ブランチは GDR-Net に基づき、実画像で学習する唯一の部分である。&lt;/p>
+&lt;ol>
+&lt;li>&lt;strong>検出と切り出し。&lt;/strong> 物体検出器が RGB 画像から物体周辺の 128×128 の関心領域（ROI）を抽出し、両ブランチはこの領域を入力とする。&lt;/li>
+&lt;li>&lt;strong>候補視点の検索。&lt;/strong> ShapeNet から描画した画像で学習した視点エンコーダが、ROI を 64 次元ベクトルに写像する。このベクトルは視点の変化には敏感で、面内回転には不変である。対象物体については、メッシュモデル周囲の球面上で 4,000 視点を一様にサンプリングして描画し、コードブックを構築する。コードブックとのコサイン類似度により上位 K 個の候補視点を得る。&lt;/li>
+&lt;li>&lt;strong>面内回転の回帰。&lt;/strong> 各候補について、回帰ヘッドが ROI とその視点での描画画像を比較して面内回転を予測し、完全な三次元回転仮説を得る。&lt;/li>
+&lt;li>&lt;strong>姿勢の検証。&lt;/strong> 検証ヘッドが各仮説と ROI の一致度をスコア化し、最高スコアの仮説を回転推定とする。&lt;/li>
+&lt;li>&lt;strong>並進の回帰。&lt;/strong> GDR-Net の設計に従い、ResNet-34 が ROI から 3 枚の 64×64 マップ（密な 2D–3D 対応マップ、表面領域注意マップ、可視物体マスク）を予測し、軽量ネットワークが対応マップと表面領域マップからスケール不変な並進を回帰する。このブランチは物体あたり 600 枚の実画像で学習する。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">ADD(-S) は姿勢誤差が物体直径の 10 % 未満となる割合。&lt;strong>LM-O で ADD(-S) 65.3 %&lt;/strong>、GDR-Net は 62.2 %（表 3）。&lt;br>&lt;strong>YCB-V で ADD(-S) 65.9 %、ADD-S の AUC 92.4 %&lt;/strong>、GDR-Net はそれぞれ 60.1 % と 91.6 %（表 5）。&lt;br>&lt;strong>LINEMOD で ADD(-S) 97.6 %&lt;/strong>（真値 ROI 使用）、Fast R-CNN の検出結果を用いた場合は 94.8 %（表 2）。&lt;br>同じ 600 枚の実画像で再学習した ZebraPose と CheckerPose は LM-O で &lt;strong>38.2 % と 40.5 %&lt;/strong>、本手法は 65.3 %（表 4）。&lt;/aside>
-&lt;p>評価には LINEMOD（雑然としたシーン中の 13 物体）、LM-O（部分的に遮蔽された 8 物体、テスト画像 1,214 枚）、YCB-V（21 物体、遮蔽が激しく対称物体を複数含む）を用いる。ADD(-S) 誤差が物体直径の 10 % 未満であれば姿勢を正解とし、YCB-V では 10 cm までの ADD(-S) 曲線下面積（AUC）も報告する。回転ネットワークは合成画像のみ、並進ネットワークは物体あたり 600 枚の実画像で学習する。YCB-V では物理ベースレンダリング（PBR）画像も学習に用いる。&lt;/p>
-&lt;p>LM-O では本手法が大半の物体で比較手法を上回り、GDR-Net に対する向上が最も大きいのは Holepuncher（74.5 % 対 60.1 %）、Duck、Ape である。Can と Eggbox では GDR-Net がわずかに上回る。YCB-V でも ADD(-S) の AUC で本手法が 86.9 % と、GDR-Net の 84.4 % を上回る。差が最も大きいのは少数ショットでの比較で、ZebraPose と CheckerPose を同じ 600 枚の実画像で再学習すると、YCB-V での ADD(-S) は 35.7 % と 37.8 % に下がるのに対し、本手法は 65.9 % である（表 6）。回転モジュールは LINEMOD で単独でも評価した。実画像・予測 ROI の条件で、視点検索の誤差が 10° 以内に収まる割合は 72 %、面内回転の誤差が 10° 以内に収まる割合は予測視点・予測 ROI で 74 %、真値視点では 90 % 超であり（図 5、図 6）、面内回転の精度は視点検索の品質に大きく依存する。著者らは、精度の一部が物体検出器の信頼性に依存すること、未知の物体カテゴリへの汎化が依然として限られることを指摘している。&lt;/p>
+&lt;p>著者らは、精度の一部が物体検出器に依存すること、未知の物体カテゴリへの汎化はなお限られることを指摘している。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-few-shot-6d-object-pose-estimation/anim-fewshot.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-results-lmo.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-results-lmo.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-results-lmo.webp" alt="LM-O の雑然とした卓上シーン 6 つ。各シーンで 1 つの物体の推定姿勢が緑の三次元バウンディングボックスで示されている。" loading="lazy">
@@ -77,17 +117,41 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-results-ycbv.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-few-shot-6d-object-pose-estimation/fig-results-ycbv.webp" alt="YCB-Video の 6 シーン。砂糖の箱、ボウル、マスタードの瓶、水差しなどの日用品がそれぞれ緑の三次元バウンディングボックスで囲まれている。" loading="lazy">
 &lt;/a>&lt;figcaption>YCB-Video での定性的結果。論文の図 7(b)。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Calibration Method of Fringe Projection Based on High-Order Polynomial</title><link>https://willpan.xyz/ja/publications/zhang-2025-fringe-projection-calibration/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2025-fringe-projection-calibration/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>位相シフト形状計測（PSP）は、正弦波縞を物体に投影し、カメラ画像中の変形した縞の位相を復元し、画素座標と位相を三次元座標に変換することで三次元形状を計測する。この変換はシステムキャリブレーションで決まり、従来の手法は手間がかかる。位相–高さ写像には大型で精密なキャリブレーションターゲットと精密並進ステージが必要で、そのパラメータは両者の製作精度と移動精度に依存する。ステレオビジョンによるキャリブレーションは、ターゲットの座標とカメラおよびプロジェクタにおけるその画像座標を用い、非線形最適化でパラメータを解く。これは遅く、精度はそれらの画像座標の計測精度に左右される。&lt;/p>
-&lt;p>多項式キャリブレーションモデルはプロジェクタモデルと並進ステージを必要とせず、三次元世界座標を画素座標 (u, v) と絶対位相 ϕ の多項式として直接当てはめる。次数が高いほどこの関係を正確に記述できるが、係数の数は急速に増え、次数が 3 を超えると最小二乗による当てはめは遅く不安定になる。先行研究の簡略化は主成分分析で冗長な項を除去するもので、当てはめは速くなるが再構成精度が下がる。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>評価には LINEMOD（雑然としたシーン中の 13 物体）、LM-O（部分的に遮蔽された 8 物体、テスト画像 1,214 枚）、YCB-V（21 物体、遮蔽が激しく対称物体を複数含む）を用いる。ADD(-S) 誤差が物体直径の 10 % 未満であれば姿勢を正解とし、YCB-V では 10 cm までの ADD(-S) 曲線下面積（AUC）も報告する。回転ネットワークは合成画像のみ、並進ネットワークは物体あたり 600 枚の実画像で学習する。YCB-V では物理ベースレンダリング（PBR）画像も学習に用いる。&lt;/p>
+&lt;p>LM-O では本手法が大半の物体で比較手法を上回り、GDR-Net に対する向上が最も大きいのは Holepuncher（74.5 % 対 60.1 %）、Duck、Ape である。Can と Eggbox では GDR-Net がわずかに上回る。YCB-V でも ADD(-S) の AUC で本手法が 86.9 % と、GDR-Net の 84.4 % を上回る。差が最も大きいのは少数ショットでの比較で、ZebraPose と CheckerPose を同じ 600 枚の実画像で再学習すると、YCB-V での ADD(-S) は 35.7 % と 37.8 % に下がるのに対し、本手法は 65.9 % である（表 6）。回転モジュールは LINEMOD で単独でも評価した。実画像・予測 ROI の条件で、視点検索の誤差が 10° 以内に収まる割合は 72 %、面内回転の誤差が 10° 以内に収まる割合は予測視点・予測 ROI で 74 %、真値視点では 90 % 超であり（図 5、図 6）、面内回転の精度は視点検索の品質に大きく依存する。著者らは、精度の一部が物体検出器の信頼性に依存すること、未知の物体カテゴリへの汎化が依然として限られることを指摘している。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Calibration Method of Fringe Projection Based on High-Order Polynomial</title><link>https://willpan.xyz/ja/publications/zhang-2025-fringe-projection-calibration/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/zhang-2025-fringe-projection-calibration/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>画素座標と位相を三次元点に変換するにはキャリブレーションが必要である。多項式モデルはプロジェクタモデルと並進ステージを不要にするが、次数を上げると係数が大幅に増え、最小二乗による当てはめは遅く不安定になる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2025-fringe-projection-calibration/anim-terms.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-problem.webp" alt="実験台の写真：手前のプレート上にカメラと小型プロジェクタ、その奥に白い円が並ぶ黒いキャリブレーションボード、左に白い段差ブロック、右にノートパソコン。" loading="lazy">
 &lt;/a>&lt;figcaption>実験系：CCD カメラ、DLP プロジェクタ、円格子キャリブレーションボード、コンピュータ。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>位相シフト形状計測（PSP）は、正弦波縞を物体に投影し、カメラ画像中の変形した縞の位相を復元し、画素座標と位相を三次元座標に変換することで三次元形状を計測する。この変換はシステムキャリブレーションで決まり、従来の手法は手間がかかる。位相–高さ写像には大型で精密なキャリブレーションターゲットと精密並進ステージが必要で、そのパラメータは両者の製作精度と移動精度に依存する。ステレオビジョンによるキャリブレーションは、ターゲットの座標とカメラおよびプロジェクタにおけるその画像座標を用い、非線形最適化でパラメータを解く。これは遅く、精度はそれらの画像座標の計測精度に左右される。&lt;/p>
+&lt;p>多項式キャリブレーションモデルはプロジェクタモデルと並進ステージを必要とせず、三次元世界座標を画素座標 (u, v) と絶対位相 ϕ の多項式として直接当てはめる。次数が高いほどこの関係を正確に記述できるが、係数の数は急速に増え、次数が 3 を超えると最小二乗による当てはめは遅く不安定になる。先行研究の簡略化は主成分分析で冗長な項を除去するもので、当てはめは速くなるが再構成精度が下がる。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>本手法は、プロジェクタモデルも並進ステージも不要な高次多項式キャリブレーションモデルを保持し、最小二乗による当てはめをスパース貪欲ランダム化 Kaczmarz（SGRK）ソルバに置き換える。SGRK はランダム化スパース Kaczmarz 法の効率的な反復と貪欲アルゴリズムの選択戦略を組み合わせたもので、各ステップで方程式系全体ではなく、適切に選んだ 1 本の方程式を扱う。&lt;/p>
+&lt;p>高次多項式モデルは保持し、最小二乗をスパース貪欲ランダム化 Kaczmarz（SGRK）ソルバに置き換える。よく選んだ方程式を 1 本ずつ使って係数を更新し、解のスパース性を保つ。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/zhang-2025-fringe-projection-calibration/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-method.webp" alt="白い円が 7 × 7 の格子状に並ぶ黒いボードのグレースケール画像 3 枚：何もない状態、円の上に縦縞がかかった状態、各円の中心に十字が付いた状態。" loading="lazy">
+&lt;/a>&lt;figcaption>キャリブレーションボードの画像：(a) 円格子ボード、(b) 縞を投影したボード、(c) 特徴点として選んだ円の中心。論文の図 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>本手法は、プロジェクタモデルも並進ステージも不要な高次多項式キャリブレーションモデルを保持し、最小二乗による当てはめをスパース貪欲ランダム化 Kaczmarz（SGRK）ソルバに置き換える。SGRK はランダム化スパース Kaczmarz 法の効率的な反復と貪欲アルゴリズムの選択戦略を組み合わせたもので、各ステップで方程式系全体ではなく、適切に選んだ 1 本の方程式を扱う。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>キャリブレーション点の収集。&lt;/strong> 複数の姿勢に置いた円格子ボードに縞を投影する。円の中心を特徴点とし、それぞれが画素座標 (u, v)、3 周波数 4 ステップ位相シフトによる絶対位相 ϕ、Zhang のキャリブレーション手法による世界座標を与える。&lt;/li>
 &lt;li>&lt;strong>多項式モデルの設定。&lt;/strong> 各世界座標 X、Y、Z を u、v、ϕ の n 次多項式で表すと、キャリブレーションは線形方程式 W = Ax となる。モデルの係数は 3 次で 60 個、4 次で 105 個、5 次で 168 個である。論文は精度と計算時間のバランスから 4 次を標準モデルとする。&lt;/li>
@@ -95,36 +159,42 @@
 &lt;li>&lt;strong>更新と疎化。&lt;/strong> 選ばれた行が重み付き Kaczmarz 射影で係数を更新し、続いてソフト閾値処理で小さな係数をゼロにするため、解は疎に保たれる。&lt;/li>
 &lt;li>&lt;strong>反復と再構成。&lt;/strong> 係数の相対標準誤差（RSE）が 10⁻⁶ を下回るまでループを続ける。物体を計測する際は、各点の画素座標と絶対位相を当てはめた多項式に代入して三次元座標を得る。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-method.webp" alt="白い円が 7 × 7 の格子状に並ぶ黒いボードのグレースケール画像 3 枚：何もない状態、円の上に縦縞がかかった状態、各円の中心に十字が付いた状態。" loading="lazy">
-&lt;/a>&lt;figcaption>キャリブレーションボードの画像：(a) 円格子ボード、(b) 縞を投影したボード、(c) 特徴点として選んだ円の中心。論文の図 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>標準セラミック球（25.0001 mm）、4 次モデル：SGRK で直径偏差 0.0232 mm、所要 1.63 s&lt;/strong>。最小二乗では 0.0727 mm、3.96 s（表 2）。&lt;br>&lt;strong>標準段差ブロック、4 次モデル：2 つの段差高さの平均誤差 0.004 mm と −0.003 mm、所要 1.78 s&lt;/strong>。最小二乗では 0.009 mm と 0.006 mm、4.32 s（表 1）。&lt;br>&lt;strong>セラミック人形：RMSE は SGRK で 0.0729 mm、最小二乗で 0.9250 mm&lt;/strong>。Mech-Eye Pro S Enhanced のスキャンを基準に計測（3 節、図 9）。&lt;/aside>
-&lt;p>システムは DLP LightCrafter 4500 プロジェクタ（912 × 1140 画素）、CCD カメラ（1280 × 1024 画素）、円中心間隔 30 mm の 300 mm × 300 mm 円形ボードを用いる。各手法を完全な 4 次モデルと PCA で簡略化した 4 次モデルで比較した。どちらの場合も SGRK のほうが速く高精度であった。球では簡略化モデルで SGRK が 0.0449 mm、1.17 s、最小二乗が 0.0932 mm、3.17 s であり、どちらのソルバでも簡略化モデルは完全モデルより精度が低かった（表 2）。段差ブロックは再現性を確認するため、各キャリブレーション後に 3 回計測した（表 1）。&lt;/p>
-&lt;p>この優位は他の次数でも保たれる（表 3）。3 次では、SGRK の球直径偏差は 1.02 s で 0.0549 mm、最小二乗は 3.04 s で 0.1470 mm であった。5 次では 2.31 s で 0.0177 mm に対し、6.15 s で 0.0400 mm である。5 次モデルは 4 次より高精度だが、168 個の係数のため計算時間が著しく長くなる。いずれも 3 次モデルより高精度である。&lt;/p>
+&lt;p>精度は標準セラミック球と段差ブロックで検証し、セラミック人形については市販 3D カメラのスキャンと比較した。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2025-fringe-projection-calibration/anim-orders.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-fringe-projection-calibration/fig-results.webp" alt="3 パネル：陶製の天使像のグレースケール写真と、その色分け深度再構成 2 枚。それぞれ頭部を破線枠で囲み拡大図を添えている。右の拡大図のほうが滑らか。" loading="lazy">
 &lt;/a>&lt;figcaption>セラミック人形：(a) 対象物、(b) 最小二乗キャリブレーションによる再構成、(c) SGRK キャリブレーションによる再構成。挿入図は頭部の拡大。論文の図 9。&lt;/figcaption>
-&lt;/figure></description></item><item><title>WTAYOLO: A Detection Model for Weak Scratches on Metal Surfaces</title><link>https://willpan.xyz/ja/publications/xie-2024-wtayolo-a-detection-model-for-weak/</link><pubDate>Mon, 01 Jan 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/xie-2024-wtayolo-a-detection-model-for-weak/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>リチウム電池表面の傷は電池の電気化学的性能と運用時の安全性に影響するため、品質管理の段階で見つけなければならない。反射率の高い金属上ではこれが難しい。アルミニウム合金は光を強く反射して照明に非常に敏感である一方、浅い傷は深さが小さく、輪郭がぼやけ、周囲の表面とのコントラストがごくわずかである。傷は位置がランダムで形状も不規則であり、多くは表面そのものとよく似て見える。&lt;/p>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>システムは DLP LightCrafter 4500 プロジェクタ（912 × 1140 画素）、CCD カメラ（1280 × 1024 画素）、円中心間隔 30 mm の 300 mm × 300 mm 円形ボードを用いる。各手法を完全な 4 次モデルと PCA で簡略化した 4 次モデルで比較した。どちらの場合も SGRK のほうが速く高精度であった。球では簡略化モデルで SGRK が 0.0449 mm、1.17 s、最小二乗が 0.0932 mm、3.17 s であり、どちらのソルバでも簡略化モデルは完全モデルより精度が低かった（表 2）。段差ブロックは再現性を確認するため、各キャリブレーション後に 3 回計測した（表 1）。&lt;/p>
+&lt;p>この優位は他の次数でも保たれる（表 3）。3 次では、SGRK の球直径偏差は 1.02 s で 0.0549 mm、最小二乗は 3.04 s で 0.1470 mm であった。5 次では 2.31 s で 0.0177 mm に対し、6.15 s で 0.0400 mm である。5 次モデルは 4 次より高精度だが、168 個の係数のため計算時間が著しく長くなる。いずれも 3 次モデルより高精度である。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>WTAYOLO: A Detection Model for Weak Scratches on Metal Surfaces</title><link>https://willpan.xyz/ja/publications/xie-2024-wtayolo-a-detection-model-for-weak/</link><pubDate>Mon, 01 Jan 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/xie-2024-wtayolo-a-detection-model-for-weak/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>リチウム電池表面の傷は品質管理で検出しなければならないが、高反射のアルミ合金上では、浅い傷の輪郭はぼやけ、コントラストはほとんどない。本論文は照度差ステレオで表面を撮像し、YOLOv11n をもとにしたネットワークで傷をセグメンテーションする。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-problem.webp" alt="通常照明下で撮影した正方形のアルミニウム合金板 3 枚。かすかな傷が赤枠で囲まれているが、ヘアライン加工された反射面に対してほとんど見えない。" loading="lazy">
 &lt;/a>&lt;figcaption>通常画像におけるアルミニウム合金板上のかすかな傷（赤で表示）。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>リチウム電池表面の傷は電池の電気化学的性能と運用時の安全性に影響するため、品質管理の段階で見つけなければならない。反射率の高い金属上ではこれが難しい。アルミニウム合金は光を強く反射して照明に非常に敏感である一方、浅い傷は深さが小さく、輪郭がぼやけ、周囲の表面とのコントラストがごくわずかである。傷は位置がランダムで形状も不規則であり、多くは表面そのものとよく似て見える。&lt;/p>
 &lt;p>照度差ステレオは複数方向からの光で表面を撮像する手法で、複雑なレーザ装置を用いずに詳細な表面形状が得られるため、反射する金属上の細かな傷に適している。アルゴリズム面では、U-Net 系のネットワークが欠陥セグメンテーションに広く使われ、YOLO ネットワークは高速かつ高精度である。著者らによれば、金属の傷に YOLO セグメンテーションを適用した研究は少なく、精度、モデルサイズ、リアルタイム性の両立は依然として難しい。本論文は YOLOv11n をベースラインとして傷セグメンテーションモデル WTAYOLO を構築し、照度差ステレオ画像を入力する。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>WTAYOLO は YOLOv11n の構造を保ちつつ、その C3K2 モジュールを C3K2-WTAConv に置き換える。各ボトルネック内では、新しい畳み込み WTAConv がウェーブレット変換畳み込み（WTConv）と CBAM 注意モジュールを組み合わせる。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/xie-2024-wtayolo-a-detection-model-for-weak/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>照度差ステレオ画像。&lt;/strong> 金属表面を照度差ステレオ系で撮像し、表面反射による干渉を低減して傷を際立たせる。&lt;/li>
-&lt;li>&lt;strong>広い受容野のためのウェーブレット畳み込み。&lt;/strong> WTConv は入力を 2 次元 Haar ウェーブレット変換で低周波成分 1 つと高周波成分 3 つに分け、それぞれに小さな畳み込みカーネルを適用し、逆変換で出力を再構成する。これを 2 レベル繰り返すと、パラメータは対数的にしか増えずに広い受容野が得られ、大きなカーネルのコストを避けられる。&lt;/li>
-&lt;li>&lt;strong>チャネル注意と空間注意（CBAM）。&lt;/strong> ウェーブレット畳み込みの出力は CBAM を通る。チャネル注意は特徴マップを大域的にプーリング（平均と最大）し、両記述子を共有 MLP に通して各チャネルを重み付けする。空間注意はチャネル軸に沿ってプーリングし、7×7 畳み込みを適用して各位置を重み付けする。これにより重要な特徴が強調され、背景が抑制される。&lt;/li>
-&lt;li>&lt;strong>セグメンテーション。&lt;/strong> 改良したバックボーンとネックが YOLOv11 のセグメンテーションヘッドに入力され、傷のマスクが出力される。&lt;/li>
-&lt;/ol>
+&lt;div class="explainer" data-explainer="/publications/xie-2024-wtayolo-a-detection-model-for-weak/anim-wavelet.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-wtaconv.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-method.webp" alt="3 つの破線領域からなるネットワーク図：Conv と C3K2_WTAConv ブロックが続き SPPF と C2PSA で終わるバックボーン、upsample、concat、Conv、C3K2_WTAConv ブロックからなるネック、Proto と 3 つの Segment 出力を持つヘッド。右上は改良ボトルネックで、Conv の後に WTAConv が続き、任意のショートカットが加算される。" loading="lazy">
@@ -135,21 +205,42 @@
 &lt;img src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-wtaconv.webp" alt="ブロック図：入力は Conv とウェーブレット変換 WT に入る。WT は Conv と 2 段目の WT に接続し、その Conv 出力は逆変換 IWT を経て 1 段目に加算され、さらに別の IWT を通る。これが入力の Conv 分岐に加算され、CBAM に入力されて出力となる。" loading="lazy">
 &lt;/a>&lt;figcaption>2 レベルのウェーブレット変換を持つ WTAConv と、それに続く CBAM。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>照度差ステレオ画像。&lt;/strong> 金属表面を照度差ステレオ系で撮像し、表面反射による干渉を低減して傷を際立たせる。&lt;/li>
+&lt;li>&lt;strong>広い受容野のためのウェーブレット畳み込み。&lt;/strong> WTConv は入力を 2 次元 Haar ウェーブレット変換で低周波成分 1 つと高周波成分 3 つに分け、それぞれに小さな畳み込みカーネルを適用し、逆変換で出力を再構成する。これを 2 レベル繰り返すと、パラメータは対数的にしか増えずに広い受容野が得られ、大きなカーネルのコストを避けられる。&lt;/li>
+&lt;li>&lt;strong>チャネル注意と空間注意（CBAM）。&lt;/strong> ウェーブレット畳み込みの出力は CBAM を通る。チャネル注意は特徴マップを大域的にプーリング（平均と最大）し、両記述子を共有 MLP に通して各チャネルを重み付けする。空間注意はチャネル軸に沿ってプーリングし、7×7 畳み込みを適用して各位置を重み付けする。これにより重要な特徴が強調され、背景が抑制される。&lt;/li>
+&lt;li>&lt;strong>セグメンテーション。&lt;/strong> 改良したバックボーンとネックが YOLOv11 のセグメンテーションヘッドに入力され、傷のマスクが出力される。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>mAP50 は 0.868 で比較手法中最高&lt;/strong>：YOLOv11n ベースライン（0.817）より 5.1 ポイント高く、YOLOv8n（0.799）、YOLOv5n（0.74）、U-Net（0.582）、大津の二値化（0.289）も上回る（表 2）。&lt;br>&lt;strong>パラメータは増えない&lt;/strong>：2.727 M（YOLOv11n は 2.834 M）、10.1 GFLOPs（同 10.2）（表 3）。&lt;br>両要素とも寄与する：ウェーブレット畳み込みのみで mAP50 は 0.854 に、注意を加えると 0.868 に上がる（表 2）。&lt;/aside>
-&lt;p>試験装置は OPT カメラ（IMX183 センサ、5472×3648）、35 mm OPT レンズ、OPT リング照明からなる照度差ステレオ系である（表 1）。著者らはこれで傷のある金属板の画像 566 枚を 1200×1200 画素で撮影し、専門家が画素単位でアノテーションして、学習用 510 枚と検証用 56 枚に分けた。すべてのモデルは同じパラメータで学習した。&lt;/p>
+&lt;p>追加モジュールには時間がかかる。1 枚あたり 20.9 ms で YOLOv11n の 14.5 ms を上回るが、著者らは工業検査には十分速いと判断している。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/xie-2024-wtayolo-a-detection-model-for-weak/anim-map.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-setup.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-setup.webp" alt="左：装置の写真。スタンド上のレンズ付きカメラがリング照明の上にあり、カメラ、レンズ、照明の挿入図がある。中：135°、45°、225°、315° から照らされた 4 つの明るい球。右：細い傷の線が見える金属表面の灰色画像 4 枚。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 照度差ステレオ系。(b) 4 方向からの光源キャリブレーション。(c) 照度差ステレオで検出した傷の例。論文の図 5。&lt;/figcaption>
 &lt;/figure>
-&lt;p>比較対象は大津の二値化、U-Net、YOLOv5n、YOLOv8n、YOLOv11n である。著者らの例では、大津法は背景ノイズを抑えられず傷が埋もれる。U-Net は背景を部分的に克服するが低コントラストの傷を見逃し、結果が不完全になる。YOLO ネットワークは背景を抑制してマルチスケール情報を活用し、中でも WTAYOLO が微弱な傷を最もよくセグメンテーションする。WTAYOLO は適合率（0.942）と再現率（0.736）も最も高い。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/xie-2024-wtayolo-a-detection-model-for-weak/fig-results.webp" alt="傷の例 5 行、各 8 列：灰色の入力画像、続いて Otsu、U-Net、YOLOv5、YOLOv8、YOLOv11、WTAYOLO、真値の黒地に白のマスク。Otsu と U-Net のマスクは途切れて点状で、WTAYOLO のマスクは連続している。" loading="lazy">
 &lt;/a>&lt;figcaption>セグメンテーション例：(a) 入力、(b) Otsu、(c) U-Net、(d) YOLOv5、(e) YOLOv8、(f) YOLOv11、(g) WTAYOLO、(h) 真値。論文の図 6。&lt;/figcaption>
 &lt;/figure>
-&lt;p>規模の面では、WTAYOLO のパラメータは YOLOv8n（3.258 M）より 16.3% 少なく、YOLOv11n より 3.8% 少ない。注意の追加にかかるパラメータはわずか 0.003 M である。比較として、より大きな YOLOv11s は 10.067 M パラメータと 35.3 GFLOPs で mAP50 0.841 に達する。追加モジュールには時間的なコストがあり、WTAYOLO は 1 枚あたり 20.9 ms、YOLOv11n は 14.5 ms を要する（表 3）。著者らはこれでも工業検査の時間制約を満たすと判断しており、リアルタイム検出に向けたアルゴリズムの最適化を今後の課題としている。&lt;/p></description></item><item><title>High-precision three-dimensional data real-time progressive rendering method and system</title><link>https://willpan.xyz/ja/publications/pan-2022-high-precision-3d-rendering-patent/</link><pubDate>Sat, 01 Jan 2022 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2022-high-precision-3d-rendering-patent/</guid><description>&lt;p>本特許は高精度三次元データのリアルタイム可視化を扱う。漸進レンダリングにより、大規模な点群や高密度な三次元計測結果を、データ全体の読み込みや最高精細度での描画が終わる前からインタラクティブに操作できる。&lt;/p>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>試験装置は OPT カメラ（IMX183 センサ、5472×3648）、35 mm OPT レンズ、OPT リング照明からなる照度差ステレオ系である（表 1）。著者らはこれで傷のある金属板の画像 566 枚を 1200×1200 画素で撮影し、専門家が画素単位でアノテーションして、学習用 510 枚と検証用 56 枚に分けた。すべてのモデルは同じパラメータで学習した。&lt;/p>
+&lt;p>比較対象は大津の二値化、U-Net、YOLOv5n、YOLOv8n、YOLOv11n である。著者らの例では、大津法は背景ノイズを抑えられず傷が埋もれる。U-Net は背景を部分的に克服するが低コントラストの傷を見逃し、結果が不完全になる。YOLO ネットワークは背景を抑制してマルチスケール情報を活用し、中でも WTAYOLO が微弱な傷を最もよくセグメンテーションする。WTAYOLO は適合率（0.942）と再現率（0.736）も最も高い。&lt;/p>
+&lt;p>規模の面では、WTAYOLO のパラメータは YOLOv8n（3.258 M）より 16.3% 少なく、YOLOv11n より 3.8% 少ない。注意の追加にかかるパラメータはわずか 0.003 M である。比較として、より大きな YOLOv11s は 10.067 M パラメータと 35.3 GFLOPs で mAP50 0.841 に達する。追加モジュールには時間的なコストがあり、WTAYOLO は 1 枚あたり 20.9 ms、YOLOv11n は 14.5 ms を要する（表 3）。著者らはこれでも工業検査の時間制約を満たすと判断しており、リアルタイム検出に向けたアルゴリズムの最適化を今後の課題としている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>High-precision three-dimensional data real-time progressive rendering method and system</title><link>https://willpan.xyz/ja/publications/pan-2022-high-precision-3d-rendering-patent/</link><pubDate>Sat, 01 Jan 2022 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2022-high-precision-3d-rendering-patent/</guid><description>&lt;p>本特許は高精度三次元データのリアルタイム可視化を扱う。漸進レンダリングにより、大規模な点群や高密度な三次元計測結果を、データ全体の読み込みや最高精細度での描画が終わる前からインタラクティブに操作できる。&lt;/p>
 &lt;p>本成果は CN Patent WO2022257594A1(PCT) に掲載されている。&lt;/p>
 &lt;!-- publication-auto-details:start -->
 &lt;h2 id="手法">手法&lt;/h2>
@@ -159,16 +250,43 @@
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;p>本特許は産業用三次元検査の可視化面を支える。ユーザーは長い待ち時間なしに高密度な形状を確認する必要がある。&lt;/p>
 &lt;!-- publication-auto-details:end --></description></item><item><title>Sequencing in Transformation of Rasterized 3D Models</title><link>https://willpan.xyz/ja/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/</link><pubDate>Mon, 01 Jan 2018 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>ラスタ化三次元構造は、画像が画素からなるように、離散的で同じ大きさの部品からなる。計算機の中ではボクセル、現実世界では立方体、レンガ、さらには缶詰などである。こうした部品はデータとして扱いやすく、再利用しやすく、大量生産にも向く。本論文が問うのは、そのような構造を別の構造へどう作り替えるかである。これをソース構造からデスティネーション構造への変換として定式化し、機械が実行できる効率的な操作の順序を探す。効率は用途に依存するコスト関数で測る。資材パレットから構造を組み立てるのは、ソースがパレットである特殊な場合である。&lt;/p>
-&lt;p>難しさは問題が離散的である点にある。どの部品をどこに置くかを決めるだけでも組合せ問題であり、n 個の部品には n! 通りの割当がある。しかも最小コストの割当が実行可能とは限らない。吸着グリッパは上面の部品しか取れず、LEGO ブロックは他のブロックに覆われたり囲まれたりしていると取り出せず、宙に浮く位置には置けない。したがって順序付けでは、総仕事量と物理的な実行可能性を、ブロックの場合はさらにソースの部品の再利用度とも、天秤にかける必要がある。&lt;/p>
+&lt;p>本論文は、同じ大きさの部品（ボクセル、立方体、LEGO ブロック）からなる構造を、機械が別の構造へどう変換すべきかを問う。どの部品をどこに置くかの決定は組合せ問題で、n 個の部品には n! 通りの割当がある。しかも最小コストの割当が実行可能とは限らない。グリッパは覆われていない部品にしか届かないからである。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/anim-assign.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-problem.webp" alt="左から右へ4段階。螺旋階段と山のメッシュモデル、同じ2つを灰色のボクセルで作ったモデル、2つのボクセルモデルを重ね合わせ一部を緑で示したもの、そして赤で強調された2つの中間状態と最終的な山の形。" loading="lazy">
 &lt;/a>&lt;figcaption>ボクセル構造の変換タスク。(a) ソース（螺旋階段）とデスティネーション（山）の入力メッシュ、(b) ラスタ化したモデル、(c) 位置合わせ、(d) ソースをデスティネーションへ変える動作順序。博士論文の図 3.1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>ラスタ化三次元構造は、画像が画素からなるように、離散的で同じ大きさの部品からなる。計算機の中ではボクセル、現実世界では立方体、レンガ、さらには缶詰などである。こうした部品はデータとして扱いやすく、再利用しやすく、大量生産にも向く。本論文が問うのは、そのような構造を別の構造へどう作り替えるかである。これをソース構造からデスティネーション構造への変換として定式化し、機械が実行できる効率的な操作の順序を探す。効率は用途に依存するコスト関数で測る。資材パレットから構造を組み立てるのは、ソースがパレットである特殊な場合である。&lt;/p>
+&lt;p>難しさは問題が離散的である点にある。どの部品をどこに置くかを決めるだけでも組合せ問題であり、n 個の部品には n! 通りの割当がある。しかも最小コストの割当が実行可能とは限らない。吸着グリッパは上面の部品しか取れず、LEGO ブロックは他のブロックに覆われたり囲まれたりしていると取り出せず、宙に浮く位置には置けない。したがって順序付けでは、総仕事量と物理的な実行可能性を、ブロックの場合はさらにソースの部品の再利用度とも、天秤にかける必要がある。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>本論文は三つの事例を研究する。論文の言葉では、これらはラスタ化構造の変換と成形における順序付け問題の大部分を代表する。同質なボクセルのピックアンドプレース（第3章）、異質な LEGO ブロックのピックアンドプレース（第4章）、ボクセル鎖の折りたたみ（第5章）である。以下の解説は論文のボクセルの計算例を段階的にたどり、最後に残り二つの事例を並べて示す。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-method.webp" alt="左右に並んだ2つのグリッド図。(a) では 1, 5′ と 8, 6′ と記された2つのピンクのセルが灰色のセルの上にあり、右側の地面に 4 と 5 と記された2つの緑のセルがある。赤い横棒が上面を示す。(b) では緑のセルがなくなり、4, 7′ と 5, 8′ と記された2つのピンクのセルが積み重ねの上にある。" loading="lazy">
+&lt;/a>&lt;figcaption>計算例における LOS の2段階。(a) mover 1 と 8 を void 5′ と 6′ に配置、(b) mover 4 と 5 を void 7′ と 8′ に配置。赤い横棒は上面を示す。博士論文の図 3.6。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-bricks.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-bricks.webp" alt="3行の図で、各行の左に LEGO のソースモデル、右に別の LEGO 目標モデルがある。1行目はブロックをソースから水色のバッファを経由して運び、灰色の在庫も目標に供給する。2行目はバッファの上にソースから目標への直接の矢印が加わる。3行目は直接の矢印と在庫のみ。" loading="lazy">
+&lt;/a>&lt;figcaption>三つのブロック戦略。戦略1はソースを完全にバッファへ分解してから、バッファと在庫で目標を組み立てる。戦略2はブロックをソースから目標へ直接移し、適したブロックがないときだけソースをバッファへ分解する。戦略3はバッファを使わず、ソースと在庫だけで目標を組み立てる。博士論文の図 4.6。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-folding.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-folding.webp" alt="文字 A と O をそれぞれ 28 個の正方形画素のグリッドにラスタ化し、各々を全画素を一度ずつ通る1本の赤い経路でなぞったもの。Folding と記された曲線の矢印が A の経路から O の経路へ向かう。" loading="lazy">
+&lt;/a>&lt;figcaption>折りたたみ。文字 A と O をそれぞれ 28 画素にラスタ化し、ハミルトン路（HP）で各形状を列に変換して、A の列を O の列へ折りたたむ。博士論文の図 5.1。&lt;/figcaption>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>
 &lt;p>&lt;strong>位置合わせと分類。&lt;/strong> 二つのメッシュモデルをボクセルにラスタ化する。鉛直方向はすでに揃っており平行移動のみを許すと仮定し、水平面内の総当たり探索で重なりが最大の位置を求める。ソースにのみ存在するボクセルを mover（M）、デスティネーションにのみ存在するボクセルを void（V）とし、重なったボクセルはその場に残す。M と V の数が異なる場合、余ったボクセルは直線状の積み重ねに置くか、そこから取る。&lt;/p>
@@ -188,33 +306,29 @@
 &lt;p>&lt;em>鎖。&lt;/em> 形状のボクセルを通るハミルトン路を求めて、形状を一次元の列に変換する。ハミルトン路が存在するよう、ボクセルを削除・追加するか、各ボクセルを 4 個（二次元）または 8 個（三次元）のサブボクセルに分割する。その後、初期と目標の関節角の差から折りたたみを計画する。&lt;/p>
 &lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-method.webp" alt="左右に並んだ2つのグリッド図。(a) では 1, 5′ と 8, 6′ と記された2つのピンクのセルが灰色のセルの上にあり、右側の地面に 4 と 5 と記された2つの緑のセルがある。赤い横棒が上面を示す。(b) では緑のセルがなくなり、4, 7′ と 5, 8′ と記された2つのピンクのセルが積み重ねの上にある。" loading="lazy">
-&lt;/a>&lt;figcaption>計算例における LOS の2段階。(a) mover 1 と 8 を void 5′ と 6′ に配置、(b) mover 4 と 5 を void 7′ と 8′ に配置。赤い横棒は上面を示す。博士論文の図 3.6。&lt;/figcaption>
-&lt;/figure>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-bricks.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-bricks.webp" alt="3行の図で、各行の左に LEGO のソースモデル、右に別の LEGO 目標モデルがある。1行目はブロックをソースから水色のバッファを経由して運び、灰色の在庫も目標に供給する。2行目はバッファの上にソースから目標への直接の矢印が加わる。3行目は直接の矢印と在庫のみ。" loading="lazy">
-&lt;/a>&lt;figcaption>三つのブロック戦略。戦略1はソースを完全にバッファへ分解してから、バッファと在庫で目標を組み立てる。戦略2はブロックをソースから目標へ直接移し、適したブロックがないときだけソースをバッファへ分解する。戦略3はバッファを使わず、ソースと在庫だけで目標を組み立てる。博士論文の図 4.6。&lt;/figcaption>
-&lt;/figure>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-folding.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-folding.webp" alt="文字 A と O をそれぞれ 28 個の正方形画素のグリッドにラスタ化し、各々を全画素を一度ずつ通る1本の赤い経路でなぞったもの。Folding と記された曲線の矢印が A の経路から O の経路へ向かう。" loading="lazy">
-&lt;/a>&lt;figcaption>折りたたみ。文字 A と O をそれぞれ 28 画素にラスタ化し、ハミルトン路（HP）で各形状を列に変換して、A の列を O の列へ折りたたむ。博士論文の図 5.1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>LOS は GOS の下限に近いコストを、1時間以上ではなく数秒で得る。&lt;/strong> wall → pyramid（M-V 対 1,643 組）では、LOS のコストは 60,199 で GOS の下限 60,021 に近く、計算時間は 4,440 s に対して 9.5 s である（表 3.1）。&lt;br>&lt;strong>LEGO：再利用とコストのトレードオフ。&lt;/strong> 色情報を含む Growlithe → Charmander の変換で、FT3 は 3,203 回のピックアンドプレースでソースのブロックの 56.1% を再利用し、FT1 は 6,015 回で 69.3% を再利用する（テスト3、図 4.13）。&lt;br>&lt;strong>FT3 の総合性能が最も高い。&lt;/strong> 7種類のモデル規模それぞれで 56 通りの変換を平均した結果である。剛的アルゴリズムの中では RT2 が最良（図 4.9）。&lt;/aside>
-&lt;p>ボクセル戦略は8つのモデル（wall、pyramid、starfish、cube、igloo、castle、stairs、Eiger 山）で試験した。各モデルを 2,250〜2,550 ボクセルにラスタ化し、すべての組み合わせで相互に変換した。GOS は常に最小コストを与えるが、それ自体では実行可能な順序を定めず、非常に大きなコスト行列にハンガリー法を一度適用するため最も遅い。コストでは LOS が2位、GSS はわずかに劣り、RSS は明らかに劣るが最速である。仕事量はモデルの大きさではなく M-V 対の数で決まる。wall → pyramid には 1,643 組が必要だが、より形の近い pyramid → igloo は 325 組で済む。ラスタ化解像度を変えると、総コストは対の数にほぼ線形に増え、ハンガリー法自体は O(n&lt;sup>3&lt;/sup>) であるにもかかわらず LOS の時間も同様に増える。LOS はコストと計算時間のバランスで際立つ。論文が挙げる限界は上面アクセス制約で、これにより張り出し構造は作れない。LEGO のように互いに結合するブロックなら張り出しを作れることが、LEGO の章の動機である。&lt;/p>
+&lt;p>論文は、ブロックの総合性能指標は経験的なものであり、コストの定義が異なる場面では順位が変わりうると述べている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/anim-tradeoff.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-results.webp" alt="左：139、246、364、793、1624、2016 組の M-V 対における GOS、LOS、GSS、RSS の総コスト（千）のグループ棒グラフ。コストは対の数とともに急増し、RSS が最も高い。右：M-V 対の数に対する計算時間（秒）。GOS の曲線は 500 組に達する前にグラフの上端を突き抜け、LOS、GSS、RSS は 2,000 組まで約 22 s 未満にとどまる。" loading="lazy">
 &lt;/a>&lt;figcaption>starfish → castle の変換を異なるラスタ化解像度で行ったときの、4つの戦略の総コスト (a) と計算時間 (b)。M-V 対が多いほど解像度が高い。博士論文の図 3.9。&lt;/figcaption>
 &lt;/figure>
-&lt;p>LEGO では、8つの三角形メッシュモデルをブロックモデルに変換した。すべての組み合わせの変換で平均すると、コストはモデル規模に線形に増え、戦略1、2、3の順にコストが下がる。戦略1と2の再利用率は非常に近いため、最初にソースを丸ごと分解する価値はないと論文は結論づける。FT は RT より多くのブロックを再利用するが、ブロックが最適な大きさより小さくなりがちで、内部にすべり面のある弱い構造になり、目標のブロック数も増える。FT3 は最良の RT アルゴリズムに匹敵する再利用率に達し、一つのモデルから残り7つへの変換では、はるかに低いコストで FT1、FT2 と同程度の再利用率を得る。色情報を加えると（114 色。外表面のブロックは形だけでなく色も一致させる必要がある）、再利用率は下がるが、内部のブロックは任意の色でよいためゼロにはならない。論文は、総合性能の指標は経験的なものであり、コストの定義が異なる場面では順位が入れ替わりうると注記している。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-lego-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2018-sequencing-in-transformation-of-rasterized-3d/fig-lego-results.webp" alt="横軸をモデル規模（約 500〜4,500 ボクセル）とする3つの折れ線グラフを横に並べたもの。線は FT1、FT2、FT3、RT1、RT2、RT3。(a) ピックアンドプレース回数のコストは線形に増加、(b) 再利用率（%）で RT3 は約 35〜48% と他より大きく低い、(c) 総合性能で FT3 が明らかに最も高い。" loading="lazy">
 &lt;/a>&lt;figcaption>8つのモデル間の変換における6つのブロックアルゴリズムの平均性能（7種類のモデル規模）。(a) コスト、(b) 再利用率、(c) 総合性能。博士論文では3つのパネルが縦に並ぶが、ここでは横に並べている。博士論文の図 4.9。&lt;/figcaption>
 &lt;/figure>
-&lt;p>今後の方向として二つが残されている。有限要素解析などの力学解析を加え、最終構造だけでなく中間構造も安定させること。そして単一の部品ではなくモジュール（まとめて動かす部品の集まり）の単位で変換を行うことで、論文はこれにより再利用率とコストの両方が改善すると見込んでいる。&lt;/p></description></item></channel></rss>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>ボクセル戦略は8つのモデル（wall、pyramid、starfish、cube、igloo、castle、stairs、Eiger 山）で試験した。各モデルを 2,250〜2,550 ボクセルにラスタ化し、すべての組み合わせで相互に変換した。GOS は常に最小コストを与えるが、それ自体では実行可能な順序を定めず、非常に大きなコスト行列にハンガリー法を一度適用するため最も遅い。コストでは LOS が2位、GSS はわずかに劣り、RSS は明らかに劣るが最速である。仕事量はモデルの大きさではなく M-V 対の数で決まる。wall → pyramid には 1,643 組が必要だが、より形の近い pyramid → igloo は 325 組で済む。ラスタ化解像度を変えると、総コストは対の数にほぼ線形に増え、ハンガリー法自体は O(n&lt;sup>3&lt;/sup>) であるにもかかわらず LOS の時間も同様に増える。LOS はコストと計算時間のバランスで際立つ。論文が挙げる限界は上面アクセス制約で、これにより張り出し構造は作れない。LEGO のように互いに結合するブロックなら張り出しを作れることが、LEGO の章の動機である。&lt;/p>
+&lt;p>LEGO では、8つの三角形メッシュモデルをブロックモデルに変換した。すべての組み合わせの変換で平均すると、コストはモデル規模に線形に増え、戦略1、2、3の順にコストが下がる。戦略1と2の再利用率は非常に近いため、最初にソースを丸ごと分解する価値はないと論文は結論づける。FT は RT より多くのブロックを再利用するが、ブロックが最適な大きさより小さくなりがちで、内部にすべり面のある弱い構造になり、目標のブロック数も増える。FT3 は最良の RT アルゴリズムに匹敵する再利用率に達し、一つのモデルから残り7つへの変換では、はるかに低いコストで FT1、FT2 と同程度の再利用率を得る。色情報を加えると（114 色。外表面のブロックは形だけでなく色も一致させる必要がある）、再利用率は下がるが、内部のブロックは任意の色でよいためゼロにはならない。論文は、総合性能の指標は経験的なものであり、コストの定義が異なる場面では順位が入れ替わりうると注記している。&lt;/p>
+&lt;p>今後の方向として二つが残されている。有限要素解析などの力学解析を加え、最終構造だけでなく中間構造も安定させること。そして単一の部品ではなくモジュール（まとめて動かす部品の集まり）の単位で変換を行うことで、論文はこれにより再利用率とコストの両方が改善すると見込んでいる。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

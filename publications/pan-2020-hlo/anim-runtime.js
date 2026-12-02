@@ -22,6 +22,15 @@ export default function mount(el, { kit, lang }) {
         "在表 3 的全部五个模型上 HLO 都最快，而且其代码并未做优化或并行化。",
       ],
     },
+    ja: {
+      title: "Armadillo での実行時間、頂点反復 10 回（表 3）", s: "s", ours: "HLO（本論文）",
+      cap: [
+        "6 つの平滑化手法が Armadillo モデル（43,243 頂点）で頂点反復を 10 回行う。時計は早送り。",
+        "HLO は 1.81 s で終わる。次に速い UNF は 5.68 s、BNF は 7.12 s。",
+        "L0 最小化、NLLR、GNF はそれぞれ 55.8、75.9、117.5 s。",
+        "コードは最適化も並列化もされていないが、HLO は表 3 の 5 モデルすべてで最速だった。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Deep Learning | パン・ウェイ</title><link>https://willpan.xyz/ja/tags/deep-learning/</link><atom:link href="https://willpan.xyz/ja/tags/deep-learning/index.xml" rel="self" type="application/rss+xml"/><description>Deep Learning</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Sat, 10 Oct 2026 00:00:00 +0000</lastBuildDate><item><title>Physically inspired geometry-to-photometry rendering and lightweight convolutional neural network for real-time weld defect detection</title><link>https://willpan.xyz/ja/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/</link><pubDate>Sat, 10 Oct 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>電池トップカバーの溶接欠陥は、反射性でテクスチャの乏しい金属表面上のサブミリの高さ変化であり、通常の 2D 画像にはほとんど写らない。三次元スキャンはこれを記録できるが、点群ネットワークは生産ラインには遅すぎ、生の深度マップを 2D ネットワークに入力すると見落とされやすい。本論文は三次元スキャンを保ったまま、軽量な 2D 検出器が読み取れる画像にレンダリングする。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/anim-input.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
 &lt;p>リチウムイオン電池トップカバーの溶接シームはセルの封止性能を左右し、その欠陥は電解液の漏れや熱暴走につながりうる。著者らの分析によれば、溶接部の自動検査が難しい理由は三つある。欠陥と正常な溶接部の高さの差はサブミリ程度にすぎず、反射性でテクスチャの乏しい金属表面では安定した輝度コントラストを生まないため、通常の 2D カメラ画像には利用可能な欠陥信号がほとんどない。三次元スキャナはこのずれを記録できるが、点群ネットワークは生産ラインには遅く重すぎる。さらに深度マップをそのまま 2D 畳み込みネットワークに入力すると、ネットワークが見るのはスカラーのグレースケール場であり、微小欠陥は見落とされやすい。&lt;/p>
 &lt;p>そこで本論文は三次元計測を維持しつつ、それを検出器に提示する方法を変える。決定論的で物理的に解釈可能なレンダリングにより深度マップをカラー画像に変換し、微小な幾何変化を強い測光コントラストに変えたうえで、軽量な 2D 検出器がその画像上で検出を行う。推論時にマルチセンサ融合や点群処理は不要である。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>フレームワークは二段階からなる（論文の図 1）：深度—法線誘導の照明レンダリングと、著者らが YOLO-WaveletTiny（YOLO-WT）と呼ぶネットワークによる検出である。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>深度取得。&lt;/strong> 三次元ラインレーザプロファイルスキャナ（OPT-LPC61）で溶接部を走査し、単一視点の深度マップを得る。実験全体を通じて多視点の位置合わせや融合は用いない。&lt;/li>
-&lt;li>&lt;strong>深度—RGB 写像。&lt;/strong> 固定のカラーマップではなく、各深度マップの統計量からルックアップテーブルを構築する。ヒストグラムのビン幅は Freedman–Diaconis 則 h = 2·IQR / ∛N で与え、ヒストグラムの累積分布を 0–255 のインデックス範囲に線形に写像し、区分的な RGB グラデーションで各インデックスを色に変換する。得られる疑似カラー画像は溶接部全体の深度の階層を表す。&lt;/li>
-&lt;li>&lt;strong>表面法線。&lt;/strong> 各画素について近傍画素へ向かう 2 本の対角ベクトルをつくり、その外積を正規化して表面法線とする。正常な溶接部では法線の向きがそろい、くぼみや凸部では法線が急変する。&lt;/li>
-&lt;li>&lt;strong>Phong シェーディング。&lt;/strong> 法線が Phong モデルを駆動する：環境光、拡散反射（N·L）、鏡面反射（(R·V)ⁿ）の三項を足し合わせて照明強度 I とし、レンダリング画像は I と疑似カラー画像の積となる。結果は法線の内積に依存するため、微小欠陥による小さな法線の乱れも大きな輝度変化をもたらす。レンダリングは C++ と OpenCV で実装し、パラメータ（論文の表 3）は経験値で、たとえば環境光の重み 0.1、拡散反射 0.5、鏡面反射 0.3、ハイライト指数 32 である。&lt;/li>
-&lt;li>&lt;strong>YOLO-WaveletTiny。&lt;/strong> 検出器は YOLOv11n をベースに二つのウェーブレットモジュールを加える。バックボーンの &lt;strong>WDSConv&lt;/strong> は 3×3 の深さ方向畳み込みを Haar ウェーブレット分解に置き換え、低周波 1 つと高周波 3 つのサブバンドを得て、各サブバンドに深さ方向畳み込みを施し、逆ウェーブレット変換で再構成した後、1×1 畳み込みで射影する。ネックの &lt;strong>IWUpsample&lt;/strong> は補間によるアップサンプリングを多段の逆ウェーブレット再構成に置き換え、微細な高周波の欠陥情報が特徴融合でぼやけないようにする。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" alt="フロー図：ラインレーザスキャナで電池トップカバーを走査して深度マップを得る。ルックアップテーブルによる深度—RGB 符号化で疑似カラー画像に変換する。光源、法線、反射、視線方向のもとで法線誘導の Phong シェーディングを行いレンダリング画像を得る。WDSConv と IWUpSample モジュールを含む YOLO-WaveletTiny が検出枠を出力する。" loading="lazy">
@@ -26,39 +27,84 @@
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-network.webp" alt="3 つのパネル：バックボーン、ネック、3 つの検出ヘッドからなる YOLO-WaveletTiny の構造。チャネル分割、並列 WTConv 分岐、点単位畳み込みからなる WDSConv モジュール。再帰的なチャネル分割と逆ウェーブレット変換からなる IWUpSample モジュール。" loading="lazy">
 &lt;/a>&lt;figcaption>YOLO-WaveletTiny の構造（左）、WDSConv モジュール（中）、IWUpSample モジュール（右）。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>深度取得。&lt;/strong> 三次元ラインレーザプロファイルスキャナ（OPT-LPC61）で溶接部を走査し、単一視点の深度マップを得る。実験全体を通じて多視点の位置合わせや融合は用いない。&lt;/li>
+&lt;li>&lt;strong>深度—RGB 写像。&lt;/strong> 固定のカラーマップではなく、各深度マップの統計量からルックアップテーブルを構築する。ヒストグラムのビン幅は Freedman–Diaconis 則 h = 2·IQR / ∛N で与え、ヒストグラムの累積分布を 0–255 のインデックス範囲に線形に写像し、区分的な RGB グラデーションで各インデックスを色に変換する。得られる疑似カラー画像は溶接部全体の深度の階層を表す。&lt;/li>
+&lt;li>&lt;strong>表面法線。&lt;/strong> 各画素について近傍画素へ向かう 2 本の対角ベクトルをつくり、その外積を正規化して表面法線とする。正常な溶接部では法線の向きがそろい、くぼみや凸部では法線が急変する。&lt;/li>
+&lt;li>&lt;strong>Phong シェーディング。&lt;/strong> 法線が Phong モデルを駆動する：環境光、拡散反射（N·L）、鏡面反射（(R·V)ⁿ）の三項を足し合わせて照明強度 I とし、レンダリング画像は I と疑似カラー画像の積となる。結果は法線の内積に依存するため、微小欠陥による小さな法線の乱れも大きな輝度変化をもたらす。レンダリングは C++ と OpenCV で実装し、パラメータ（論文の表 3）は経験値で、たとえば環境光の重み 0.1、拡散反射 0.5、鏡面反射 0.3、ハイライト指数 32 である。&lt;/li>
+&lt;li>&lt;strong>YOLO-WaveletTiny。&lt;/strong> 検出器は YOLOv11n をベースに二つのウェーブレットモジュールを加える。バックボーンの &lt;strong>WDSConv&lt;/strong> は 3×3 の深さ方向畳み込みを Haar ウェーブレット分解に置き換え、低周波 1 つと高周波 3 つのサブバンドを得て、各サブバンドに深さ方向畳み込みを施し、逆ウェーブレット変換で再構成した後、1×1 畳み込みで射影する。ネックの &lt;strong>IWUpsample&lt;/strong> は補間によるアップサンプリングを多段の逆ウェーブレット再構成に置き換え、微細な高周波の欠陥情報が特徴融合でぼやけないようにする。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>レンダリングだけで YOLOv11n ベースラインの mAP@50 が 85.1% から 91.0% に向上&lt;/strong>。疑似カラー画像では 85.7%、法線マップでは 88.9%。再現率は 74.6% から 87.3% に向上（表 8）。&lt;br>&lt;strong>完全な YOLO-WT は 247 万パラメータ、5.7 GFLOPs で mAP@50 93.8%、再現率 88.7% を達成&lt;/strong>。比較した検出器の中で mAP@50 と再現率が最も高く、モデルが最も小さい（表 10、表 12）。&lt;br>点群セグメンテーションネットワークと比べ、YOLO-WT は欠陥単位の F1 が最も高く（89.0%）、1 画像あたり 7.3 ms。三次元手法は 168.5 から 573.2 ms を要する（表 13）。&lt;/aside>
-&lt;p>データセットは自動車用電池トップカバー溶接部の実際の生産ライン検査から得たもので、6 種類の欠陥を含み、サンプル数は凸部 104 個からピンホール 381 個まで幅があり、クラスは明らかに不均衡である（表 2）。各サンプルは単一視点の深度マップで、640 × 640 画素に切り出し、8:1:1 で学習・検証・テスト集合に分割した。学習は 250 エポック、SGD、事前学習重みなしで行い、検出は RTX 3080 上で実行した。&lt;/p>
+&lt;p>データはすべて 1 本の生産ラインから得たもので、完全なモデルは適合率がわずかに低い（89.9% 対 90.3%）代わりに再現率が高い。著者らはこの 2 点と、レンダリングパラメータが単一の動作点に固定されていることを限界として挙げている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-defects.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-defects.webp" alt="6 枚のレンダリングされた溶接画像。それぞれ赤い破線の拡大枠付き：虚偽はんだ、うろこ状溶接、凸部、破裂、ピンホール、くぼみ。" loading="lazy">
 &lt;/a>&lt;figcaption>6 種類の欠陥のレンダリング画像：虚偽はんだ、うろこ状溶接、凸部、破裂、ピンホール、くぼみ。論文の図 7。&lt;/figcaption>
 &lt;/figure>
-&lt;p>&lt;strong>レンダリングが有効な理由。&lt;/strong> 論文はまず、各表現が欠陥と背景をどれだけ分離できるかを測定した（表 5）。レンダリング画像はエッジ勾配ゲインが最も高い（4.130）が、すべての指標で最高というわけではない：疑似カラー画像は平均強度コントラストが最大（0.064）で、鏡面反射成分単独では信号対雑音比が最も高い（1.557）。レンダリング画像はこの二指標でそれぞれ 0.051 と 0.771 であり、三指標を両立している。第二の分析では、16 × 16 画素のパッチ単位で法線方向のばらつきと局所 Michelson コントラストの相関を求めた（表 6）。レンダリング画像は全表現の中で最も強い相関を示した（Pearson 0.489、Spearman 0.737、Kendall 0.557）のに対し、疑似カラー画像はほとんど相関しなかった（Pearson 0.121）。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" alt="2 つの溶接サンプル、6 列。各列で欠陥を赤い破線枠で拡大：灰色の深度マップ、カラフルな法線マップ、疑似カラー画像、拡散反射成分、暗めの鏡面反射成分、最終的なレンダリング画像。" loading="lazy">
 &lt;/a>&lt;figcaption>6 種類の表現における欠陥領域の見え方。左から深度マップ、法線マップ、疑似カラー画像、拡散反射成分、鏡面反射成分、レンダリング画像。論文の図 8。&lt;/figcaption>
 &lt;/figure>
-&lt;p>6 つのレンダリングパラメータに対する Morris 感度分析によれば、環境光の重みと光源方向が三つの可視性指標すべてを支配し、拡散反射の重みとハイライト指数の影響は弱く安定しており、一般的な値に固定してよい（表 7）。深度マップにガウスノイズ、パルスノイズ、ランダムな遮蔽を加えると、強度コントラストと SNR は徐々に低下する。遮蔽下ではエッジゲインがかえって見かけ上上昇するが、これは欠落したブロックが偽のエッジを生むためである。著者らはこれを踏まえ、遮蔽のある走査ではエッジに基づく解析の前に穴埋めが必要だと結論づけている。&lt;/p>
-&lt;p>&lt;strong>シェーディングモデルの選択。&lt;/strong> 同じ YOLOv11n 検出器を用いて六つの古典的モデルを比較した（表 9）。Phong と Blinn-Phong が mAP@50 91.0% で並んで最高であり、Phong は適合率が最も高く（90.3%、Gooch と同率）、再現率は 87.3% である。Minnaert は mAP@50-95 がわずかに高く（46.5% 対 46.3%）、Rim Lighting は再現率が高い（88.2%）。Phong は CPU 上で六つの中で最も遅く、1 画像あたり 15.2 ms であるが、著者らは欠陥見逃しのコストを考えれば許容範囲だとしている。&lt;/p>
-&lt;p>&lt;strong>検出器。&lt;/strong> アブレーション（表 10）では、IWUpsample 単独で mAP@50 が 91.0% から 93.2% に向上し、計算量はわずかに増える。WDSConv 単独ではモデルが小さくなる（245 万パラメータ、5.6 GFLOPs）が精度は下がる（90.7%）。両者を組み合わせると mAP@50 93.8%、mAP@50-95 47.6%、再現率 88.7% に達し、ベースラインよりパラメータが 4.6%、計算量が 10.9% 少ない。1 画像あたりの遅延は 5.5 ms から 7.3 ms に増えるが、著者らは生産ラインのリアルタイム要件を依然満たすと判断している。適合率はわずかに低下する（89.9% 対 90.3%）：モデルは少数の誤検出と引き換えに見逃しを減らしており、著者らは検査ではこれが通常望ましいと指摘している。5 分割交差検証の mAP@50 は 94.8 ± 1.03% である（表 11）。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" alt="11 個の検出器について mAP@50 とパラメータ数（百万）を示した散布図。YOLO-WT は左上、約 250 万パラメータで 93.8%。RT-DETR モデルは右下、3200 万から 4300 万パラメータで約 78% から 83%。" loading="lazy">
 &lt;/a>&lt;figcaption>比較した検出器の mAP@50 とモデルサイズ。YOLO-WT は最少のパラメータで最高の mAP@50 を得る。論文の図 21。&lt;/figcaption>
 &lt;/figure>
-&lt;p>比較した 2D 検出器の中では（表 12）、YOLOv8n が mAP@50 92.3% で 2 位である。mAP@50-95 では YOLO-WT（47.6%）が DFINE-Nano（48.6%）、DEIM-Nano（48.3%）、DEIMv2-Nano（47.7%）にわずかに及ばないが、後三者はより大きく遅い（360 万から 370 万パラメータ、14.9 から 18.0 ms、対して 7.3 ms）。著者らは三つの限界を挙げている：レンダリングパラメータが単一の動作点に固定されていること、再現率と引き換えに適合率がやや低いこと、データが単一の生産ラインのみから得られていること。今後の課題は、パラメータの自動調整、適合率の向上、他の材料や溶接工程へのデータ拡張である。&lt;/p></description></item><item><title>Generative deep-learning-embedded asynchronous structured light for three-dimensional imaging</title><link>https://willpan.xyz/ja/publications/lu-2024-generative-asl/</link><pubDate>Mon, 01 Jan 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2024-generative-asl/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>構造化光による三次元計測は、物体に一連の縞画像（縞パターン）を投影し、別の視点から撮影する。物体表面によって縞が曲がり、各画素における縞の位相が奥行きを符号化する。この技術で最もよく使われる方式の 1 つである縞投影プロフィロメトリ（FPP）では、あるパターンだけが表示されている間にカメラが撮影を終えなければならない。そのためプロジェクタとカメラの同期が必要であり、通常はハードウェアのトリガ信号で実現する。&lt;/p>
-&lt;p>同期は実用上の負担である。ハードウェアのトリガ回路は高価な産業用機器にしかなく、低コストな民生機器には対応するインタフェースがないことが多い。一方で、スマートフォン、タブレット、ノートパソコンのカメラはすでに高い解像度とフレームレートを備えている。ソフトウェア同期ではパターン間で露光時間より長く待つ必要があり、フレームレートが下がるうえ、常に安定して動作するとは限らない。信号線はカメラとプロジェクタの距離も制限し、電磁干渉も受けやすい。しかしプロジェクタとカメラを単に独立に動かすと、露光の途中でプロジェクタがパターンを切り替えることがあり、写真には隣接する 2 枚のパターンが混ざった画像、すなわち&lt;em>エイリアス縞画像&lt;/em>（aliased fringe pattern、AFP）が記録される。こうした画像から直接位相を計算すると再構成誤差が生じる。非同期の構造化光に関する従来研究は単純な二値（白黒）パターンを用いるか、非同期性の別の側面を扱っており、著者らの知る限り、広く使われている正弦波縞の非同期撮影はこれまで研究されていなかった。&lt;/p>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>データセットは自動車用電池トップカバー溶接部の実際の生産ライン検査から得たもので、6 種類の欠陥を含み、サンプル数は凸部 104 個からピンホール 381 個まで幅があり、クラスは明らかに不均衡である（表 2）。各サンプルは単一視点の深度マップで、640 × 640 画素に切り出し、8:1:1 で学習・検証・テスト集合に分割した。学習は 250 エポック、SGD、事前学習重みなしで行い、検出は RTX 3080 上で実行した。&lt;/p>
+&lt;p>&lt;strong>レンダリングが有効な理由。&lt;/strong> 論文はまず、各表現が欠陥と背景をどれだけ分離できるかを測定した（表 5）。レンダリング画像はエッジ勾配ゲインが最も高い（4.130）が、すべての指標で最高というわけではない：疑似カラー画像は平均強度コントラストが最大（0.064）で、鏡面反射成分単独では信号対雑音比が最も高い（1.557）。レンダリング画像はこの二指標でそれぞれ 0.051 と 0.771 であり、三指標を両立している。第二の分析では、16 × 16 画素のパッチ単位で法線方向のばらつきと局所 Michelson コントラストの相関を求めた（表 6）。レンダリング画像は全表現の中で最も強い相関を示した（Pearson 0.489、Spearman 0.737、Kendall 0.557）のに対し、疑似カラー画像はほとんど相関しなかった（Pearson 0.121）。&lt;/p>
+&lt;p>6 つのレンダリングパラメータに対する Morris 感度分析によれば、環境光の重みと光源方向が三つの可視性指標すべてを支配し、拡散反射の重みとハイライト指数の影響は弱く安定しており、一般的な値に固定してよい（表 7）。深度マップにガウスノイズ、パルスノイズ、ランダムな遮蔽を加えると、強度コントラストと SNR は徐々に低下する。遮蔽下ではエッジゲインがかえって見かけ上上昇するが、これは欠落したブロックが偽のエッジを生むためである。著者らはこれを踏まえ、遮蔽のある走査ではエッジに基づく解析の前に穴埋めが必要だと結論づけている。&lt;/p>
+&lt;p>&lt;strong>シェーディングモデルの選択。&lt;/strong> 同じ YOLOv11n 検出器を用いて六つの古典的モデルを比較した（表 9）。Phong と Blinn-Phong が mAP@50 91.0% で並んで最高であり、Phong は適合率が最も高く（90.3%、Gooch と同率）、再現率は 87.3% である。Minnaert は mAP@50-95 がわずかに高く（46.5% 対 46.3%）、Rim Lighting は再現率が高い（88.2%）。Phong は CPU 上で六つの中で最も遅く、1 画像あたり 15.2 ms であるが、著者らは欠陥見逃しのコストを考えれば許容範囲だとしている。&lt;/p>
+&lt;p>&lt;strong>検出器。&lt;/strong> アブレーション（表 10）では、IWUpsample 単独で mAP@50 が 91.0% から 93.2% に向上し、計算量はわずかに増える。WDSConv 単独ではモデルが小さくなる（245 万パラメータ、5.6 GFLOPs）が精度は下がる（90.7%）。両者を組み合わせると mAP@50 93.8%、mAP@50-95 47.6%、再現率 88.7% に達し、ベースラインよりパラメータが 4.6%、計算量が 10.9% 少ない。1 画像あたりの遅延は 5.5 ms から 7.3 ms に増えるが、著者らは生産ラインのリアルタイム要件を依然満たすと判断している。適合率はわずかに低下する（89.9% 対 90.3%）：モデルは少数の誤検出と引き換えに見逃しを減らしており、著者らは検査ではこれが通常望ましいと指摘している。5 分割交差検証の mAP@50 は 94.8 ± 1.03% である（表 11）。&lt;/p>
+&lt;p>比較した 2D 検出器の中では（表 12）、YOLOv8n が mAP@50 92.3% で 2 位である。mAP@50-95 では YOLO-WT（47.6%）が DFINE-Nano（48.6%）、DEIM-Nano（48.3%）、DEIMv2-Nano（47.7%）にわずかに及ばないが、後三者はより大きく遅い（360 万から 370 万パラメータ、14.9 から 18.0 ms、対して 7.3 ms）。著者らは三つの限界を挙げている：レンダリングパラメータが単一の動作点に固定されていること、再現率と引き換えに適合率がやや低いこと、データが単一の生産ラインのみから得られていること。今後の課題は、パラメータの自動調整、適合率の向上、他の材料や溶接工程へのデータ拡張である。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Generative deep-learning-embedded asynchronous structured light for three-dimensional imaging</title><link>https://willpan.xyz/ja/publications/lu-2024-generative-asl/</link><pubDate>Mon, 01 Jan 2024 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2024-generative-asl/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>縞投影では通常、各写真にちょうど 1 枚の投影パターンが写るようにトリガ信号が必要である。それがないと、プロジェクタが露光の途中でパターンを切り替えることがあり、写真には 2 枚のパターンが混ざったエイリアス縞画像（AFP）が記録されて、再構成が損なわれる。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-problem.webp" alt="2 枚の模式図。(a) プロジェクタとカメラが赤い同期信号線で結ばれ、プロジェクタとカメラのタイミングの色ブロックが 1 対 1 で揃っている。(b) 信号線に × 印があり、カメラの色ブロックが 2 色の投影にまたがり、撮影パターンがエイリアスしている。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 同期撮影：信号線がプロジェクタとカメラを結び、カメラの各露光は 1 枚のパターンだけを見る（各ブロックに 1 色）。(b) 非同期撮影：信号の接続がないと露光がパターン切り替えにまたがり、撮影画像に隣接パターンが混ざる。論文の図 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>構造化光による三次元計測は、物体に一連の縞画像（縞パターン）を投影し、別の視点から撮影する。物体表面によって縞が曲がり、各画素における縞の位相が奥行きを符号化する。この技術で最もよく使われる方式の 1 つである縞投影プロフィロメトリ（FPP）では、あるパターンだけが表示されている間にカメラが撮影を終えなければならない。そのためプロジェクタとカメラの同期が必要であり、通常はハードウェアのトリガ信号で実現する。&lt;/p>
+&lt;p>同期は実用上の負担である。ハードウェアのトリガ回路は高価な産業用機器にしかなく、低コストな民生機器には対応するインタフェースがないことが多い。一方で、スマートフォン、タブレット、ノートパソコンのカメラはすでに高い解像度とフレームレートを備えている。ソフトウェア同期ではパターン間で露光時間より長く待つ必要があり、フレームレートが下がるうえ、常に安定して動作するとは限らない。信号線はカメラとプロジェクタの距離も制限し、電磁干渉も受けやすい。しかしプロジェクタとカメラを単に独立に動かすと、露光の途中でプロジェクタがパターンを切り替えることがあり、写真には隣接する 2 枚のパターンが混ざった画像、すなわち&lt;em>エイリアス縞画像&lt;/em>（aliased fringe pattern、AFP）が記録される。こうした画像から直接位相を計算すると再構成誤差が生じる。非同期の構造化光に関する従来研究は単純な二値（白黒）パターンを用いるか、非同期性の別の側面を扱っており、著者らの知る限り、広く使われている正弦波縞の非同期撮影はこれまで研究されていなかった。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>混ざり方自体は単純な形をしている。AFP の各画素値は、露光中に 2 枚のパターンがそれぞれ寄与した分の和であり、その割合はプロジェクタがパターンを切り替えた時刻で決まる（論文の式 5）。混合は画素を移動させず、どの位置でも同じように起こる。この性質は畳み込みネットワークに適している。ただし切り替え時刻は未知で、測定も非常に難しいため、1 枚の画像から 2 枚を復元するのは不良設定の「1 対多」問題となる。論文はこれを画像生成として扱う。生成ネットワークが 2 枚のきれいな縞パターンの生成を学習し、その後は標準的な位相シフト再構成をそのまま適用できる。&lt;/p>
+&lt;p>生成ネットワーク APSNet は、各エイリアス縞画像を混合前の 2 枚のきれいなパターンに分離する。その後は標準の 4 ステップ位相シフトをそのまま適用する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2024-generative-asl/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/lu-2024-generative-asl/anim-ambiguity.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-separation.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-method.webp" alt="パイプライン図：観測した 3 枚のエイリアス縞画像、APSNet の U-Net 構成図、推定した 4 枚の非エイリアスパターン、4 ステップ位相シフトによるラップ位相とアンラップ位相、深度で色付けした三次元形状。" loading="lazy">
+&lt;/a>&lt;figcaption>三次元イメージングの流れ：観測した 3 枚の AFP を APSNet で分離して 4 枚の非エイリアスパターンを推定し、4 ステップ位相シフトでラップ位相 φw と連続位相 φ を求め、形状を再構成する。論文の図 5。&lt;/figcaption>
+&lt;/figure>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-separation.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-separation.webp" alt="左に彫像の元の縞画像 2 枚、中央に非同期システムによるエイリアス画像、右に APSNet が分離した 2 枚の画像、右端に濃い青の差分マップ 2 枚。" loading="lazy">
+&lt;/a>&lt;figcaption>1 枚の AFP の分離。(a, b) 同期撮影で記録した 2 枚の元パターン、(c) 非同期システムで記録した AFP、(d, e) APSNet が (c) から分離した 2 枚のパターン、(f, g) 元パターンとの絶対差。値は小さくランダムに分布している。論文の図 9。&lt;/figcaption>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>混ざり方自体は単純な形をしている。AFP の各画素値は、露光中に 2 枚のパターンがそれぞれ寄与した分の和であり、その割合はプロジェクタがパターンを切り替えた時刻で決まる（論文の式 5）。混合は画素を移動させず、どの位置でも同じように起こる。この性質は畳み込みネットワークに適している。ただし切り替え時刻は未知で、測定も非常に難しいため、1 枚の画像から 2 枚を復元するのは不良設定の「1 対多」問題となる。論文はこれを画像生成として扱う。生成ネットワークが 2 枚のきれいな縞パターンの生成を学習し、その後は標準的な位相シフト再構成をそのまま適用できる。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>同期撮影（参照）。&lt;/strong> 各露光はちょうど 1 枚の投影パターンだけを見るため、各写真にはきれいなパターンが 1 枚だけ写る。&lt;/li>
 &lt;li>&lt;strong>非同期撮影。&lt;/strong> プロジェクタとカメラはそれぞれ一定の速度で動作し、すべてのパターンを撮影できるようカメラのほうを速くする。露光中にパターンが切り替わると、隣接する 2 枚のパターンを積分した AFP が得られる。論文は 2 枚のパターンが混ざる場合を扱う。&lt;/li>
@@ -66,20 +112,14 @@
 &lt;li>&lt;strong>位相の計算。&lt;/strong> 各 AFP は隣接する 2 枚のパターンを含み、連続する 3 枚の AFP は前後と 1 枚ずつパターンを共有するため、APSNet から 1/4 周期ずつずれた連続する 4 枚の縞パターンが得られる。確立された 4 ステップ位相シフト法でラップ位相を求め、縞次数（2π の整数倍）を加えてアンラップし、連続位相マップを得る。&lt;/li>
 &lt;li>&lt;strong>三次元形状。&lt;/strong> 確立された FPP 再構成モデルにより、連続位相から物体の三次元形状を計算する。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-method.webp" alt="パイプライン図：観測した 3 枚のエイリアス縞画像、APSNet の U-Net 構成図、推定した 4 枚の非エイリアスパターン、4 ステップ位相シフトによるラップ位相とアンラップ位相、深度で色付けした三次元形状。" loading="lazy">
-&lt;/a>&lt;figcaption>三次元イメージングの流れ：観測した 3 枚の AFP を APSNet で分離して 4 枚の非エイリアスパターンを推定し、4 ステップ位相シフトでラップ位相 φw と連続位相 φ を求め、形状を再構成する。論文の図 5。&lt;/figcaption>
-&lt;/figure>
 &lt;p>学習データは実機から取得した。産業用カメラ（2048 × 1536 画素）、DLP プロジェクタ（1280 × 1024）、自作のマイクロコントローラからなり、プロジェクタが縞を投影するとマイクロコントローラに信号を送り、マイクロコントローラが設定時間 Δt だけ遅らせてカメラをトリガする。Δt = 0 のときは通常の非エイリアス縞を撮影する。元のパターンは 256 × 256 の正弦波縞 5 組で、周期数は 50〜90、各組に 4 つの位相シフト（0、0.5π、π、1.5π）がある。これを遅延 1〜10 ms（1 ms 刻み）で撮影した。こうして得た AFP 1500 枚をそれぞれ 2 枚の元パターンと組にし、1125 枚を学習、375 枚をテストに用いた。&lt;/p>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-separation.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-separation.webp" alt="左に彫像の元の縞画像 2 枚、中央に非同期システムによるエイリアス画像、右に APSNet が分離した 2 枚の画像、右端に濃い青の差分マップ 2 枚。" loading="lazy">
-&lt;/a>&lt;figcaption>1 枚の AFP の分離。(a, b) 同期撮影で記録した 2 枚の元パターン、(c) 非同期システムで記録した AFP、(d, e) APSNet が (c) から分離した 2 枚のパターン、(f, g) 元パターンとの絶対差。値は小さくランダムに分布している。論文の図 9。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">彫像の深度断面に沿って、&lt;strong>同期再構成とのずれは 0.008 mm 以内&lt;/strong>、標準偏差は 0.003 mm。AFP から直接計算した深度は −5.000〜3.600 mm ずれ、標準偏差は 1.713 mm（図 13）。&lt;br>サンプリングした 1 本の線上で&lt;strong>、ラップ位相と同期結果との差は 0.035 rad 以内&lt;/strong>（図 11）。&lt;br>それまでのテストに含まれていなかった曲率の大きい表面をもつ&lt;strong>プロペラと 3D プリントのボルトで、絶対誤差は 0.006 mm 未満&lt;/strong>（標準偏差はそれぞれ 0.002 mm と 0.001 mm、図 16）。&lt;/aside>
-&lt;p>テスト対象には彫像、車の模型、球などが含まれ、いずれも学習・検証時にネットワークが見ていないものである。すべての比較で、同期パターンからの再構成を基準とした。AFP から直接再構成すると形状の多くが失われるのに対し、APSNet のパターンから得た形状は基準にきわめて近い（図 12）。論文のまとめでは、エイリアス縞を直接使う場合に比べて再構成精度が 3 桁向上したとしている。&lt;/p>
+&lt;p>本手法は各写真に 2 枚のパターンが混ざると仮定している。プロジェクタがカメラよりはるかに速く、2 枚を超えるパターンが混ざる場合は今後の課題とされている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2024-generative-asl/anim-zoom.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-errors.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-results.webp" alt="彫像の深度で色付けした三次元点群 3 つ：同期パターンからの完全な点群、エイリアスパターンからのまばらな縞状の点群、APSNet パターンからの 1 つ目と一致する完全な点群。" loading="lazy">
@@ -90,29 +130,37 @@
 &lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-errors.webp" alt="上段：破線に沿った 3 本の深度断面。下段：2 つの誤差プロット。左は数ミリメートルに及び標準偏差 1.713 mm、右は千分の数ミリメートル以内で標準偏差 0.003 mm。" loading="lazy">
 &lt;/a>&lt;figcaption>(a–c) 3 つの再構成の破線に沿った深度、(d, e) (a) に対する (b) と (c) の誤差。誤差のスケールが大きく異なる点に注意：(d) はミリメートル単位、(e) は千分の数ミリメートル。論文の図 13。&lt;/figcaption>
 &lt;/figure>
-&lt;p>ネットワークは正弦波パターンだけで学習したが、追加の調整なしに、球、車の模型、彫像に投影した二値のエイリアスパターンも分離できた（図 14）。プロペラの試作品、3D プリントのボルト、彫像からなり、色や反射材質の異なる複数物体のシーンにも対応できた（図 15）。本手法は各写真に 2 枚のパターンが混ざることを前提としている。プロジェクタがカメラよりはるかに速く動作すると 1 回の露光に 3 枚以上のパターンが入り込む。著者らはこのより複雑なエイリアシングを本手法の限界であり、今後の研究方向として挙げている。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2024-generative-asl/fig-objects.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2024-generative-asl/fig-objects.webp" alt="5 つのテスト対象（彫像 2 体、球、車の模型、3 体目の彫像）とそのエイリアス縞画像、およびその下の 3 行に同期、非同期、APSNet パターンによる再構成結果。" loading="lazy">
 &lt;/a>&lt;figcaption>学習に使っていないテスト対象（最上段、AFP 付き）を、同期パターン（2 段目）、生の AFP（3 段目）、APSNet で分離したパターン（最下段）から再構成した結果。左の彫像 2 体は正弦波パターン、球、車の模型、3 体目の彫像は二値パターンを使用。論文の図 14。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Deep learning-enabled 3D multimodal fusion of cone-beam CT and intraoral mesh scans for clinically applicable tooth-bone reconstruction</title><link>https://willpan.xyz/ja/publications/liu-2023-tooth-bone/</link><pubDate>Fri, 01 Sep 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/liu-2023-tooth-bone/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>矯正治療やインプラント手術は、歯とそれを支える骨の三次元モデル上で計画される。こうしたモデルのデータは 2 種類のスキャンから得られるが、どちらも全体の一部しか捉えられない。コーンビーム CT（CBCT）は X 線スキャンで、顎骨内の歯全体（歯冠と歯根）を写す。しかし CBCT の計測値は解像度によっては実物より最大 6.9% 小さくなり、また緻密なエナメル質、修復物、インプラント、矯正装置の影響で咬合面を正確に捉えられないことが多い。口腔内スキャナ（IOS）は歯列に光を投射し、デジタル印象を表面メッシュとして記録する。計測値の収縮は 0.9% 程度にとどまり、三次元デジタル化モダリティの中で最も高精度で、咬合や歯の位置も正確に記録できるが、写るのは歯冠と歯肉のみで、歯肉より下の構造は見えない。&lt;/p>
-&lt;p>両者を組み合わせてはじめて、臨床で必要なモデル、すなわち正確な歯冠、正しい位置の歯根、そして周囲の歯槽骨が得られる。手作業での融合は時間がかかる。まず両スキャンをセグメンテーションする必要があり、患者ごとに解剖学的形態が大きく異なるためこれは容易でない。CBCT は通常上下顎を同時に含み、歯が接触した咬合状態であることが多いが、IOS は上顎と下顎を別々に記録する。対話型ソフトウェアや半自動ツールを使っても、経験豊富な専門家で患者 1 人あたり少なくとも 5 時間を要し、完全自動で臨床応用可能な手法はこれまで存在しなかった。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>テスト対象には彫像、車の模型、球などが含まれ、いずれも学習・検証時にネットワークが見ていないものである。すべての比較で、同期パターンからの再構成を基準とした。AFP から直接再構成すると形状の多くが失われるのに対し、APSNet のパターンから得た形状は基準にきわめて近い（図 12）。論文のまとめでは、エイリアス縞を直接使う場合に比べて再構成精度が 3 桁向上したとしている。&lt;/p>
+&lt;p>ネットワークは正弦波パターンだけで学習したが、追加の調整なしに、球、車の模型、彫像に投影した二値のエイリアスパターンも分離できた（図 14）。プロペラの試作品、3D プリントのボルト、彫像からなり、色や反射材質の異なる複数物体のシーンにも対応できた（図 15）。本手法は各写真に 2 枚のパターンが混ざることを前提としている。プロジェクタがカメラよりはるかに速く動作すると 1 回の露光に 3 枚以上のパターンが入り込む。著者らはこのより複雑なエイリアシングを本手法の限界であり、今後の研究方向として挙げている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Deep learning-enabled 3D multimodal fusion of cone-beam CT and intraoral mesh scans for clinically applicable tooth-bone reconstruction</title><link>https://willpan.xyz/ja/publications/liu-2023-tooth-bone/</link><pubDate>Fri, 01 Sep 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/liu-2023-tooth-bone/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
+&lt;p>治療計画には歯と骨を 1 つの三次元モデルにまとめる必要があるが、各スキャンはその一部しか捉えられない。コーンビーム CT（CBCT）は歯根と骨を写すが歯冠は粗く、口腔内スキャン（IOS）は歯冠を正確に捉えるが歯肉より下は写らない。手作業で融合すると、専門家でも患者 1 人あたり少なくとも 5 時間かかる。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/liu-2023-tooth-bone/anim-modalities.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-problem.webp" alt="顎と歯列の灰色の CBCT 三次元再構成 2 例。左は咬合状態で上下の歯列が接触している。右はわずかに開口しており、上下の歯列の間に隙間が見える。" loading="lazy">
 &lt;/a>&lt;figcaption>CBCT は撮影時の咬合状態をそのまま記録する：(a) 閉口咬合で、上顎と下顎の間に接触がある、(b) 開口状態。歯が接触していると上下の歯列がつながり、上下顎を分けることが難しくなり、別々に記録された上顎・下顎の口腔内スキャンとの照合も難しくなる。論文の図 5A。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>矯正治療やインプラント手術は、歯とそれを支える骨の三次元モデル上で計画される。こうしたモデルのデータは 2 種類のスキャンから得られるが、どちらも全体の一部しか捉えられない。コーンビーム CT（CBCT）は X 線スキャンで、顎骨内の歯全体（歯冠と歯根）を写す。しかし CBCT の計測値は解像度によっては実物より最大 6.9% 小さくなり、また緻密なエナメル質、修復物、インプラント、矯正装置の影響で咬合面を正確に捉えられないことが多い。口腔内スキャナ（IOS）は歯列に光を投射し、デジタル印象を表面メッシュとして記録する。計測値の収縮は 0.9% 程度にとどまり、三次元デジタル化モダリティの中で最も高精度で、咬合や歯の位置も正確に記録できるが、写るのは歯冠と歯肉のみで、歯肉より下の構造は見えない。&lt;/p>
+&lt;p>両者を組み合わせてはじめて、臨床で必要なモデル、すなわち正確な歯冠、正しい位置の歯根、そして周囲の歯槽骨が得られる。手作業での融合は時間がかかる。まず両スキャンをセグメンテーションする必要があり、患者ごとに解剖学的形態が大きく異なるためこれは容易でない。CBCT は通常上下顎を同時に含み、歯が接触した咬合状態であることが多いが、IOS は上顎と下顎を別々に記録する。対話型ソフトウェアや半自動ツールを使っても、経験豊富な専門家で患者 1 人あたり少なくとも 5 時間を要し、完全自動で臨床応用可能な手法はこれまで存在しなかった。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
 &lt;p>Deep Dental Multimodal Fusion（DDMF）は全自動のパイプラインで、CBCT のセグメンテーション、口腔内スキャンのセグメンテーション、両者の融合という 3 つのモジュールからなる。融合モデルの歯冠は IOS から、歯根と歯槽骨は CBCT から取る。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/liu-2023-tooth-bone/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>CBCT のセグメンテーション。&lt;/strong> Swin Transformer に基づくネットワーク TSTNet が、各 2D CBCT スライスの全画素を歯、歯槽骨、背景に分類し、その結果から歯と歯槽骨の三次元メッシュを再構成する。学習には、1 スキャンあたり 300–600 枚のスライスのうち約 20 枚にラベルを付けるだけでよい。追加の学習ヘッドである歯の誤差較正（TEC）が、歯と歯槽骨の境界で誤りやすい画素を補正する。推論時にはこのヘッドを外すため、推論時間は増えない。&lt;/li>
-&lt;li>&lt;strong>口腔内スキャンのセグメンテーション。&lt;/strong> IOSNet が IOS メッシュの各面を歯肉または 32 歯のいずれかに分類し、FDI 歯式で番号付けする。2 つの新しい学習損失が効果を高める。重心損失は各歯の予測中心を正しい位置に保ち、2 本の歯を 1 本と（あるいは 1 本を 2 本と）認識するのを防ぐ。境界損失は歯–歯、歯–歯肉の境界を明瞭にする。その後歯肉を分離し、番号付きの歯冠を得る。&lt;/li>
-&lt;li>&lt;strong>CBCT での上下顎の分離。&lt;/strong> 点曲率特徴は、ある頂点の表面法線と近傍頂点の法線とのなす角の平均であり、歯どうしが接する境界を示す。曲率の最も高い頂点を除去すると各歯が分かれる。除去した頂点を戻して統合し、歯を上顎と下顎に振り分ける。&lt;/li>
-&lt;li>&lt;strong>位置合わせ。&lt;/strong> 上顎・下顎それぞれの IOS 歯冠を対応する CBCT の顎に 2 段階で位置合わせする。まず FPFH 特徴に基づく RANSAC による大域的位置合わせで大まかな初期位置を求め、次に 3 スケールの点–面 ICP で精緻化する。&lt;/li>
-&lt;li>&lt;strong>歯冠の置き換えと融合。&lt;/strong> IOS 歯冠に近い CBCT の歯冠点を削除して IOS の点で置き換え、ポアソン再構成で 1 つのメッシュにする。FDI 歯番号は IOS 由来なので、CBCT スライスに歯ごとのインスタンスレベルのアノテーションをせずとも、融合モデルの各歯を個別に識別できる。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-method.webp" alt="3 段のパイプライン図。ステップ 1：CBCT スライスが TSTNet を通り、歯と歯槽骨の予測を得る。ステップ 2：IOS メッシュが IOSNet を通って歯が色分けされ、歯肉が分離される。ステップ 3：メッシュを再構成し、曲率で分割し、IOS の歯と位置合わせし、歯冠を置き換え、融合結果を示す。" loading="lazy">
@@ -123,13 +171,33 @@
 &lt;img src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-halfjaw.webp" alt="左：上下顎の歯が接触した CBCT モデルで、一部の領域が枠で囲まれている。その下に曲率のカラーマップ、しきい値処理後の局所、分割後の局所が並ぶ。右：分離後の同じ歯列で、上下顎が破線に沿って分かれている。" loading="lazy">
 &lt;/a>&lt;figcaption>上下顎の分離。CBCT メッシュ上で点曲率を計算し、しきい値処理で高曲率の頂点を除去して各歯を分割し、統合したうえで RANSAC により上顎と下顎に振り分ける。論文の図 5C。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>CBCT のセグメンテーション。&lt;/strong> Swin Transformer に基づくネットワーク TSTNet が、各 2D CBCT スライスの全画素を歯、歯槽骨、背景に分類し、その結果から歯と歯槽骨の三次元メッシュを再構成する。学習には、1 スキャンあたり 300–600 枚のスライスのうち約 20 枚にラベルを付けるだけでよい。追加の学習ヘッドである歯の誤差較正（TEC）が、歯と歯槽骨の境界で誤りやすい画素を補正する。推論時にはこのヘッドを外すため、推論時間は増えない。&lt;/li>
+&lt;li>&lt;strong>口腔内スキャンのセグメンテーション。&lt;/strong> IOSNet が IOS メッシュの各面を歯肉または 32 歯のいずれかに分類し、FDI 歯式で番号付けする。2 つの新しい学習損失が効果を高める。重心損失は各歯の予測中心を正しい位置に保ち、2 本の歯を 1 本と（あるいは 1 本を 2 本と）認識するのを防ぐ。境界損失は歯–歯、歯–歯肉の境界を明瞭にする。その後歯肉を分離し、番号付きの歯冠を得る。&lt;/li>
+&lt;li>&lt;strong>CBCT での上下顎の分離。&lt;/strong> 点曲率特徴は、ある頂点の表面法線と近傍頂点の法線とのなす角の平均であり、歯どうしが接する境界を示す。曲率の最も高い頂点を除去すると各歯が分かれる。除去した頂点を戻して統合し、歯を上顎と下顎に振り分ける。&lt;/li>
+&lt;li>&lt;strong>位置合わせ。&lt;/strong> 上顎・下顎それぞれの IOS 歯冠を対応する CBCT の顎に 2 段階で位置合わせする。まず FPFH 特徴に基づく RANSAC による大域的位置合わせで大まかな初期位置を求め、次に 3 スケールの点–面 ICP で精緻化する。&lt;/li>
+&lt;li>&lt;strong>歯冠の置き換えと融合。&lt;/strong> IOS 歯冠に近い CBCT の歯冠点を削除して IOS の点で置き換え、ポアソン再構成で 1 つのメッシュにする。FDI 歯番号は IOS 由来なので、CBCT スライスに歯ごとのインスタンスレベルのアノテーションをせずとも、融合モデルの各歯を個別に識別できる。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>融合モデルと専門家が作成した正解との平均表面距離は 0.17 mm&lt;/strong>。50 症例の歯 1,003 本で集計（Chamfer 距離 0.20 mm、Hausdorff 距離 0.37 mm、表 3）。&lt;br>&lt;strong>患者 1 人あたり 20–25 分&lt;/strong>。人手の専門家では 300–400 分（表 6）。&lt;br>&lt;strong>CBCT メッシュの 94% を上顎と下顎に正しく分離&lt;/strong>。ガウス曲率に基づく手法は 42%、DBSCAN は 24%。対象は患者 50 名で、うち 31 名は歯が密に接触した閉口咬合（表 5）。&lt;/aside>
-&lt;p>研究には大規模な実臨床データを用いた。CBCT と口腔内スキャンの両方をもつ患者 503 名と、口腔内スキャン 28,559 例で、2018 年から 2021 年にかけて中国 25 省の病院と診療所から収集したものである。正解の融合モデルは人間の専門家委員会が作成し、臨床で実際に使われてきたものである。誤差は歯種を問わず小さく一貫しており、第一・第二大臼歯でやや大きいのは主にサイズが大きいためである。CBCT の解像度は 0.125〜0.5 mm であり、1〜2 画素の誤差は多くの臨床用途で許容できることが、人間の専門家と臨床適用性テストで確認された。20 症例では、DDMF の誤差は CBCT 単独の再構成よりも小さかった（図 4C–E）。この課題に対する体系的な手法がこれまでなかったため、他の融合手法との比較は行っていない。&lt;/p>
-&lt;p>2 つのセグメンテーションモジュールはいずれも比較対象のネットワークを上回った。5 分割交差検証（各分割でテスト患者 50 名）で、TSTNet の Dice 係数は 93.99% であり、UNet、UNet++、標準の Swin Transformer、その他のベースラインより高い（表 1）。IOSNet（28,000 スキャンで学習）の平均 IoU（mIoU）は下顎スキャンで 93.70%、上顎スキャンで 95.70% で、最強のベースライン DCNet をそれぞれ 1.77 ポイント、3.52 ポイント上回った（表 2）。&lt;/p>
+&lt;p>著者らは、上下顎の分離と位置合わせが 6–10% の症例で失敗する可能性があり、その場合は手作業による修正が必要になると述べ、多施設共同の臨床試験を求めている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/liu-2023-tooth-bone/anim-clinic.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/liu-2023-tooth-bone/fig-results.webp" alt="2 症例、各 3 列：CBCT のみ（灰色）、DDMF、正解（歯ごとに色分け）。各行は再構成した歯列、拡大した歯の境界、歯槽骨付きの歯列、拡大した歯–骨領域、単一の歯。各列の上に ASSD の値。" loading="lazy">
 &lt;/a>&lt;figcaption>論文の 4 症例のうち 2 症例。それぞれ CBCT のみの再構成、DDMF の融合結果、正解を比較し、各列の上に正解との平均対称表面距離（ASSD）を示す。行 (a)–(d) は歯列、拡大した歯–歯境界、歯槽骨付きの歯列、拡大した歯–骨領域。拡大図では、CBCT 再構成では隣り合う歯がくっついているのに対し、融合結果は正解とほぼ一致している。行 (e) は無作為に選んだ融合後の歯を正解に重ねたもので、淡いピンクの領域はごく小さな表面のずれを示す。論文の図 4A（症例 1 と 2）。&lt;/figcaption>
 &lt;/figure>
-&lt;p>本フレームワークは、矯正治療計画を支援する臨床ソフトウェアに組み込まれている。著者らは限界も挙げている。上下顎の分離と位置合わせは 6–10% の症例で失敗する可能性があり、その場合は手作業での修正が必要となる。金属アーチファクトのある患者や根管治療を受けた患者など、きわめて複雑な症例ではセグメンテーションに誤りが残りうる。本手法は主にアルゴリズムの観点から評価されたものであり、著者らは厳密な多施設臨床試験の実施を求めている。&lt;/p></description></item></channel></rss>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>研究には大規模な実臨床データを用いた。CBCT と口腔内スキャンの両方をもつ患者 503 名と、口腔内スキャン 28,559 例で、2018 年から 2021 年にかけて中国 25 省の病院と診療所から収集したものである。正解の融合モデルは人間の専門家委員会が作成し、臨床で実際に使われてきたものである。誤差は歯種を問わず小さく一貫しており、第一・第二大臼歯でやや大きいのは主にサイズが大きいためである。CBCT の解像度は 0.125〜0.5 mm であり、1〜2 画素の誤差は多くの臨床用途で許容できることが、人間の専門家と臨床適用性テストで確認された。20 症例では、DDMF の誤差は CBCT 単独の再構成よりも小さかった（図 4C–E）。この課題に対する体系的な手法がこれまでなかったため、他の融合手法との比較は行っていない。&lt;/p>
+&lt;p>2 つのセグメンテーションモジュールはいずれも比較対象のネットワークを上回った。5 分割交差検証（各分割でテスト患者 50 名）で、TSTNet の Dice 係数は 93.99% であり、UNet、UNet++、標準の Swin Transformer、その他のベースラインより高い（表 1）。IOSNet（28,000 スキャンで学習）の平均 IoU（mIoU）は下顎スキャンで 93.70%、上顎スキャンで 95.70% で、最強のベースライン DCNet をそれぞれ 1.77 ポイント、3.52 ポイント上回った（表 2）。&lt;/p>
+&lt;p>本フレームワークは、矯正治療計画を支援する臨床ソフトウェアに組み込まれている。著者らは限界も挙げている。上下顎の分離と位置合わせは 6–10% の症例で失敗する可能性があり、その場合は手作業での修正が必要となる。金属アーチファクトのある患者や根管治療を受けた患者など、きわめて複雑な症例ではセグメンテーションに誤りが残りうる。本手法は主にアルゴリズムの観点から評価されたものであり、著者らは厳密な多施設臨床試験の実施を求めている。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

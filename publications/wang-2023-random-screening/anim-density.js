@@ -21,6 +21,14 @@ export default function mount(el, { kit, lang }) {
         "随机筛选并把稠密块特征融合到稀疏点中：1.9878，三者中最低。",
       ],
     },
+    ja: {
+      names: ["ノイズ入力", "Score", "MoDNet", "本手法"], axis: "P2M ×10⁴（図 5）",
+      cap: [
+        "分布の不規則なノイズ点群：面によって密な所と疎な所がある。",
+        "Score と MoDNet では表面から外れた点が多く残る：P2M は 3.0049 と 2.5784。",
+        "ランダムスクリーニングと密から疎への特徴融合：1.9878 で 3 手法中最小。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "本文方法恢复了全部峰值：17 Hz 处 1.84 mm；最小的 34.4 Hz 处 0.14 mm，误差在 0.01 mm 以内。",
       ],
     },
+    ja: {
+      y: "ODS 振幅（mm）", x: "周波数（Hz）", dt: "変位計", dic: "stereo-DIC", ours: "本手法",
+      at17: "17 Hz：変位計 1.86 · 本手法 1.84 · stereo-DIC 1.80 mm",
+      cap: [
+        "変位計を取り付けた点での ODS スペクトル。変位計を基準とする（図 7）。",
+        "stereo-DIC は 17 Hz の共振（1.80 mm、基準 1.86 mm）を捉えるが、他の成分の大半を逃す。",
+        "本手法はすべてのピークを復元する：17 Hz で 1.84 mm、最小の 34.4 Hz の 0.14 mm も誤差 0.01 mm 以内。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -24,6 +24,16 @@ export default function mount(el, { kit, lang }) {
         "本文对每个物体单独跟踪（KCF，再用 SIFT 和 SVD），各得一组 R 和 t，两个物体都得到补偿。",
       ],
     },
+    ja: {
+      before: "運動前", after: "運動後",
+      one: "共通の R、t（先行手法）", own: "物体ごとの R、t（本論文）",
+      fit: "一致", miss: "ずれ", o1: "物体 1", o2: "物体 2",
+      cap: [
+        "2 つの物体は縞画像の間で異なる動きをする：一方は平行移動し、もう一方は回転する。",
+        "先行手法はすべての物体を 1 組の回転と並進で記述する。一方には合うが、もう一方には合わない。",
+        "本論文は各物体を個別に追跡し（KCF、続いて SIFT と SVD）、それぞれに R と t を与えるので、両方が補償される。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "所有误差都下降；BNF 提升最大，MAE 降低 62.4%、Ev 降低 72.0%。单独使用时已最好的 GNF 提升最小。",
       ],
     },
+    ja: {
+      title: "Icosahedron、σn = 0.4 le（図 15）", mae: "MAE（°）", ev: "Ev（×10⁻³）",
+      plain: "フィルタ単独", seg: "フィルタ + セグメンテーション基盤",
+      cap: [
+        "ノイズを含む正二十面体に、4 つの既存フィルタをそれぞれ単独で適用する。",
+        "同じフィルタを同じパラメータのまま、セグメンテーション基盤の中で領域ごとに実行する。",
+        "すべての誤差が下がる。BNF の向上が最大で、MAE は 62.4%、Ev は 72.0% 低下。単独で最良の GNF は向上が最小。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

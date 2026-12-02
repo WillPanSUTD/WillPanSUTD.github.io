@@ -1,14 +1,30 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Meichen Pan | パン・ウェイ</title><link>https://willpan.xyz/ja/author/meichen-pan/</link><atom:link href="https://willpan.xyz/ja/author/meichen-pan/index.xml" rel="self" type="application/rss+xml"/><description>Meichen Pan</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>ja</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>Dynamic correlation network and structure-aware matching for robust point cloud registration</title><link>https://willpan.xyz/ja/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/ja/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</guid><description>&lt;h2 id="背景と課題">背景と課題&lt;/h2>
-&lt;p>点群レジストレーションは、同じシーンを写した部分的に重なる 2 つの三次元スキャン（たとえば異なる視点から取得した LiDAR や RGB-D スキャン）を位置合わせする回転と並進を求める問題である。学習ベースの手法は通常、各点をその近傍から集約した特徴で記述し、スキャン間で点を照合する。スキャン間の相対回転が大きいと、こうした特徴や特徴間の相関が向きによって変化し、マッチングが不安定になる。&lt;/p>
-&lt;p>一般的な対策は学習時にスキャンをランダムに回転させることだが、データ拡張では連続的な三次元回転空間 SO(3) を網羅できず、学習で現れなかった向きでは依然として性能が低下する。PARE-Net などの回転等変ネットワークはこの問題を緩和するが、近傍特徴の組み合わせには依然として固定の多層パーセプトロン（MLP）を用いており、すべての近傍に同じ相関モデルを適用する。さらに、2 つのスーパーポイント（粗くサンプリングした点で、それぞれがスキャンの局所 patch を代表する）が正しくマッチしていても、その内部の個々の点は誤って対応付けられうる。&lt;/p>
+&lt;p>学習ベースのレジストレーション手法は各点を近傍の特徴で記述するが、相対回転が大きいとそれらの特徴や相関が変わりうるため、マッチングが不安定になる。回転によるデータ拡張ではすべての向きを網羅できず、正しくマッチした patch の内部でも個々の点が誤って対応づけられることがある。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-problem.webp" alt="青と金の屋内スキャンを対応線で結んだ 3 つの図：丸で囲んだ 2 つの patch の間は主に赤線で結ばれ、続いて SAPM なし・ありの密な緑の対応関係。インライア率はそれぞれ 88.2 % と 93.2 %。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 正しくマッチしたスーパーポイント patch のペア（丸囲み）の内部でも、点レベルのマッチングは誤りうる（赤）。(b) SAPM なしと (c) SAPM ありの密な対応関係。後者のほうが一貫している。論文の図 3。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点群レジストレーションは、同じシーンを写した部分的に重なる 2 つの三次元スキャン（たとえば異なる視点から取得した LiDAR や RGB-D スキャン）を位置合わせする回転と並進を求める問題である。学習ベースの手法は通常、各点をその近傍から集約した特徴で記述し、スキャン間で点を照合する。スキャン間の相対回転が大きいと、こうした特徴や特徴間の相関が向きによって変化し、マッチングが不安定になる。&lt;/p>
+&lt;p>一般的な対策は学習時にスキャンをランダムに回転させることだが、データ拡張では連続的な三次元回転空間 SO(3) を網羅できず、学習で現れなかった向きでは依然として性能が低下する。PARE-Net などの回転等変ネットワークはこの問題を緩和するが、近傍特徴の組み合わせには依然として固定の多層パーセプトロン（MLP）を用いており、すべての近傍に同じ相関モデルを適用する。さらに、2 つのスーパーポイント（粗くサンプリングした点で、それぞれがスキャンの局所 patch を代表する）が正しくマッチしていても、その内部の個々の点は誤って対応付けられうる。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="手法">手法&lt;/h2>
-&lt;p>本手法は粗から密への枠組みに従う。バックボーンが粗いスーパーポイント（スキャンの局所 patch をそれぞれ代表する疎な点集合）と密な点特徴を抽出し、まずスーパーポイントをマッチングしてから、マッチしたスーパーポイント patch の内部でのみ点をマッチングする。本論文はこのパイプラインの 2 か所を改良する。PAREConv-FPN バックボーン内の動的相関ネットワーク（DCN）が回転不変な手がかりから近傍特徴の組み合わせ方を決め、構造考慮型点マッチング（SAPM）モジュールが各 patch 内の点マッチングを精緻化する。&lt;/p>
+&lt;p>粗から密へのパイプラインに 2 つの変更を加える。動的相関ネットワークは回転不変な手がかりから近傍特徴の組み合わせ方を選び、構造考慮型点マッチングはマッチした各 patch の内部で点の対応を精緻化する。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/anim-sapm.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="ネットワーク構成図：金と青の点群 P、Q が PAREConv-FPN バックボーンに入り、スーパーポイントマッチングと複数の SAPM ブロックを経て姿勢仮説を出力する。下段の 2 つのパネルは動的相関ネットワークと構造考慮型点マッチングモジュールの詳細。" loading="lazy">
+&lt;/a>&lt;figcaption>手法の概要。DCN を組み込んだ PAREConv-FPN バックボーンが粗いスーパーポイントと密な点特徴を出力し、スーパーポイントのマッチが局所 patch を定め、SAPM が各 patch 内で密な対応関係を確立し、patch ごとの SVD による仮説 (R_i, t_i) のうち最良のものが最終的な変換となる。論文の図 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>本手法は粗から密への枠組みに従う。バックボーンが粗いスーパーポイント（スキャンの局所 patch をそれぞれ代表する疎な点集合）と密な点特徴を抽出し、まずスーパーポイントをマッチングしてから、マッチしたスーパーポイント patch の内部でのみ点をマッチングする。本論文はこのパイプラインの 2 か所を改良する。PAREConv-FPN バックボーン内の動的相関ネットワーク（DCN）が回転不変な手がかりから近傍特徴の組み合わせ方を決め、構造考慮型点マッチング（SAPM）モジュールが各 patch 内の点マッチングを精緻化する。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>回転した入力。&lt;/strong> 2 つのスキャンは任意の相対回転をもつ。その向きが学習時に現れなかった場合でも、ネットワークは両者間の剛体変換を推定しなければならない。&lt;/li>
 &lt;li>&lt;strong>回転不変な手がかり。&lt;/strong> 各点とその最近傍について、ベクトルニューロンエンコーダが相対オフセット、近傍の平均オフセット、両者の外積から特徴を構成する。これらの特徴はスキャンとともに回転するが、そのノルムは変わらないため、ノルムを回転不変な記述子として用いる。&lt;/li>
@@ -16,15 +32,13 @@
 &lt;li>&lt;strong>patch 内の文脈。&lt;/strong> マッチした各スーパーポイントペアが 2 つの局所 patch を定める。SAPM は各点の記述子を自身の patch 上の線形自己注意で精緻化し、計算量は patch サイズに対して線形である。別のスーパーポイントのほうに近い点はマスクで除外する。&lt;/li>
 &lt;li>&lt;strong>一貫したマッチングと姿勢。&lt;/strong> patch の類似度行列に対する行方向・列方向のマスク付き softmax を、点ごとの信頼度スコアと統合する。両方向で上位 k に入る要素を密な対応とする。各 patch から SVD で姿勢仮説を求め、特徴ベースの仮説選択器が最良のものを残す。RANSAC は用いない。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="ネットワーク構成図：金と青の点群 P、Q が PAREConv-FPN バックボーンに入り、スーパーポイントマッチングと複数の SAPM ブロックを経て姿勢仮説を出力する。下段の 2 つのパネルは動的相関ネットワークと構造考慮型点マッチングモジュールの詳細。" loading="lazy">
-&lt;/a>&lt;figcaption>手法の概要。DCN を組み込んだ PAREConv-FPN バックボーンが粗いスーパーポイントと密な点特徴を出力し、スーパーポイントのマッチが局所 patch を定め、SAPM が各 patch 内で密な対応関係を確立し、patch ごとの SVD による仮説 (R_i, t_i) のうち最良のものが最終的な変換となる。論文の図 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="結果">結果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>レジストレーション再現率（位置合わせ後の RMSE が 0.2 m 未満のスキャンペアの割合）は 3DMatch で 95.4 %、3DLoMatch で 79.6 %&lt;/strong>。3DLoMatch の結果は比較手法の中で最高（表 3）。&lt;br>&lt;strong>変換再現率（回転誤差 15° 未満かつ並進誤差 0.3 m 未満のペアの割合）は 3DLoMatch で 82.3 %、回転を加えた 3DLoMatch で 82.7 %&lt;/strong>。FCGF は回転を加えると回転なしの 3DLoMatch より 15.1 ポイント低下する（表 4）。&lt;br>&lt;strong>KITTI での回転誤差 0.21°&lt;/strong> は比較手法の中で最小。並進誤差は 4.8 cm、再現率は 99.8 %（表 2）。&lt;/aside>
-&lt;p>3DMatch と 3DLoMatch は屋内ベンチマークで、重複率はそれぞれ 30 % 超と 10 %–30 %。KITTI は屋外の走行スキャンからなる。3DMatch では、RANSAC ベースで最良の BUFFER-X（95.6 %）に近く、DFAT と PARE-Net（いずれも 94.9 %）をわずかに上回る。独自の推定器を RANSAC に置き換えても 95.2 % と 79.3 % を保つ。3DLoMatch に任意の回転を加えると、FCGF や Predator など主に回転拡張に頼る手法は変換再現率が低下するのに対し、本手法を含む回転不変・等変な設計の手法は安定している。KITTI では CAST のほうが並進誤差は低い（2.5 cm）が、回転誤差は本手法が最小である。KITTI でのアブレーションでは、DCN と SAPM はそれぞれ単独でも誤差を減らし、両者を組み合わせると回転誤差は 0.239° から 0.211° に、並進誤差は 5.5 cm から 4.8 cm に下がる（表 6）。モデルのパラメータ数は 4.04 M、RTX 4090 での処理時間は 100.29 ms で、CAST（129.80 ms）や PARE-Net（122.80 ms）より速い（表 5）。&lt;/p>
-&lt;p>著者らは 2 つの限界を挙げている。重複率が極端に低い場合は粗いスーパーポイントのマッチが誤りうること、高度に反復的な構造は曖昧な記述子を生み、仮説選択を誤らせうることである。&lt;/p>
+&lt;p>任意の回転を加えても変換再現率は安定しているが、主にデータ拡張に頼る手法では再現率が低下する。著者らは、重複率が極端に低い場合や高度に反復的な構造では依然として誤りうると述べている。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/anim-rotation.js" data-lang="ja" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" alt="青と金の屋内スキャンペア 3 組のグリッド：入力、真値、GeoTransformer、PARE-Net、CAST、提案手法によるレジストレーション結果。" loading="lazy">
@@ -34,4 +48,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" alt="青と金のスキャン間の点レベル対応関係 2 行。緑の線は正しいマッチ、赤の線は誤ったマッチ。インライア率は左で 61.2 % と 62.6 %、右で 75.0 % と 74.8 %。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) PARE-Net の点マッチングと (b) 構造考慮型点マッチングによる点レベルの対応関係。インライア率（IR）は 61.2 % から 75.0 %、62.6 % から 74.8 % に向上。論文の図 7。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>詳細を表示&lt;/summary>
+&lt;div class="more-body">
+&lt;p>3DMatch と 3DLoMatch は屋内ベンチマークで、重複率はそれぞれ 30 % 超と 10 %–30 %。KITTI は屋外の走行スキャンからなる。3DMatch では、RANSAC ベースで最良の BUFFER-X（95.6 %）に近く、DFAT と PARE-Net（いずれも 94.9 %）をわずかに上回る。独自の推定器を RANSAC に置き換えても 95.2 % と 79.3 % を保つ。3DLoMatch に任意の回転を加えると、FCGF や Predator など主に回転拡張に頼る手法は変換再現率が低下するのに対し、本手法を含む回転不変・等変な設計の手法は安定している。KITTI では CAST のほうが並進誤差は低い（2.5 cm）が、回転誤差は本手法が最小である。KITTI でのアブレーションでは、DCN と SAPM はそれぞれ単独でも誤差を減らし、両者を組み合わせると回転誤差は 0.239° から 0.211° に、並進誤差は 5.5 cm から 4.8 cm に下がる（表 6）。モデルのパラメータ数は 4.04 M、RTX 4090 での処理時間は 100.29 ms で、CAST（129.80 ms）や PARE-Net（122.80 ms）より速い（表 5）。&lt;/p>
+&lt;p>著者らは 2 つの限界を挙げている。重複率が極端に低い場合は粗いスーパーポイントのマッチが誤りうること、高度に反復的な構造は曖昧な記述子を生み、仮説選択を誤らせうることである。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

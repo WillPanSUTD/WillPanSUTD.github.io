@@ -25,6 +25,16 @@ export default function mount(el, { kit, lang }) {
         "单块 GPU 每秒处理 332 亿像素（33.2 Gpixel/s），作者认为足以用于实时视频和生物医学图像处理。",
       ],
     },
+    ja: {
+      title: "同じ画像で 3,000 回反復（図 3）", cpu: "CPU", gpu: "GPU（PCF）",
+      clock: "経過時間", it: "反復回数", fin: (s) => `完了 ≈ ${s} 秒`,
+      cap: [
+        "同じ画像、同じフィルタ、3,000 回反復：CPU 上の元の曲率フィルタと 1 枚の GPU 上の PCF を比べる（図 3）。",
+        "GPU は 3,000 回の反復を約 6 秒で終える。",
+        "同じ処理に CPU は約 87 秒かかる。",
+        "1 枚の GPU で毎秒 332 億画素を処理でき、著者らはリアルタイム映像や生体医用画像に十分な速さと判断している。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();

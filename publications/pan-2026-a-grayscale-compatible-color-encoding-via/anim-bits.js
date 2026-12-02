@@ -23,6 +23,15 @@ export default function mount(el, { kit, lang }) {
         "H4S4（8 位）：40.64 dB，ΔE00 为 1.63，而高字节仍严格等于 BT.601 灰度（论文表 VIII）。",
       ],
     },
+    ja: {
+      grid: "ヒントで表せる色相 × 彩度の段階数", psnr: "そのヒントでの Kodak 24 PSNR（dB）",
+      bits: "ヒントのビット数", names: ["グレーのみ", "H1S1", "H2S2", "H3S3", "H4S4"],
+      cap: [
+        "ヒントなし（0 ビット）では U-Net はグレーしか見えない：Kodak 24 で 23.89 dB、出力はほぼグレースケールのまま。",
+        "2 ビット増えるごとに色相と彩度の段階数がそれぞれ倍になる：2、4、6 ビットで 27.97、32.53、36.73 dB。",
+        "H4S4（8 ビット）：40.64 dB、ΔE00 1.63。上位バイトは BT.601 のグレーと厳密に一致したまま（表 VIII）。",
+      ],
+    },
   }, lang);
 
   const { ink, body, accent, mute, rule } = kit.palette();
