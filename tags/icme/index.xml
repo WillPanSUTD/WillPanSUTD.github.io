@@ -1,13 +1,28 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>ICME | Wei Pan</title><link>https://willpan.xyz/tags/icme/</link><atom:link href="https://willpan.xyz/tags/icme/index.xml" rel="self" type="application/rss+xml"/><description>ICME</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>en-us</language><lastBuildDate>Sat, 01 Jul 2023 00:00:00 +0000</lastBuildDate><item><title>Weighted Point Cloud Normal Estimation</title><link>https://willpan.xyz/publications/wang-2023-weighted-normal/</link><pubDate>Sat, 01 Jul 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/publications/wang-2023-weighted-normal/</guid><description>&lt;h2 id="the-problem">The problem&lt;/h2>
-&lt;p>Raw point clouds from scanners carry no normals and are often corrupted by noise, yet accurate normals help downstream tasks such as noise filtering and surface reconstruction. The classic approach, PCA, computes each point&amp;rsquo;s normal from the covariance of its neighbours; it is simple but tends to blur details and is fragile on noisy data. Learning-based regressors such as PCPNet and Nesti-Net are more robust to noise, but they ignore that neighbouring points contribute differently to the central point&amp;rsquo;s normal, which can make them inaccurate on complex surfaces. Surface-fitting methods such as DeepFit and AdaFit adapt well to complicated geometry but become less robust under severe noise.&lt;/p>
+&lt;p>Raw scans carry no normals and are often noisy. PCA blurs details and is fragile under noise, learned regressors treat every neighbour of a point as equally relevant, and surface-fitting networks lose robustness under severe noise.&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" alt="A yellow point cloud of a 3D model with a circled patch; panel (a) regresses the patch normal with uniform weights and the red predicted arrow deviates from the green ground truth; panel (b) colours the points by weight and the red arrow nearly matches the green; error maps (c) and (d) show much less error for the weighted version." loading="lazy">
 &lt;/a>&lt;figcaption>Regressing a patch&amp;rsquo;s normal with uniform weights (a) gives a larger normal error (c) than predicting point-wise weights first and regressing with them (b, d). Fig. 1 of the paper.&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>More details&lt;/summary>
+&lt;div class="more-body">
+&lt;p>Raw point clouds from scanners carry no normals and are often corrupted by noise, yet accurate normals help downstream tasks such as noise filtering and surface reconstruction. The classic approach, PCA, computes each point&amp;rsquo;s normal from the covariance of its neighbours; it is simple but tends to blur details and is fragile on noisy data. Learning-based regressors such as PCPNet and Nesti-Net are more robust to noise, but they ignore that neighbouring points contribute differently to the central point&amp;rsquo;s normal, which can make them inaccurate on complex surfaces. Surface-fitting methods such as DeepFit and AdaFit adapt well to complicated geometry but become less robust under severe noise.&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="how-it-works">How it works&lt;/h2>
 &lt;p>The method regresses the normal of each point from a local patch around it, and it learns to weight the points of that patch by how relevant they are to the central point. Training has two stages: a contrastive pre-training stage that teaches the point encoder and weight regressor to relate patches to normals, and a normal estimation stage that fine-tunes them together with a normal regressor.&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/explainer.js" data-lang="en" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-ablation.js" data-lang="en" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="Pipeline diagram. Left, contrastive pre-training: an input patch and a ground-truth normal are normalised and rotated, passed through a point encoder with weight regressor and a normal encoder, then projection heads, giving z_i and z_j for contrastive training. Right, weighted normal regression: the pre-trained point encoder and weight regressor produce weighted features for a normal regressor that outputs the predicted normal after rotation by R inverse." loading="lazy">
+&lt;/a>&lt;figcaption>Method overview: dual-branch contrastive pre-training (left) and weighted normal regression with the pre-trained point encoder and weight regressor (right). Fig. 2 of the paper.&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>More details&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>A local patch.&lt;/strong> For each point, the patch contains its N nearest neighbours (N = 700 in the experiments). The patch is normalised to a unit sphere and aligned with a rotation R computed by PCA on the patch.&lt;/li>
 &lt;li>&lt;strong>Uniform weights fall short.&lt;/strong> Regressing the normal with every point weighted equally lets less relevant neighbours pull the estimate away from the true normal.&lt;/li>
@@ -15,15 +30,13 @@
 &lt;li>&lt;strong>Contrastive pre-training.&lt;/strong> A second branch encodes the central point&amp;rsquo;s ground-truth normal with MLPs. Both features pass through projection heads, and a temperature-scaled cross-entropy loss pulls each patch–normal pair together while pushing apart the other pairs in the batch. The weight loss is added to this loss.&lt;/li>
 &lt;li>&lt;strong>Weighted normal regression.&lt;/strong> The pre-trained encoder and weight regressor are fine-tuned with a normal regressor of fully connected layers, trained with a cosine loss plus the weight loss. The predicted normal is normalised and rotated back with R⁻¹.&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="Pipeline diagram. Left, contrastive pre-training: an input patch and a ground-truth normal are normalised and rotated, passed through a point encoder with weight regressor and a normal encoder, then projection heads, giving z_i and z_j for contrastive training. Right, weighted normal regression: the pre-trained point encoder and weight regressor produce weighted features for a normal regressor that outputs the predicted normal after rotation by R inverse." loading="lazy">
-&lt;/a>&lt;figcaption>Method overview: dual-branch contrastive pre-training (left) and weighted normal regression with the pre-trained point encoder and weight regressor (right). Fig. 2 of the paper.&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="results">Results&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>Average normal-angle RMSE 17.42°&lt;/strong> over the four noise levels of the PCPNet shapes with Gaussian noise, the lowest of all compared methods (AdaFit 17.66°, DeepFit 18.14°, best PCA setting 20.23°) (Table I).&lt;br>&lt;strong>Lowest error at the 0.60 %, 0.84 % and 1.20 % noise levels&lt;/strong> (noise as a share of the bounding-box diagonal), e.g. 21.48° vs 21.94° for AdaFit at 1.20 % (Table I).&lt;br>On the PCPNet validation set, the full pipeline reaches &lt;strong>14.46°&lt;/strong>, against 21.15° for the baseline trained with the cosine loss alone (Table II).&lt;/aside>
-&lt;p>The synthetic test set contains 19 PCPNet shapes, each with four Gaussian noise levels (0.36 %, 0.6 %, 0.84 % and 1.2 % of the bounding-box diagonal); the method is compared with PCA, the surface-fitting methods DI (Deep Iterative), DeepFit and AdaFit, and the regression methods PCPNet and Nesti-Net. At the lowest noise level DeepFit is slightly ahead (13.18° vs 13.25°); the method&amp;rsquo;s advantage appears as the noise grows. The ablation shows that both ideas matter: without the weight regression the error is 14.70°, and without the contrastive pre-training it is 18.21°.&lt;/p>
-&lt;p>On raw scans from the Kinect Fusion dataset, compared against the clean normals the dataset provides, the method has lower error than AdaFit and Nesti-Net on the three shapes shown. On the Paris-rue-Madame street scans, where no ground truth exists, its normals are tidier on complex areas such as a window lattice while keeping features such as a building eave and a car light. Used as input to point cloud filtering, its normals give the best filtering result by Chamfer distance, and in Poisson reconstruction of a sharp Star shape they give a more accurate tip.&lt;/p>
+&lt;p>At the lowest noise level DeepFit is slightly ahead (13.18° against 13.25°); the weighted method&amp;rsquo;s advantage appears as the noise grows.&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-noise.js" data-lang="en" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="Grid of Boxunion shapes coloured by normal error from blue (low) to red (high), at 0.60 %, 0.84 % and 1.20 % noise, for Ours, AdaFit, DeepFit and Nesti-Net, with the RMSE under each; Ours has the lowest number in every row." loading="lazy">
@@ -38,4 +51,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" alt="Street-scene point clouds of a building facade and parked cars rendered as surfels coloured by normal orientation, with zoomed boxes, for Ours, AdaFit, DeepFit and Nesti-Net." loading="lazy">
 &lt;/a>&lt;figcaption>Estimated normals on Paris-rue-Madame street scans, coloured by orientation, with zoomed regions. Fig. 5 of the paper.&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>More details&lt;/summary>
+&lt;div class="more-body">
+&lt;p>The synthetic test set contains 19 PCPNet shapes, each with four Gaussian noise levels (0.36 %, 0.6 %, 0.84 % and 1.2 % of the bounding-box diagonal); the method is compared with PCA, the surface-fitting methods DI (Deep Iterative), DeepFit and AdaFit, and the regression methods PCPNet and Nesti-Net. At the lowest noise level DeepFit is slightly ahead (13.18° vs 13.25°); the method&amp;rsquo;s advantage appears as the noise grows. The ablation shows that both ideas matter: without the weight regression the error is 14.70°, and without the contrastive pre-training it is 18.21°.&lt;/p>
+&lt;p>On raw scans from the Kinect Fusion dataset, compared against the clean normals the dataset provides, the method has lower error than AdaFit and Nesti-Net on the three shapes shown. On the Paris-rue-Madame street scans, where no ground truth exists, its normals are tidier on complex areas such as a window lattice while keeping features such as a building eave and a car light. Used as input to point cloud filtering, its normals give the best filtering result by Chamfer distance, and in Poisson reconstruction of a sharp Star shape they give a more accurate tip.&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

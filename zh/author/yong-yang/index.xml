@@ -78,16 +78,32 @@
 &lt;p>&lt;strong>局限。&lt;/strong> 在预处理后加入 σ = 0.1 mm 的高斯噪声，融合覆盖率就降到 62.5%。失败是离散发生的：单个视角整体失败，而不是逐渐变差。因此作者要求在融合前对每个视角检查其相对 CAD 的 &lt;a href="mailto:Coverage@0.5">Coverage@0.5&lt;/a> mm。另外六个工件主要靠目视评估，拼接看起来正确。其中一个自由曲面零件覆盖率达 96.9%，但参考是由扫描数据拼成的；一块安装板为 68.4%。孔位呈对称分布的零件，以及以大平面为主、呈三重旋转对称的零件会失败，仅凭表面距离无法区分其对称的位姿。&lt;/p>
 &lt;/div>
 &lt;/details></description></item><item><title>Depth-adaptive calibration of line-laser 3D measurement systems using rational polynomial mapping and depth-independent misalignment compensation</title><link>https://willpan.xyz/zh/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>线激光轮廓仪通过三角测量获取表面形貌：相机观察物体上的激光光条，把每个光条像素 (u, v) 转换为激光平面内的物理坐标 (X, Z)。再在运动平台扫描工件的过程中逐帧拼接这些轮廓，得到完整的三维点云。因此测量精度取决于标定，而在整个工作景深内，有两类不同的误差会降低精度。&lt;/p>
-&lt;p>第一类是内部误差。传统标定建立在单平面单应性之上，即严格线性的像素—物理坐标映射。在实际系统中，升降台的轻微倾斜、靶标的局部不平整、径向与切向镜头畸变以及光条中心提取噪声，都会使观测偏离理想透视模型，纯单应性无法表示这种非线性偏差。第二类是外部误差。若传感器与运动轴没有对准，拼接点云就会带有系统性的剪切畸变，原本正交的矩形变成平行四边形。这种剪切无法通过调整内参或畸变系数消除，而为每个深度单独设置补偿参数又会使参数数量成倍增加。现有流程通常只处理内部映射或外部安装几何中的一项，很少对二者在整个景深内的联合影响建模。&lt;/p>
+&lt;p>线激光轮廓仪把光条像素换算为物理坐标，精度由标定决定。两类误差在景深范围内侵蚀精度：单平面单应性跟不上随深度变化的非线性；传感器与运动轴不对齐时，拼接点云会被剪切成平行四边形。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-problem.webp" alt="两幅灰度棋盘格扫描图，其中 4×4 的格子用红线勾出。左图标注 Proper installation：勾出的格子构成规则的方形网格。右图标注 Tilted installation：勾出的区域发生畸变，水平线倾斜，角点不再是直角。" loading="lazy">
 &lt;/a>&lt;figcaption>正常安装（左）与倾斜安装（右）下扫描的棋盘格。安装倾斜使重建出的网格变成平行四边形。论文图 2(b)。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>线激光轮廓仪通过三角测量获取表面形貌：相机观察物体上的激光光条，把每个光条像素 (u, v) 转换为激光平面内的物理坐标 (X, Z)。再在运动平台扫描工件的过程中逐帧拼接这些轮廓，得到完整的三维点云。因此测量精度取决于标定，而在整个工作景深内，有两类不同的误差会降低精度。&lt;/p>
+&lt;p>第一类是内部误差。传统标定建立在单平面单应性之上，即严格线性的像素—物理坐标映射。在实际系统中，升降台的轻微倾斜、靶标的局部不平整、径向与切向镜头畸变以及光条中心提取噪声，都会使观测偏离理想透视模型，纯单应性无法表示这种非线性偏差。第二类是外部误差。若传感器与运动轴没有对准，拼接点云就会带有系统性的剪切畸变，原本正交的矩形变成平行四边形。这种剪切无法通过调整内参或畸变系数消除，而为每个深度单独设置补偿参数又会使参数数量成倍增加。现有流程通常只处理内部映射或外部安装几何中的一项，很少对二者在整个景深内的联合影响建模。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>该方法把两类误差放在两个独立阶段中处理。内部阶段是一次性的出厂标定，确定每帧轮廓内的像素—物理坐标映射；外部阶段是现场补偿，消除拼接点云中的安装剪切。两个阶段由一个自动化、运动触发的流程串联起来，无需人工多姿态摆放靶标。&lt;/p>
+&lt;p>分两个独立阶段：一个跨整个深度范围拟合的有理多项式映射（22 个系数）负责像素到物理坐标的换算；一个与深度无关的逆旋转消除安装剪切。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/anim-order.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="两行流程图。Stage 1（出厂标定）：Z 轴位移台上的相机和激光器、多个 Z 位置的棋盘格图像堆栈、激光开/关图像、(u, v) 特征提取、X 和 Z 的有理多项式公式，以及标注 22 RPC 的方框。Stage 2（现场补偿）：扫描棋盘格靶标、将角点映射到彩色深度图、标有 α、β、γ 的偏转角示意、包含 R x、R y、R z 的坐标校正公式，以及校正前后的棋盘格图像。" loading="lazy">
+&lt;/a>&lt;figcaption>端到端流程。第一阶段（出厂标定）：在 Z 轴位移台上进行多深度采集，获取激光开/关图像对，提取特征并拟合 22 个 RPC 系数。第二阶段（现场补偿）：把扫描得到的棋盘格映射到深度图，计算偏转角，再用逆旋转校正坐标。论文图 5。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>该方法把两类误差放在两个独立阶段中处理。内部阶段是一次性的出厂标定，确定每帧轮廓内的像素—物理坐标映射；外部阶段是现场补偿，消除拼接点云中的安装剪切。两个阶段由一个自动化、运动触发的流程串联起来，无需人工多姿态摆放靶标。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>覆盖整个深度范围采样。&lt;/strong> 相机和线激光器安装在精密 Z 轴位移台上，位移台按预设位置依次移动。在每个高度，系统采集一组激光开/关图像对，得到干净的光条中心线。实验中共采样 Z&lt;sub>1&lt;/sub>–Z&lt;sub>6&lt;/sub> 六个深度，间隔 30 mm，覆盖 150 mm 范围；其中五个深度用于拟合，Z&lt;sub>3&lt;/sub> 留作测试。&lt;/li>
 &lt;li>&lt;strong>拟合一个有理多项式映射。&lt;/strong> 模型保留透视（单应性）主干，并在高度方向叠加二元三次残差。合并为单一比值后，它以三次分子和共用的线性分母把 (u, v) 分别映射到 X 和 Z，共 22 个系数。交叉相乘后问题变为线性，所有训练深度的对应点组成一个超定方程组，用最小二乘求解。&lt;/li>
@@ -95,21 +111,18 @@
 &lt;li>&lt;strong>测量 α 和 γ。&lt;/strong> 对空载平台的扫描结果做 RANSAC 直线拟合，得到参考线 L。横滚角由名义高度为 H、宽度为 W 的标准高度块求得：α = arctan((H′ − H) / W)，其中 H′ 为其上表面到 L 的实测平均高度。偏航角由棋盘格求得：要求校正后格子的相邻边相互垂直，可得到关于 sin γ 的二次方程。对每个内部 2 × 2 角点单元分别求解，取中位数作为结果。&lt;/li>
 &lt;li>&lt;strong>一次逆旋转，适用于所有深度。&lt;/strong> 每个点都按 Z–Y–X 顺序经过逆旋转 R&lt;sub>x&lt;/sub>(α) R&lt;sub>y&lt;/sub>(β) R&lt;sub>z&lt;/sub>(γ)；当 β = 0 时简化为 R&lt;sub>x&lt;/sub>(α) R&lt;sub>z&lt;/sub>(γ)。该校正与深度无关，因此只需在 Z&lt;sub>3&lt;/sub> 估计一次角度，即可在整个测量体积内复用。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="两行流程图。Stage 1（出厂标定）：Z 轴位移台上的相机和激光器、多个 Z 位置的棋盘格图像堆栈、激光开/关图像、(u, v) 特征提取、X 和 Z 的有理多项式公式，以及标注 22 RPC 的方框。Stage 2（现场补偿）：扫描棋盘格靶标、将角点映射到彩色深度图、标有 α、β、γ 的偏转角示意、包含 R x、R y、R z 的坐标校正公式，以及校正前后的棋盘格图像。" loading="lazy">
-&lt;/a>&lt;figcaption>端到端流程。第一阶段（出厂标定）：在 Z 轴位移台上进行多深度采集，获取激光开/关图像对，提取特征并拟合 22 个 RPC 系数。第二阶段（现场补偿）：把扫描得到的棋盘格映射到深度图，计算偏转角，再用逆旋转校正坐标。论文图 5。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在留作测试的深度 Z&lt;sub>3&lt;/sub> 上，X、Z 方向平均绝对误差较 HALCON 标定基线分别降低 17.5% 和 11.8%&lt;/strong>：8.745 对 10.600 µm，3.820 对 4.332 µm（表 5）。&lt;br>&lt;strong>倾斜安装下 25° 标准角度块的测量角度误差：0.7591° → 0.0387°&lt;/strong>（与 25° 的偏差，深度均值），降低 94.90%（表 7）。&lt;br>&lt;strong>倾斜安装下棋盘格正交误差：10.007° → 0.309°&lt;/strong>（相邻边偏离垂直的角度，深度均值），降低 96.92%（表 8）。&lt;/aside>
-&lt;p>所有实验均使用一台商用线激光轮廓仪（OPT-LPF2-006-01），配合可编程 Z 轴位移台和推扫平台。真值来自经过认证的标准件：带 49 × 49 点阵（间距 1 mm）的网格畸变靶标、25 mm 方格的金属棋盘格、25° 标准角度块和高度块。在内部阶段，HALCON 基线与所提映射使用相同的图像堆栈、相同的光条中心提取器和相同的训练/测试深度划分。除平均绝对误差降低外，所提映射还使 X、Z 方向的重复性分别提升 33.8% 和 70.0%。提升最大的是 Z 方向重复性，它对高度方向的非线性最敏感，而三次残差正是为吸收这种非线性而设计的。&lt;/p>
-&lt;p>残差阶数实验支持选择三次：二次残差欠拟合；四次残差的训练误差最低，但其测试误差升至 X 方向 12.155 µm、Z 方向 5.130 µm，而三次残差为 8.745 µm 和 3.820 µm（表 11）。&lt;/p>
+&lt;p>所有实验只用了一台商用轮廓仪，作者把结论限定在这台设备及其工作距离范围内。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/anim-sweep.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" alt="两幅柱状图。左图（越低越好）：灰色为 HALCON 基线，蓝色为所提方法，R X 为 7.18 对 4.75，R Z 为 0.82 对 0.25，MAE X 为 10.60 对 8.74，MAE Z 为 4.33 对 3.82，单位为微米。右图（越高越好）：相对提升分别为 33.8%、70.0%、17.5% 和 11.8%。" loading="lazy">
 &lt;/a>&lt;figcaption>测试深度 Z&lt;sub>3&lt;/sub> 上的内部标定精度：(a) HALCON 基线与所提 RPC 映射的重复性 R 和平均绝对误差，单位 µm；(b) 所提映射的相对提升。论文图 8。&lt;/figcaption>
 &lt;/figure>
-&lt;p>在外部阶段，传感器被有意倾斜安装（横滚角 α ≈ 5°，偏航角 γ ≈ 10°），并在全部六个深度上按三种状态测量：正常安装、倾斜未补偿、倾斜并补偿，每种状态重复 10 次。与正常安装相比，倾斜使角度块误差放大 18.84 倍，正交误差放大 31.87 倍。使用在 Z&lt;sub>3&lt;/sub> 估计后固定的角度进行补偿后，两项误差都回到正常安装水平（分别为其 0.96 倍和 0.98 倍）。逐深度的误差降幅在角度块测量中保持在 94.69%–95.04%，在棋盘格正交性测量中保持在 96.87%–96.97%，同一补偿器无需重新调参即可适用于每个深度。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" alt="左图：Z1 至 Z6 各深度正交误差的对数坐标折线图。红色的倾斜未补偿曲线保持在 10° 附近；灰色虚线的正常安装曲线与蓝色的倾斜补偿曲线在 0.3° 附近重合。右图：各深度误差降幅柱状图，介于 96.87% 与 96.97% 之间，虚线表示均值 96.92%。" loading="lazy">
@@ -120,13 +133,38 @@
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-clouds.webp" alt="六幅按高度着色的棋盘格高度图，棋盘格上放着一根细长的红色条块，排成两行三列，列标为 Z1、Z2、Z3。上行标注 Uncompensated，下行标注 Compensated。" loading="lazy">
 &lt;/a>&lt;figcaption>棋盘格加角度块场景在 Z&lt;sub>1&lt;/sub>–Z&lt;sub>3&lt;/sub> 深度处的拼接点云，上行未补偿，下行已补偿。未补偿时，网格被剪切成非正交的平行四边形；补偿后恢复为正交网格。红色物体为 25° 标准角度块。裁剪自论文图 14（原图包含全部六个深度）。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>所有实验均使用一台商用线激光轮廓仪（OPT-LPF2-006-01），配合可编程 Z 轴位移台和推扫平台。真值来自经过认证的标准件：带 49 × 49 点阵（间距 1 mm）的网格畸变靶标、25 mm 方格的金属棋盘格、25° 标准角度块和高度块。在内部阶段，HALCON 基线与所提映射使用相同的图像堆栈、相同的光条中心提取器和相同的训练/测试深度划分。除平均绝对误差降低外，所提映射还使 X、Z 方向的重复性分别提升 33.8% 和 70.0%。提升最大的是 Z 方向重复性，它对高度方向的非线性最敏感，而三次残差正是为吸收这种非线性而设计的。&lt;/p>
+&lt;p>残差阶数实验支持选择三次：二次残差欠拟合；四次残差的训练误差最低，但其测试误差升至 X 方向 12.155 µm、Z 方向 5.130 µm，而三次残差为 8.745 µm 和 3.820 µm（表 11）。&lt;/p>
+&lt;p>在外部阶段，传感器被有意倾斜安装（横滚角 α ≈ 5°，偏航角 γ ≈ 10°），并在全部六个深度上按三种状态测量：正常安装、倾斜未补偿、倾斜并补偿，每种状态重复 10 次。与正常安装相比，倾斜使角度块误差放大 18.84 倍，正交误差放大 31.87 倍。使用在 Z&lt;sub>3&lt;/sub> 估计后固定的角度进行补偿后，两项误差都回到正常安装水平（分别为其 0.96 倍和 0.98 倍）。逐深度的误差降幅在角度块测量中保持在 94.69%–95.04%，在棋盘格正交性测量中保持在 96.87%–96.97%，同一补偿器无需重新调参即可适用于每个深度。&lt;/p>
 &lt;p>两个阶段缺一不可。关闭外部补偿器时，映射误差与完整流程相当，但角度误差和正交误差仍停留在未补偿水平。采用 HALCON 映射加外部补偿器时，几何误差降至 0.0506° 和 0.519°，但仍高于完整流程的 0.0387° 和 0.309°，且映射误差回到基线水平（表 10）。补偿器在超出厂商名义 5° 安装公差时依然有效：在深度 Z&lt;sub>3&lt;/sub>、偏航角约 10° 的条件下把横滚角逐步增大到 20°，校正后的角度误差保持在 0.037°–0.101°，正交误差保持在 0.16°–0.59°（表 9）。一次完整标定中的数值计算约需 2.3 s，约 11 分钟的总耗时主要花在物理扫描上（表 12）。&lt;/p>
-&lt;p>作者将上述结果的适用范围限定在所测试的单台设备及其工作距离范围内。在第二台相机上的验证、更多标准角度，以及独立重新安装后所估计角度的重复性，留待后续工作。&lt;/p></description></item><item><title>A Reversible Grayscale Method Based on Bit-Field Multi-Channel Fusion Encoding</title><link>https://willpan.xyz/zh/publications/wang-2025-a-reversible-grayscale-method-based-on/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/wang-2025-a-reversible-grayscale-method-based-on/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>作者将上述结果的适用范围限定在所测试的单台设备及其工作距离范围内。在第二台相机上的验证、更多标准角度，以及独立重新安装后所估计角度的重复性，留待后续工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>A Reversible Grayscale Method Based on Bit-Field Multi-Channel Fusion Encoding</title><link>https://willpan.xyz/zh/publications/wang-2025-a-reversible-grayscale-method-based-on/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/wang-2025-a-reversible-grayscale-method-based-on/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>可逆灰度图像必须携带足够的颜色信息，才能恢复原始 RGB 图像。传统数据隐藏方法需要附加变换域约束或辅助通道，深度网络则推理延迟大、模型大，还依赖训练数据。&lt;/p>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>灰度图像能降低计算复杂度、存储和传输开销，因而应用广泛。但在许多应用中，后续仍需要找回原始颜色，这就要求转换可逆：灰度图像本身必须携带足够的颜色信息，以便恢复出 RGB 图像。&lt;/p>
 &lt;p>直方图平移、小波包数据隐藏等传统可逆灰度化方法，把颜色线索嵌入亮度通道，通常需要附加变换域约束或多个辅助通道，增加了计算量和内存开销。深度学习方法的重建保真度较高，但推理延迟大、模型体积大、可解释性有限，并且强烈依赖训练数据。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>该方法无需训练。每个 RGB 像素先转换到 HSV 颜色空间，把色度部分（色调 H、饱和度 S）与亮度部分（明度 V）分开；三个分量分别量化为 a、b、c 位（a + b + c = 16），并按 H、S、V 从高位到低位的顺序写入一个 16 位灰度像素的各个位域。解码时用移位和掩码把各字段读回。整个流程只用到量化和位运算，除量化误差外完全可逆。&lt;/p>
+&lt;p>无需训练：把每个像素的色调、饱和度和明度量化后并排写入一个 16 位灰度值的不同位段，解码时用移位和掩码读回。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wang-2025-a-reversible-grayscale-method-based-on/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wang-2025-a-reversible-grayscale-method-based-on/anim-bits.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/figure-code-1-encoding-demo.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="流程图。上行：一张木桁架房屋的原始 RGB 照片依次经过 Normalize、RGB to HSV、Bit-field Encode 模块，得到可逆灰度图像。下行（红色）：灰度图像依次经过 Bit-field Decode、Fusion to HSV、HSV to RGB 模块，得到重建的 RGB 图像。" loading="lazy">
+&lt;/a>&lt;figcaption>可逆灰度化框架：编码（归一化、RGB 转 HSV、位域编码）把 RGB 图像转换为可逆灰度图像；解码（位域解码、融合为 HSV、HSV 转 RGB）恢复彩色图像。引自论文图 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>该方法无需训练。每个 RGB 像素先转换到 HSV 颜色空间，把色度部分（色调 H、饱和度 S）与亮度部分（明度 V）分开；三个分量分别量化为 a、b、c 位（a + b + c = 16），并按 H、S、V 从高位到低位的顺序写入一个 16 位灰度像素的各个位域。解码时用移位和掩码把各字段读回。整个流程只用到量化和位运算，除量化误差外完全可逆。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>归一化。&lt;/strong> 将 8 位 RGB 像素的三个通道除以 255，映射到 [0, 1]。&lt;/li>
 &lt;li>&lt;strong>RGB 转 HSV。&lt;/strong> 按标准公式得到以角度表示（0°–360°）的色调 H、饱和度 S 和明度 V，再把 H 缩放到 [0, 1)。&lt;/li>
@@ -134,31 +172,51 @@
 &lt;li>&lt;strong>量化与打包。&lt;/strong> H、S、V 先经过非线性（gamma）映射，以侧重人眼敏感的范围，再分别量化为 2&lt;sup>a&lt;/sup>、2&lt;sup>b&lt;/sup>、2&lt;sup>c&lt;/sup> 个等级，并按 I&lt;sub>G&lt;/sub> = (H&lt;sub>q&lt;/sub> ≪ (b + c)) | (S&lt;sub>q&lt;/sub> ≪ c) | V&lt;sub>q&lt;/sub> 打包，得到单通道的 16 位灰度图像。&lt;/li>
 &lt;li>&lt;strong>解码。&lt;/strong> 通过位掩码和移位取回 H&lt;sub>q&lt;/sub>、S&lt;sub>q&lt;/sub>、V&lt;sub>q&lt;/sub>，经反量化和标准的 HSV 转 RGB 变换，恢复出 8 位 RGB 像素。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-method.webp" alt="流程图。上行：一张木桁架房屋的原始 RGB 照片依次经过 Normalize、RGB to HSV、Bit-field Encode 模块，得到可逆灰度图像。下行（红色）：灰度图像依次经过 Bit-field Decode、Fusion to HSV、HSV to RGB 模块，得到重建的 RGB 图像。" loading="lazy">
-&lt;/a>&lt;figcaption>可逆灰度化框架：编码（归一化、RGB 转 HSV、位域编码）把 RGB 图像转换为可逆灰度图像；解码（位域解码、融合为 HSV、HSV 转 RGB）恢复彩色图像。引自论文图 1。&lt;/figcaption>
-&lt;/figure>
 &lt;p>(a, b, c) 的取值决定了精度在各通道之间如何分配。人眼对色调变化较为敏感，作者建议 a ≥ 5（32 个色调等级），以免出现明显色偏；c ≥ 6（64 个明度等级）可避免条带伪影；对颜色较少的图像，b 可以适当减小。由于色调是环形量，非线性量化可减小 0°/360° 附近的误差，Floyd–Steinberg 误差扩散则把剩余的量化误差在空间上分散开。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在 Kodak 上，方案 1 每幅图像编码 3.71 ms、解码 7.01 ms&lt;/strong>，而 IDN 为 175.30 / 125.24 ms，CNN-based 方法为 2486.75 / 2453.82 ms（表 II）。&lt;br>&lt;strong>方案 1 在 Kodak 上 PSNR 为 34.80 dB，SSIM 为 0.9726&lt;/strong>；越高越好，其中 PSNR 低于 IDN（42.16 dB）和 CNN-based 方法（37.40 dB）（表 II）。&lt;br>&lt;strong>方案 1 在 Urban100 / BSD500 / McMaster 上 PSNR 分别为 34.06 / 34.48 / 32.20 dB&lt;/strong>，编码和解码时间在 2.80–3.82 ms 之间（表 III）。&lt;/aside>
-&lt;p>实验在四个数据集上进行：Kodak PhotoCD（24 幅图像）、Urban100（100 幅城市场景）、BSD500（500 幅自然风景）和 McMaster（18 幅图像）。对比对象为两种基于学习的可逆灰度化方法 IDN 和 CNN-based 方法，评价指标包括 MAE、PSNR、SSIM、FSIM 和 LPIPS，计时平台为 AMD Ryzen 9 7945HX 与 NVIDIA GeForce RTX 4060。四种比特分配方案中，方案 1 (6, 4, 6) 的综合表现最均衡；方案 2 (5, 5, 6) 在 Kodak 上的 SSIM 为四者最高（0.9779）；方案 4 (6, 5, 5) 速度最快，编码 3.21 ms、解码 4.49 ms。在 Kodak 上，16 位文件也略小：方案 1 为 633.20 KB，IDN 为 721.47 KB，CNN-based 方法为 660.87 KB（表 II）。&lt;/p>
-&lt;p>速度优势是以保真度为代价的。在 Kodak 上，IDN 的 PSNR 为 42.16 dB，CNN-based 方法为 37.40 dB，而本方法为 34.80 dB；作者也指出，近期一种可逆数据隐藏方法报告的 PSNR 达到 43.69 dB。作者将本方法定位为面向边缘计算和嵌入式系统等资源受限场景的轻量、可解释方案，并计划通过自适应分配算法和可逆压缩来缩小质量差距，通过 FPGA/ASIC 实现进一步降低延迟。&lt;/p>
+&lt;p>速度的代价是保真度：在 Kodak 上 PSNR 为 34.80 dB，低于 IDN（42.16 dB）和基于 CNN 的方法（37.40 dB）。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2025-a-reversible-grayscale-method-based-on/anim-speed.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2025-a-reversible-grayscale-method-based-on/fig-results.webp" alt="三行 Kodak 照片（山间溪流、载着划桨者的黄色橡皮艇、彩绘房屋），每行依次为原图、本方法的灰度图像，以及 IDN、CNN-based 方法和本方法方案 2 的彩色重建结果。" loading="lazy">
 &lt;/a>&lt;figcaption>三幅 Kodak 图像的视觉对比：(k) 原图，(l) 本方法的灰度图像，(m) IDN，(n) CNN-based 方法，(o) 本方法（方案 2）。引自论文图 2。&lt;/figcaption>
-&lt;/figure></description></item><item><title>FPD: Fringe Photometric Deflectometry when Fringe Meets Photometric Stereo</title><link>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>许多工业零件的表面既不是纯粹的哑光面，也不是纯粹的镜面。以手机后盖为例，中间的标志高度反光，周围表面的镜面反射则较弱，而划痕、指纹脏污等缺陷在这两类区域上都需要检出。两种成熟的光学方法各自只能覆盖其中一半。光度立体（PS）利用多个光照方向下的图像恢复表面法向，在漫反射（朗伯）区域效果良好，但遇到镜面高光时性能下降。相位测量偏折术（PMD）通过正弦条纹的反射测量表面梯度，在镜面上精度很高，但在哑光区域由于条纹对比度低，数据并不可靠。&lt;/p>
-&lt;p>因此，当镜面高光或漫反射纹理占主导时，现有检测方法常常检测不到细微缺陷。此前把两类方法结合起来的工作很少：有的将摄影测量与 PS 结合，有的将线结构光与 PS 加权融合，但在高反光区域仍有困难。&lt;/p>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>实验在四个数据集上进行：Kodak PhotoCD（24 幅图像）、Urban100（100 幅城市场景）、BSD500（500 幅自然风景）和 McMaster（18 幅图像）。对比对象为两种基于学习的可逆灰度化方法 IDN 和 CNN-based 方法，评价指标包括 MAE、PSNR、SSIM、FSIM 和 LPIPS，计时平台为 AMD Ryzen 9 7945HX 与 NVIDIA GeForce RTX 4060。四种比特分配方案中，方案 1 (6, 4, 6) 的综合表现最均衡；方案 2 (5, 5, 6) 在 Kodak 上的 SSIM 为四者最高（0.9779）；方案 4 (6, 5, 5) 速度最快，编码 3.21 ms、解码 4.49 ms。在 Kodak 上，16 位文件也略小：方案 1 为 633.20 KB，IDN 为 721.47 KB，CNN-based 方法为 660.87 KB（表 II）。&lt;/p>
+&lt;p>速度优势是以保真度为代价的。在 Kodak 上，IDN 的 PSNR 为 42.16 dB，CNN-based 方法为 37.40 dB，而本方法为 34.80 dB；作者也指出，近期一种可逆数据隐藏方法报告的 PSNR 达到 43.69 dB。作者将本方法定位为面向边缘计算和嵌入式系统等资源受限场景的轻量、可解释方案，并计划通过自适应分配算法和可逆压缩来缩小质量差距，通过 FPGA/ASIC 实现进一步降低延迟。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>FPD: Fringe Photometric Deflectometry when Fringe Meets Photometric Stereo</title><link>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>许多工业零件（例如带高光标志的手机后盖）有的地方是哑光面，有的地方近似镜面。光度立体（PS）在漫反射区域效果好，遇到镜面高光时性能下降；偏折术（PMD）在镜面上精度高，在条纹对比度低的哑光区域则不可靠。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/anim-reflect.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" alt="左：同轴模式示意图，相机经分光镜垂直向下拍摄，侧面为图案屏；中：实验装置照片，镜头位于发光的图案屏上方，下方为被测物，部件标号 1 至 4；右：银色手机后盖照片，可见镜头、中间的标志及其下方的指纹脏污。" loading="lazy">
 &lt;/a>&lt;figcaption>实验平台：(a) 同轴系统示意图；(b) 硬件装置，1 为安装结构，2 为相机，3 为投影仪，4 为被测物体；(c) 待检测的手机后盖，带有高光标志和指纹脏污。引自论文图 3，各子图并排放置。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>许多工业零件的表面既不是纯粹的哑光面，也不是纯粹的镜面。以手机后盖为例，中间的标志高度反光，周围表面的镜面反射则较弱，而划痕、指纹脏污等缺陷在这两类区域上都需要检出。两种成熟的光学方法各自只能覆盖其中一半。光度立体（PS）利用多个光照方向下的图像恢复表面法向，在漫反射（朗伯）区域效果良好，但遇到镜面高光时性能下降。相位测量偏折术（PMD）通过正弦条纹的反射测量表面梯度，在镜面上精度很高，但在哑光区域由于条纹对比度低，数据并不可靠。&lt;/p>
+&lt;p>因此，当镜面高光或漫反射纹理占主导时，现有检测方法常常检测不到细微缺陷。此前把两类方法结合起来的工作很少：有的将摄影测量与 PS 结合，有的将线结构光与 PS 加权融合，但在高反光区域仍有困难。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>FPD 在一个采集周期内同时获取两种方法所需的数据，分别经过 PMD 分支和 PS 分支处理，再逐像素融合二者的输出。PMD 分支还会测出每个像素的镜面反射强弱，并据此确定融合权重。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/anim-profile.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="红色方框组成的纵向流程图：投影仪上的条纹图案（二值、竖直条纹、水平条纹）；图像采集（各图案下的手机图像）；PMD 特征提取面板，含平均强度、漫反射、光泽度和镜面反射图；PS 分支输出曲率图；计算自适应权重；相位梯度图；自适应融合；最终结果图。" loading="lazy">
+&lt;/a>&lt;figcaption>FPD 框架：图案投射、图像采集、PMD 特征提取（平均强度、漫反射、光泽度、镜面反射图及相位梯度）、PS 曲率图、自适应权重计算与自适应融合。引自论文图 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>一个采集周期。&lt;/strong> 投影仪依次显示三类图案：模拟四象限照明、供 PS 使用的二值图案，以及供 PMD 使用的水平（fringe-x）和竖直（fringe-y）正弦条纹。相机每个周期采集 12 幅图像。&lt;/li>
 &lt;li>&lt;strong>PMD 分支。&lt;/strong> 每个像素有四幅相移条纹图像：其均值为平均强度 A，由条纹调制计算镜面反射分量 S，漫反射分量为 D = A − S，光泽度为 S / A。多频相位展开得到绝对相位，其在 x、y 方向的导数构成相位梯度幅值 P。&lt;/li>
@@ -166,15 +224,12 @@
 &lt;li>&lt;strong>按反射特性计算权重。&lt;/strong> 每个像素的权重为 w&lt;sub>PMD&lt;/sub> = S / (S + D)，w&lt;sub>PS&lt;/sub> = D / (S + D)。高光像素更依赖 PMD，偏漫反射的像素更依赖 PS，两者之间平滑过渡。&lt;/li>
 &lt;li>&lt;strong>融合。&lt;/strong> 结果为 R = w&lt;sub>PMD&lt;/sub>·P + w&lt;sub>PS&lt;/sub>·H。在条纹可靠的区域以 PMD 为主，在需要保留漫反射细节的区域以 PS 为主。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig rfig--tall">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="红色方框组成的纵向流程图：投影仪上的条纹图案（二值、竖直条纹、水平条纹）；图像采集（各图案下的手机图像）；PMD 特征提取面板，含平均强度、漫反射、光泽度和镜面反射图；PS 分支输出曲率图；计算自适应权重；相位梯度图；自适应融合；最终结果图。" loading="lazy">
-&lt;/a>&lt;figcaption>FPD 框架：图案投射、图像采集、PMD 特征提取（平均强度、漫反射、光泽度、镜面反射图及相位梯度）、PS 曲率图、自适应权重计算与自适应融合。引自论文图 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>高光标志上的划痕：&lt;/strong> PS 平均曲率图未能呈现，PMD 和 FPD 均能保留（图 4）。&lt;br>&lt;strong>标志以外的指纹脏污：&lt;/strong> PMD 相位梯度图未能重建，PS 和 FPD 均能保留（图 4）。&lt;br>&lt;strong>Smart3（商用检测软件）缺陷检测：&lt;/strong> 基于 PS 的检测在强镜面反射区域失效，基于 PMD 的检测在反射较弱的区域失效，FPD 结果则能同时支持两类缺陷的检测（图 7）。&lt;/aside>
-&lt;p>测试对象是同时具有漫反射和镜面反射的 iPhone 后盖。实验平台由投影仪、相机和安装结构组成，每个周期采集二值、fringe-x 和 fringe-y 三类图案共 12 幅图像，处理所用电脑配备 Intel Core i5-13500 CPU 和 NVIDIA GeForce RTX 3060 GPU。对比在同一次采集得到的三幅重建图之间进行：PS 平均曲率图、PMD 相位梯度图和 FPD 融合结果；作者认为 FPD 对两类特征的重建都更完整、更一致。随后，在 OPT Machine Vision 的商用检测软件 Smart3 中分别对三幅图做缺陷检测：一是划痕检测，二是基于线特征提取的脏污检测。FPD 也已集成到商用缺陷检测软件中。&lt;/p>
-&lt;p>作者将集成系统的标定以及复杂表面的高度测量列为未来工作。&lt;/p>
+&lt;p>测试对象是 iPhone 后盖。论文对同一次采集得到的三幅图做目视比较，并在 Smart3 中分别对其做缺陷检测，没有给出数值精度指标。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" alt="三幅灰色浮雕状的手机后盖图。左：PS 平均曲率图，可见标志轮廓，下方指纹较淡；中：PMD 相位梯度图，大部分为平坦灰色，中央有一条细斜划痕；右：FPD 融合结果，边缘清晰，标志上的划痕和下方的指纹都清楚可见。" loading="lazy">
@@ -184,19 +239,29 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-detection.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-detection.webp" alt="同样三幅图加上检测框。左：PS，标志上的检测框几乎为空，指纹框内布满绿色检测结果；中：PMD，标志框内有一条绿色划痕线，指纹框为红色且为空；右：FPD，标志框内有绿色划痕线，指纹框内布满绿色检测结果。" loading="lazy">
 &lt;/a>&lt;figcaption>在 Smart3 中对各图进行缺陷检测：(a) 基于 PS，(b) 基于 PMD，(c) 基于 FPD。引自论文图 7。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>测试对象是同时具有漫反射和镜面反射的 iPhone 后盖。实验平台由投影仪、相机和安装结构组成，每个周期采集二值、fringe-x 和 fringe-y 三类图案共 12 幅图像，处理所用电脑配备 Intel Core i5-13500 CPU 和 NVIDIA GeForce RTX 3060 GPU。对比在同一次采集得到的三幅重建图之间进行：PS 平均曲率图、PMD 相位梯度图和 FPD 融合结果；作者认为 FPD 对两类特征的重建都更完整、更一致。随后，在 OPT Machine Vision 的商用检测软件 Smart3 中分别对三幅图做缺陷检测：一是划痕检测，二是基于线特征提取的脏污检测。FPD 也已集成到商用缺陷检测软件中。&lt;/p>
+&lt;p>作者将集成系统的标定以及复杂表面的高度测量列为未来工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>工业产线需要在几毫秒内对百万像素图像做连通域标记。CPU 串行方法保留灰度细节但速度太慢；GPU 快速方法需要二值图像，而二值化会合并或丢失低对比度的部分。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-binarize.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>连通域分析（CCA）把灰度值相近的相邻像素归为同一区域，是工业缺陷检测、深度图滤波和医学组织识别中的基础步骤。随着传感器分辨率不断提高，工业产线需要在几毫秒内处理百万像素级图像，同时不能损失分割保真度。&lt;/p>
 &lt;p>现有方法只能二选一。CPU 上的串行算法，如区域生长和泛洪填充，直接基于灰度运行，能保留精细结构和细微梯度，但速度太慢，无法满足高节拍产线。GPU 上的快速算法，如 OpenCV 的 &lt;code>connectedComponents&lt;/code>，面向二值图像设计，需要先做二值化（例如 Otsu 阈值），从而丢弃灰度信息。低对比度缺陷，或灰度相近的相邻深度平面，就会被合并或丢失。&lt;/p>
 &lt;p>据作者分析，把二值 GPU 算法改造成灰度版本并不简单。二值图像大多是稀疏、分明的团块，而灰度图像存在稠密、连续的梯度。只要相邻像素灰度差不超过阈值就相连，会在像素之间产生多得多的临时等价关系。在标签传播和并行并查集中，这会导致全局内存上严重的原子操作竞争，抵消并行带来的加速。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>整个方法在 GPU 上运行，直接处理原始灰度值或深度值。两个相邻像素的灰度差不超过阈值 τ，就属于同一区域。该方法不逐像素合并，而是先把图像切成许多小的局部区域，找出这些区域相接的位置，再在规模小得多的区域 ID 空间中合并。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>局部划分。&lt;/strong> 每个像素检查按光栅顺序已经扫过的四个邻居：左上、上、右上和左。它按这一固定优先级，连接到第一个灰度差不超过 τ 的邻居；若都不满足，就成为根节点。所有像素并行判断。随后用指针跳跃（路径压缩）让每个像素得到其根节点的 ID。由于掩膜只向后看，某些形状（如 U 形）会被拆成多个初步区域。&lt;/li>
-&lt;li>&lt;strong>边界检测。&lt;/strong> 为找出这些区域应在何处连接，每个像素检查下方的三个邻居：左下、下和右下。若某个邻居标签不同但灰度差在 τ 以内，就用一次原子索引递增把这对区域 ID 写入边列表。这些边构成区域邻接图，其规模远小于图像本身。&lt;/li>
-&lt;li>&lt;strong>全局区域映射。&lt;/strong> 区域 ID 上的映射表初始为恒等映射。对每条边，把较大的 ID 映射到较小的 ID；沿映射链找到当前的根，因此与多个区域相连的区域最终归入同一个连通域。最后一遍展平使每个表项直接指向其根，再遍历一次图像，把每个像素的标签替换为根。&lt;/li>
-&lt;li>&lt;strong>特征聚合。&lt;/strong> 区域面积等统计量先在每个 GPU 线程块的共享内存中，用一个小哈希表计数，再按块一次性累加到全局内存。这使全局原子操作的次数从每像素一次降到大约每区域每块一次，且整数求和结果精确、确定。面积低于下限的连通域可在同一遍中滤除。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="流程图：一张建筑的灰度照片依次进入三个框，基于灰度条件的邻域扫描进行区域划分，区域界面扫描进行边界检测并输出区域对列表，区域 ID 全局映射进行区域合并；特征聚合后输出被分成许多彩色区域的建筑。" loading="lazy">
@@ -217,14 +282,33 @@
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：由编号区域构成的区域邻接图。中：映射表中区域 6 指向 4、4 指向 1，展平后 6 直接指向 1。右：最终标签图，合并后的连通域标签为 1。" loading="lazy">
 &lt;/a>&lt;figcaption>全局区域合并：映射表把区域 ID 链解析到同一个根，再一遍完成图像重标记。论文图 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>局部划分。&lt;/strong> 每个像素检查按光栅顺序已经扫过的四个邻居：左上、上、右上和左。它按这一固定优先级，连接到第一个灰度差不超过 τ 的邻居；若都不满足，就成为根节点。所有像素并行判断。随后用指针跳跃（路径压缩）让每个像素得到其根节点的 ID。由于掩膜只向后看，某些形状（如 U 形）会被拆成多个初步区域。&lt;/li>
+&lt;li>&lt;strong>边界检测。&lt;/strong> 为找出这些区域应在何处连接，每个像素检查下方的三个邻居：左下、下和右下。若某个邻居标签不同但灰度差在 τ 以内，就用一次原子索引递增把这对区域 ID 写入边列表。这些边构成区域邻接图，其规模远小于图像本身。&lt;/li>
+&lt;li>&lt;strong>全局区域映射。&lt;/strong> 区域 ID 上的映射表初始为恒等映射。对每条边，把较大的 ID 映射到较小的 ID；沿映射链找到当前的根，因此与多个区域相连的区域最终归入同一个连通域。最后一遍展平使每个表项直接指向其根，再遍历一次图像，把每个像素的标签替换为根。&lt;/li>
+&lt;li>&lt;strong>特征聚合。&lt;/strong> 区域面积等统计量先在每个 GPU 线程块的共享内存中，用一个小哈希表计数，再按块一次性累加到全局内存。这使全局原子操作的次数从每像素一次降到大约每区域每块一次，且整数求和结果精确、确定。面积低于下限的连通域可在同一遍中滤除。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在 1920 × 1080 的深度图上耗时 1.567 ms，串行区域生长为 155.79 ms，泛洪填充为 156.60 ms&lt;/strong>（表 4 图像 1），吞吐量约每秒 13.2 亿像素。&lt;br>&lt;strong>保留了灰度细节&lt;/strong>：同一张图像上，先二值化再标记的 OpenCV 流程只找到 27 个连通域，区域生长找到 2,543 个，本文方法找到 2,586 个（表 4）。以区域生长为参照，8 张深度图上的平均 IoU 为 99.98%。&lt;br>&lt;strong>耗时几乎不受场景复杂度影响&lt;/strong>：8 张相同尺寸的图像上，耗时保持在 1.567 至 1.704 ms 之间，而区域生长在 152.55 至 284.79 ms 之间波动（表 4）。&lt;/aside>
-&lt;p>算法用 CUDA C++ 实现，在 NVIDIA GeForce RTX 3060 和 Intel Core i5-12500 上测试；耗时为 100 次运行的平均值，不含数据传输。测试图像是 400 × 300 至 4000 × 3000 像素的工业深度图和灰度图。对比方法为 GPU 上的 OpenCV &lt;code>connectedComponents&lt;/code>（需要二值图像），以及 CPU 上的串行区域生长和泛洪填充（与本文方法一样基于灰度）。&lt;/p>
+&lt;p>OpenCV 对二值图像做标记仍然更快（1920 × 1080 下 0.194 ms 对 0.865 ms，表 2），但会丢失灰度细节。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-runtime.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="三行工业深度图，分别是带圆点和圆环的板、连接器和键盘按键；五列依次为深度图、OpenCV 二值标记、泛洪填充、区域生长和本文方法，每个区域用不同颜色表示。OpenCV 把每张图的大部分合并为一个区域，灰度方法则把各部分分开。" loading="lazy">
 &lt;/a>&lt;figcaption>在 (a) 多圆结构、(b) 工业零件和 (c) 键盘按键上的定性对比：OpenCV 二值标记、灰度基线方法泛洪填充和区域生长，以及本文方法。论文图 5。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>算法用 CUDA C++ 实现，在 NVIDIA GeForce RTX 3060 和 Intel Core i5-12500 上测试；耗时为 100 次运行的平均值，不含数据传输。测试图像是 400 × 300 至 4000 × 3000 像素的工业深度图和灰度图。对比方法为 GPU 上的 OpenCV &lt;code>connectedComponents&lt;/code>（需要二值图像），以及 CPU 上的串行区域生长和泛洪填充（与本文方法一样基于灰度）。&lt;/p>
 &lt;p>据作者分析，二值化流程在阈值处理后会过度合并或漏掉细微的灰度连通域，而本文方法的区域划分更精细。OpenCV 仍然快得多，因为它标记的是二值图像：在 1920 × 1080 上为 0.194 ms，本文方法为 0.865 ms（表 2）。与灰度基线方法相比，各分辨率下差距都很大：在 4000 × 3000 上，本文方法需要 8.659 ms，区域生长需要 763.75 ms。从 400 × 300 到 4000 × 3000，像素数增加 100 倍，耗时只增加 24.4 倍，从 0.355 ms 增至 8.659 ms。&lt;/p>
 &lt;p>作为正确性验证，在二值输入、阈值为 1 时，本文方法在三张测试图像上找到的连通域数与 OpenCV 和经典两遍扫描算法完全一致，分别为 475、12,484 和 91,737 个（表 3）。在 IoU 对比中，作者把与区域生长之间的微小差异归因于 CPU 和 GPU 的浮点精度差别。&lt;/p>
-&lt;p>在 1920 × 1080 图像上的分阶段耗时（表 5）显示：初始标记 0.608 ms，边界检测与映射 0.693 ms，全局区域 ID 合并仅 0.028 ms，最终重标记与统计 0.165 ms。阈值 τ 决定分割的粗细；由于耗时几乎不随连通域数量变化，调节 τ 不会带来延迟代价。由于合并具有传递性，只要相邻像素之间的每一步灰度差都在 τ 以内，平缓的灰度渐变区仍是同一个连通域。作者把自适应阈值、拓扑感知的边界规则和多 GPU 扩展列为后续工作。&lt;/p></description></item></channel></rss>
+&lt;p>在 1920 × 1080 图像上的分阶段耗时（表 5）显示：初始标记 0.608 ms，边界检测与映射 0.693 ms，全局区域 ID 合并仅 0.028 ms，最终重标记与统计 0.165 ms。阈值 τ 决定分割的粗细；由于耗时几乎不随连通域数量变化，调节 τ 不会带来延迟代价。由于合并具有传递性，只要相邻像素之间的每一步灰度差都在 τ 以内，平缓的灰度渐变区仍是同一个连通域。作者把自适应阈值、拓扑感知的边界规则和多 GPU 扩展列为后续工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

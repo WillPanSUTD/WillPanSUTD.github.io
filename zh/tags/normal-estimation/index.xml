@@ -1,13 +1,28 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Normal Estimation | 潘威</title><link>https://willpan.xyz/zh/tags/normal-estimation/</link><atom:link href="https://willpan.xyz/zh/tags/normal-estimation/index.xml" rel="self" type="application/rss+xml"/><description>Normal Estimation</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>zh-Hans</language><lastBuildDate>Sat, 01 Jul 2023 00:00:00 +0000</lastBuildDate><item><title>Weighted Point Cloud Normal Estimation</title><link>https://willpan.xyz/zh/publications/wang-2023-weighted-normal/</link><pubDate>Sat, 01 Jul 2023 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/wang-2023-weighted-normal/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>扫描设备获取的原始点云没有法向信息，且常常带有噪声；而准确的法向能够提升点云去噪、曲面重建等下游任务的效果。经典的 PCA 方法根据邻域点的协方差矩阵计算每个点的法向，简单直接，但容易模糊细节，在噪声点云上也不够稳定。PCPNet、Nesti-Net 等基于学习的回归方法对噪声更鲁棒，却忽略了不同邻域点对中心点法向的贡献并不相同，因此在复杂曲面上可能不够准确。DeepFit、AdaFit 等曲面拟合方法能较好地适应复杂几何，但在严重噪声下鲁棒性会下降。&lt;/p>
+&lt;p>原始扫描点云没有法向，而且常含噪声。PCA 会模糊细节、对噪声敏感；学习型回归方法把一个点的所有邻居视为同等相关；曲面拟合网络在强噪声下鲁棒性下降。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-problem.webp" alt="一个三维模型的黄色点云上圈出一个局部块；(a) 以均匀权重回归该局部块的法向，红色预测箭头偏离绿色真实法向；(b) 按权重为各点着色，红色箭头与绿色箭头几乎重合；误差图 (c) 与 (d) 显示加权方案的误差明显更小。" loading="lazy">
 &lt;/a>&lt;figcaption>以均匀权重回归局部块法向（a），其法向误差（c）大于先预测逐点权重、再进行加权回归的结果（b、d）。引自论文图 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>扫描设备获取的原始点云没有法向信息，且常常带有噪声；而准确的法向能够提升点云去噪、曲面重建等下游任务的效果。经典的 PCA 方法根据邻域点的协方差矩阵计算每个点的法向，简单直接，但容易模糊细节，在噪声点云上也不够稳定。PCPNet、Nesti-Net 等基于学习的回归方法对噪声更鲁棒，却忽略了不同邻域点对中心点法向的贡献并不相同，因此在复杂曲面上可能不够准确。DeepFit、AdaFit 等曲面拟合方法能较好地适应复杂几何，但在严重噪声下鲁棒性会下降。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>该方法从每个点周围的局部块回归该点的法向，并学习按各点与中心点的相关程度为局部块中的点加权。训练分为两个阶段：对比预训练阶段让点编码器和权重回归器学会建立局部块与法向之间的联系；法向估计阶段再将二者与法向回归器一起微调。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-ablation.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="流程图。左侧为对比预训练：输入局部块和真实法向经归一化与旋转后，分别送入带权重回归器的点编码器和法向编码器，再经投影头得到 z_i 和 z_j 进行对比训练。右侧为加权法向回归：预训练的点编码器和权重回归器输出加权特征，送入法向回归器，经 R 的逆旋转后得到预测法向。" loading="lazy">
+&lt;/a>&lt;figcaption>方法总览：双分支对比预训练（左）与使用预训练点编码器和权重回归器的加权法向回归（右）。引自论文图 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>局部块。&lt;/strong> 每个点的局部块由它的 N 个最近邻点组成（实验中 N = 700）。局部块先归一化到单位球内，再用对局部块做 PCA 分解得到的旋转矩阵 R 进行对齐。&lt;/li>
 &lt;li>&lt;strong>均匀权重的不足。&lt;/strong> 若对所有点赋予相同权重来回归法向，相关性较低的邻域点会把预测结果拉离真实法向。&lt;/li>
@@ -15,15 +30,13 @@
 &lt;li>&lt;strong>对比预训练。&lt;/strong> 另一分支用 MLP 对中心点的真实法向进行编码。两路特征分别经过投影头，再用温度缩放的交叉熵损失拉近每个“局部块–法向”对，同时推远同一批次中的其他配对；该损失与权重损失相加。&lt;/li>
 &lt;li>&lt;strong>加权法向回归。&lt;/strong> 预训练好的点编码器和权重回归器与由全连接层构成的法向回归器一起微调，损失为余弦损失加权重损失。预测的法向经归一化后，用 R⁻¹ 变换回原始朝向。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-method.webp" alt="流程图。左侧为对比预训练：输入局部块和真实法向经归一化与旋转后，分别送入带权重回归器的点编码器和法向编码器，再经投影头得到 z_i 和 z_j 进行对比训练。右侧为加权法向回归：预训练的点编码器和权重回归器输出加权特征，送入法向回归器，经 R 的逆旋转后得到预测法向。" loading="lazy">
-&lt;/a>&lt;figcaption>方法总览：双分支对比预训练（左）与使用预训练点编码器和权重回归器的加权法向回归（右）。引自论文图 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">在带高斯噪声的 PCPNet 形状上，四个噪声水平的&lt;strong>法向夹角的平均 RMSE 为 17.42°&lt;/strong>，是所有对比方法中最低的（AdaFit 17.66°，DeepFit 18.14°，PCA 最佳设置 20.23°）（表 I）。&lt;br>&lt;strong>在 0.60%、0.84% 和 1.20% 三个噪声水平下误差均为最低&lt;/strong>（噪声以包围盒对角线长度的百分比计），例如在 1.20% 噪声下为 21.48°，AdaFit 为 21.94°（表 I）。&lt;br>在 PCPNet 验证集上，完整方法达到 &lt;strong>14.46°&lt;/strong>，仅用余弦损失训练的基线为 21.15°（表 II）。&lt;/aside>
-&lt;p>合成测试集包含 19 个 PCPNet 形状，每个形状有四种高斯噪声水平（包围盒对角线长度的 0.36%、0.6%、0.84% 和 1.2%）；对比方法包括 PCA、曲面拟合方法 DI（Deep Iterative）、DeepFit 和 AdaFit，以及回归方法 PCPNet 和 Nesti-Net。在最低噪声水平下 DeepFit 略优（13.18° 对 13.25°）；随着噪声增大，本方法的优势逐渐显现。消融实验表明两项设计都有作用：去掉权重回归时误差为 14.70°，去掉对比预训练时为 18.21°。&lt;/p>
-&lt;p>在 Kinect Fusion 数据集的原始扫描上，以数据集提供的干净法向为参照，本方法在图中三个形状上的误差都低于 AdaFit 和 Nesti-Net。在没有真值的 Paris-rue-Madame 街景扫描上，它在窗格等复杂区域给出的法向更整齐，同时保留了建筑屋檐、车灯等特征。将预测法向用于点云滤波时，按 Chamfer 距离衡量其滤波结果最好；在对尖锐的 Star 形状进行泊松重建时，尖端的重建也更准确。&lt;/p>
+&lt;p>噪声最低时 DeepFit 略好（13.18° 对 13.25°）；噪声越大，加权方法的优势越明显。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-noise.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="Boxunion 形状在 0.60%、0.84% 和 1.20% 噪声下的法向误差图，颜色从蓝（低）到红（高），依次为 Ours、AdaFit、DeepFit 和 Nesti-Net，每个结果下方标有 RMSE；每一行中 Ours 的数值都最低。" loading="lazy">
@@ -38,9 +51,17 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wang-2023-weighted-normal/fig-paris.webp" alt="建筑立面和停放车辆的街景点云，以按法向朝向着色的面元渲染，并附局部放大框，依次为 Ours、AdaFit、DeepFit 和 Nesti-Net。" loading="lazy">
 &lt;/a>&lt;figcaption>Paris-rue-Madame 街景扫描上估计的法向（按朝向着色）及局部放大。引自论文图 5。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Iteratively weighted principal component analysis and orientation consistency for normal estimation in point cloud</title><link>https://willpan.xyz/zh/publications/wen-2020-iteratively-weighted/</link><pubDate>Wed, 01 Jan 2020 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/wen-2020-iteratively-weighted/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>点云只是一组三维坐标。去噪、分割、曲面重建和可视化等后续处理都需要每个点的表面法向，因此法向估计是点云处理中的一项基础操作。经典方法由 Hoppe 等人提出：用主成分分析（PCA）对每个点的近邻拟合平面，并以该平面的法向作为点的法向。这一方法假设邻域近似为平面，在点稀疏或表面存在尖锐边的地方表现欠佳：例如，在直角处法向可能绕着拐角逐渐过渡，而不是反映真实的边缘（图 2）。&lt;/p>
-&lt;p>当各点密度不同且存在局部尖锐特征时，相邻点的法向方向也可能不一致，有的指向内侧，有的指向外侧。滚球法（ball-pivoting）和泊松（Poisson）等重建方法都要求法向朝向一致。尖锐特征处的法向不准确，会使重建后的尖锐特征变得模糊；法向朝向不一致，则可能导致重建曲面出现破损。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>合成测试集包含 19 个 PCPNet 形状，每个形状有四种高斯噪声水平（包围盒对角线长度的 0.36%、0.6%、0.84% 和 1.2%）；对比方法包括 PCA、曲面拟合方法 DI（Deep Iterative）、DeepFit 和 AdaFit，以及回归方法 PCPNet 和 Nesti-Net。在最低噪声水平下 DeepFit 略优（13.18° 对 13.25°）；随着噪声增大，本方法的优势逐渐显现。消融实验表明两项设计都有作用：去掉权重回归时误差为 14.70°，去掉对比预训练时为 18.21°。&lt;/p>
+&lt;p>在 Kinect Fusion 数据集的原始扫描上，以数据集提供的干净法向为参照，本方法在图中三个形状上的误差都低于 AdaFit 和 Nesti-Net。在没有真值的 Paris-rue-Madame 街景扫描上，它在窗格等复杂区域给出的法向更整齐，同时保留了建筑屋檐、车灯等特征。将预测法向用于点云滤波时，按 Chamfer 距离衡量其滤波结果最好；在对尖锐的 Star 形状进行泊松重建时，尖端的重建也更准确。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Iteratively weighted principal component analysis and orientation consistency for normal estimation in point cloud</title><link>https://willpan.xyz/zh/publications/wen-2020-iteratively-weighted/</link><pubDate>Wed, 01 Jan 2020 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/wen-2020-iteratively-weighted/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>许多点云处理步骤都需要每个点的法向。经典 PCA 对每个点的邻域拟合平面，因此在尖锐棱边附近法向会绕角渐变，相邻法向还可能有的朝内、有的朝外；这两种问题都会让泊松重建模糊特征甚至出现破损。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-problem.webp" alt="两幅二维示意图，红色采样点上画有蓝色法向线。左图为矩形轮廓，左侧拐角处的法向绕拐角呈扇形逐渐过渡，右侧拐角处的法向则始终垂直于各边。右图为椭圆，法向部分指向外侧、部分指向内侧。" loading="lazy">
@@ -51,9 +72,26 @@
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-poisson.webp" alt="两个青色的 Stanford bunny 泊松重建结果。左图兔耳断裂成漂浮的碎片，身体也有损坏；右图兔子完整，兔耳完好。" loading="lazy">
 &lt;/a>&lt;figcaption>Stanford bunny 的泊松重建：(a) 法向朝向不一致时，兔耳被破坏；(b) 法向朝向一致时，兔子被完整重建。引自论文图 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点云只是一组三维坐标。去噪、分割、曲面重建和可视化等后续处理都需要每个点的表面法向，因此法向估计是点云处理中的一项基础操作。经典方法由 Hoppe 等人提出：用主成分分析（PCA）对每个点的近邻拟合平面，并以该平面的法向作为点的法向。这一方法假设邻域近似为平面，在点稀疏或表面存在尖锐边的地方表现欠佳：例如，在直角处法向可能绕着拐角逐渐过渡，而不是反映真实的边缘（图 2）。&lt;/p>
+&lt;p>当各点密度不同且存在局部尖锐特征时，相邻点的法向方向也可能不一致，有的指向内侧，有的指向外侧。滚球法（ball-pivoting）和泊松（Poisson）等重建方法都要求法向朝向一致。尖锐特征处的法向不准确，会使重建后的尖锐特征变得模糊；法向朝向不一致，则可能导致重建曲面出现破损。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>该方法以 PCA 平面拟合为核心，并在其基础上加入两项改进。为提高法向的鲁棒性和可靠性，它按距离和法向相似度为每个邻点加权，并将加权拟合重复数次，作者称之为迭代加权主成分分析（IWPCA）。为使法向朝向一致，它先利用点云中心翻转法向，再沿最小生成树（MST）传播朝向。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/wen-2020-iteratively-weighted/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/wen-2020-iteratively-weighted/anim-iwpca.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="立方体点云的四个视图，布满密集的绿色法向线。(a) 中法向杂乱，边缘难以辨认；(b) 和 (c) 中边缘略为清晰；(d) 中交汇于前方顶点的三条棱十分清晰。" loading="lazy">
+&lt;/a>&lt;figcaption>立方体模型的法向：(a) 经典 PCA；(b) IWPCA 迭代 1 次；(c) IWPCA 迭代 3 次；(d) 用步骤 4–5 的预翻转与 MST 传播对 (c) 重新定向后的法向。引自论文图 7。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>局部平面拟合。&lt;/strong> 用 Kd 树查找每个点的 k 近邻，并对其进行最小二乘平面拟合。邻域协方差矩阵最小特征值对应的特征向量即为法向。&lt;/li>
 &lt;li>&lt;strong>双边权重。&lt;/strong> IWPCA 以该点本身为中心构造协方差矩阵，并为每个邻点赋予两种权重。空间权重随邻点与该点距离的增大而减小，由 σ&lt;sub>d&lt;/sub> 控制，通常取 kNN 搜索半径的一半；法向权重随邻点法向与该点法向偏差的增大而减小，由 σ&lt;sub>n&lt;/sub> 控制，通常取 15° 到 30°。首次计算时，每个点的法向均设为 (1, 0, 0)，因此法向权重起初是均匀的。&lt;/li>
@@ -62,15 +100,12 @@
 &lt;li>&lt;strong>沿最小生成树传播。&lt;/strong> 用 Prim 算法在相邻点之间构建最小生成树，边权为 1 − |n&lt;sub>i&lt;/sub> · n&lt;sub>j&lt;/sub>|。从根节点开始，若子节点法向与父节点法向的点积为负，则翻转子节点的法向。&lt;/li>
 &lt;/ol>
 &lt;p>对于尖锐部位，还可以用同样的空间权重和法向权重对法向进行平滑（双边加权平滑）。在作者的实验中，这使尖锐部位的法向更加鲁棒，但可靠性有所下降；由于 IWPCA 本身已能提高边缘处法向的鲁棒性，作者建议仅在需要时使用。&lt;/p>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-method.webp" alt="立方体点云的四个视图，布满密集的绿色法向线。(a) 中法向杂乱，边缘难以辨认；(b) 和 (c) 中边缘略为清晰；(d) 中交汇于前方顶点的三条棱十分清晰。" loading="lazy">
-&lt;/a>&lt;figcaption>立方体模型的法向：(a) 经典 PCA；(b) IWPCA 迭代 1 次；(c) IWPCA 迭代 3 次；(d) 用步骤 4–5 的预翻转与 MST 传播对 (c) 重新定向后的法向。引自论文图 7。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>四个测试模型&lt;/strong>均来自斯坦福大学计算机图形实验室：Stanford bunny（34,835 个点）、立方体（39,846 个点）、尖锥（50,000 个点）和一块扫描曲面（30,443 个点），参数均为 σ&lt;sub>n&lt;/sub> = 30°、σ&lt;sub>d&lt;/sub> = 0.5（表 1）。&lt;br>&lt;strong>Stanford bunny 的运行时间：PCA 为 564 ms，IWPCA 迭代 1 次为 697 ms，迭代 3 次为 896 ms&lt;/strong>（表 1）。&lt;br>建议&lt;strong>迭代 2 到 3 次&lt;/strong>（第 4.1 节）。&lt;br>用泊松方法重建立方体时&lt;strong>，基于 IWPCA 法向的棱和顶点比基于经典 PCA 法向的更锐利&lt;/strong>（图 8）。&lt;/aside>
-&lt;p>论文中的对比均为可视化比较。在立方体上，IWPCA 提高了尖锐边处法向的鲁棒性；经 MST 重新定向后，全部法向的可靠性、鲁棒性和朝向一致性都得到改善，立方体的形状也更加清晰（图 7）。用泊松方法重建立方体时，基于 IWPCA 法向重建出的棱和顶点比基于经典 PCA 法向的更加锐利、清晰（图 8）。在尖锥上，经典 PCA 在锥顶处的法向结果不理想，部分点的法向未能算出，底部也有许多法向指向内侧；IWPCA 提高了顶部和底部法向的鲁棒性（图 9）。在扫描曲面上，预翻转与 MST 传播（步骤 4–5）修正了朝向不一致的法向，绝大多数法向指向曲面的凸起一侧（图 11）。&lt;/p>
-&lt;p>IWPCA 的计算量大于经典 PCA，其运行时间包含了法向重定向过程。迭代 1 次时，它比 PCA 慢；迭代 3 次时，它比连续运行 3 次经典 PCA 略快。实验运行环境为 Windows 7（64 位）、Intel Core i7-5650U CPU（2.20 GHz）和 8 GB 内存。邻域大小 k 以及权重参数 σ&lt;sub>d&lt;/sub> 和 σ&lt;sub>n&lt;/sub> 不易确定，目前依经验选取；作者提出，今后可根据局部曲率、噪声分布和点密度来确定这些参数。&lt;/p>
+&lt;p>论文中的比较均为目视比较，参数 k、σ&lt;sub>d&lt;/sub> 和 σ&lt;sub>n&lt;/sub> 凭经验选取。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-results.webp" alt="四幅立方体曲面重建图。(a) 青色立方体，棱边柔和圆钝；(b) 橙色立方体，棱边更锐利；(c) 两个立方体以相同位姿叠放，橙色沿棱边和在各面上大片透出，一个顶点处画有红圈；(d) 叠放立方体其他顶点的四个特写。" loading="lazy">
@@ -80,4 +115,12 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-orientation.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/wen-2020-iteratively-weighted/fig-orientation.webp" alt="扫描曲面的四个视图，带有绿色和品红色法向线。上排中，同一块曲面上的法向指向两侧；下排中，各大块曲面主要呈现同一侧的颜色。" loading="lazy">
 &lt;/a>&lt;figcaption>扫描曲面的法向：(a, b) 重新定向前；(c, d) 用步骤 4–5 的预翻转与 MST 传播重新定向后，绝大多数法向指向凸起一侧。引自论文图 11。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>论文中的对比均为可视化比较。在立方体上，IWPCA 提高了尖锐边处法向的鲁棒性；经 MST 重新定向后，全部法向的可靠性、鲁棒性和朝向一致性都得到改善，立方体的形状也更加清晰（图 7）。用泊松方法重建立方体时，基于 IWPCA 法向重建出的棱和顶点比基于经典 PCA 法向的更加锐利、清晰（图 8）。在尖锥上，经典 PCA 在锥顶处的法向结果不理想，部分点的法向未能算出，底部也有许多法向指向内侧；IWPCA 提高了顶部和底部法向的鲁棒性（图 9）。在扫描曲面上，预翻转与 MST 传播（步骤 4–5）修正了朝向不一致的法向，绝大多数法向指向曲面的凸起一侧（图 11）。&lt;/p>
+&lt;p>IWPCA 的计算量大于经典 PCA，其运行时间包含了法向重定向过程。迭代 1 次时，它比 PCA 慢；迭代 3 次时，它比连续运行 3 次经典 PCA 略快。实验运行环境为 Windows 7（64 位）、Intel Core i7-5650U CPU（2.20 GHz）和 8 GB 内存。邻域大小 k 以及权重参数 σ&lt;sub>d&lt;/sub> 和 σ&lt;sub>n&lt;/sub> 不易确定，目前依经验选取；作者提出，今后可根据局部曲率、噪声分布和点密度来确定这些参数。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

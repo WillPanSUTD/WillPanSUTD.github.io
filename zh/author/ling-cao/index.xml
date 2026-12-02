@@ -78,18 +78,19 @@
 &lt;p>&lt;strong>局限。&lt;/strong> 在预处理后加入 σ = 0.1 mm 的高斯噪声，融合覆盖率就降到 62.5%。失败是离散发生的：单个视角整体失败，而不是逐渐变差。因此作者要求在融合前对每个视角检查其相对 CAD 的 &lt;a href="mailto:Coverage@0.5">Coverage@0.5&lt;/a> mm。另外六个工件主要靠目视评估，拼接看起来正确。其中一个自由曲面零件覆盖率达 96.9%，但参考是由扫描数据拼成的；一块安装板为 68.4%。孔位呈对称分布的零件，以及以大平面为主、呈三重旋转对称的零件会失败，仅凭表面距离无法区分其对称的位姿。&lt;/p>
 &lt;/div>
 &lt;/details></description></item><item><title>Physically inspired geometry-to-photometry rendering and lightweight convolutional neural network for real-time weld defect detection</title><link>https://willpan.xyz/zh/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/</link><pubDate>Sat, 10 Oct 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>电池顶盖的焊缝缺陷只是反光、弱纹理金属表面上亚毫米级的高度变化，普通二维图像几乎看不出来。三维扫描能记录这些变化，但点云网络对产线来说太慢；把原始深度图直接交给二维网络，又容易漏掉微小缺陷。本文保留三维扫描，把它渲染成轻量二维检测器容易识别的图像。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/anim-input.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>锂离子电池顶盖的焊缝决定电芯的密封性能，焊缝缺陷可能导致电解液泄漏或热失控。据作者分析，自动检测焊缝难在三点。缺陷与正常焊缝的高度差仅为亚毫米级，在反光、纹理微弱的金属表面上不会形成稳定的亮度对比，因此普通二维相机图像中几乎没有可用的缺陷信号。三维扫描仪能记录这种偏差，但点云网络太慢、太重，不适合产线。而把深度图直接输入二维卷积网络时，网络看到的是标量灰度场，微小缺陷容易被忽略。&lt;/p>
 &lt;p>因此，本文保留三维测量，但改变它呈现给检测器的方式：用一种确定性、物理上可解释的渲染把深度图转换为彩色图像，使微小的几何变化变成强烈的光度对比，再由轻量的二维检测器在该图像上检测。推理时无需多传感器融合，也无需点云处理。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>框架分两个阶段（论文图 1）：深度—法向引导的光照渲染，以及用作者称为 YOLO-WaveletTiny（YOLO-WT）的网络进行检测。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>深度采集。&lt;/strong> 用三维线激光轮廓扫描仪（OPT-LPC61）扫描焊缝，得到单视角深度图。所有实验均不做多视角配准或融合。&lt;/li>
-&lt;li>&lt;strong>深度—RGB 映射。&lt;/strong> 查找表不采用固定色表，而是根据每幅深度图的统计量构建。直方图箱宽由 Freedman–Diaconis 准则给出，h = 2·IQR / ∛N；直方图的累积分布被线性映射到 0–255 的索引范围，再由分段 RGB 渐变把每个索引转换为颜色。得到的伪彩色图承载焊缝的整体深度层次。&lt;/li>
-&lt;li>&lt;strong>表面法向量。&lt;/strong> 对每个像素构造指向邻点的两条对角向量，二者叉乘并归一化即得表面法向量。正常焊缝上法向量方向一致；在凹坑和凸起处，法向量发生突变。&lt;/li>
-&lt;li>&lt;strong>Phong 光照。&lt;/strong> 法向量驱动 Phong 模型：环境光、漫反射（N·L）和镜面反射（(R·V)ⁿ）三项相加得到光照强度 I，渲染图等于 I 乘以伪彩色图。由于结果取决于法向量的点积，微小缺陷引起的细小法向扰动也会带来显著的亮度变化。渲染用 C++ 和 OpenCV 实现，参数（论文表 3）为经验值，例如环境光权重 0.1、漫反射 0.5、镜面反射 0.3、高光指数 32。&lt;/li>
-&lt;li>&lt;strong>YOLO-WaveletTiny。&lt;/strong> 检测器以 YOLOv11n 为基础，加入两个小波模块。主干中的 &lt;strong>WDSConv&lt;/strong> 用 Haar 小波分解代替 3×3 深度卷积，得到一个低频子带和三个高频子带，对每个子带做深度卷积后经逆小波变换重建，再用 1×1 卷积投影。颈部的 &lt;strong>IWUpsample&lt;/strong> 用多级逆小波重建代替插值上采样，使细微的高频缺陷细节在特征融合中不被模糊。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-workflow.webp" alt="流程图：线激光扫描仪扫描电池顶盖得到深度图；经查找表的深度—RGB 编码变为伪彩色图；在光源、法向、反射和视线方向下进行法向引导的 Phong 光照，得到渲染图；含 WDSConv 和 IWUpSample 模块的 YOLO-WaveletTiny 输出检测框。" loading="lazy">
@@ -105,41 +106,64 @@
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-network.webp" alt="三个面板：含主干、颈部和三个检测头的 YOLO-WaveletTiny 结构；由通道划分、并行 WTConv 分支和逐点卷积组成的 WDSConv 模块；由递归通道划分和逆小波变换组成的 IWUpSample 模块。" loading="lazy">
 &lt;/a>&lt;figcaption>YOLO-WaveletTiny 的结构（左）、WDSConv 模块（中）和 IWUpSample 模块（右）。论文图 3。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>深度采集。&lt;/strong> 用三维线激光轮廓扫描仪（OPT-LPC61）扫描焊缝，得到单视角深度图。所有实验均不做多视角配准或融合。&lt;/li>
+&lt;li>&lt;strong>深度—RGB 映射。&lt;/strong> 查找表不采用固定色表，而是根据每幅深度图的统计量构建。直方图箱宽由 Freedman–Diaconis 准则给出，h = 2·IQR / ∛N；直方图的累积分布被线性映射到 0–255 的索引范围，再由分段 RGB 渐变把每个索引转换为颜色。得到的伪彩色图承载焊缝的整体深度层次。&lt;/li>
+&lt;li>&lt;strong>表面法向量。&lt;/strong> 对每个像素构造指向邻点的两条对角向量，二者叉乘并归一化即得表面法向量。正常焊缝上法向量方向一致；在凹坑和凸起处，法向量发生突变。&lt;/li>
+&lt;li>&lt;strong>Phong 光照。&lt;/strong> 法向量驱动 Phong 模型：环境光、漫反射（N·L）和镜面反射（(R·V)ⁿ）三项相加得到光照强度 I，渲染图等于 I 乘以伪彩色图。由于结果取决于法向量的点积，微小缺陷引起的细小法向扰动也会带来显著的亮度变化。渲染用 C++ 和 OpenCV 实现，参数（论文表 3）为经验值，例如环境光权重 0.1、漫反射 0.5、镜面反射 0.3、高光指数 32。&lt;/li>
+&lt;li>&lt;strong>YOLO-WaveletTiny。&lt;/strong> 检测器以 YOLOv11n 为基础，加入两个小波模块。主干中的 &lt;strong>WDSConv&lt;/strong> 用 Haar 小波分解代替 3×3 深度卷积，得到一个低频子带和三个高频子带，对每个子带做深度卷积后经逆小波变换重建，再用 1×1 卷积投影。颈部的 &lt;strong>IWUpsample&lt;/strong> 用多级逆小波重建代替插值上采样，使细微的高频缺陷细节在特征融合中不被模糊。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>仅靠渲染，就把 YOLOv11n 基线的 mAP@50 从 85.1% 提高到 91.0%&lt;/strong>，而伪彩色图为 85.7%、法向图为 88.9%；召回率从 74.6% 提高到 87.3%（表 8）。&lt;br>&lt;strong>完整的 YOLO-WT 以 247 万参数和 5.7 GFLOPs 达到 93.8% 的 mAP@50 和 88.7% 的召回率&lt;/strong>，在所比较的检测器中 mAP@50 和召回率最高、模型最小（表 10、表 12）。&lt;br>与点云分割网络相比，YOLO-WT 的缺陷级 F1 最高（89.0%），每幅图 7.3 ms；三维方法需要 168.5 至 573.2 ms（表 13）。&lt;/aside>
-&lt;p>数据集来自汽车电池顶盖焊缝的真实产线检测，包含六类缺陷，样本数从 104 个凸起到 381 个针孔不等，类别明显不均衡（表 2）。每个样本是一幅单视角深度图，裁剪为 640 × 640 像素，按 8:1:1 划分训练、验证和测试集。训练 250 个轮次，使用 SGD，不用预训练权重；检测在 RTX 3080 上运行。&lt;/p>
+&lt;p>所有数据都来自同一条产线；完整模型以略低的精确率（89.9%，基线 90.3%）换取更高的召回率。作者把这两点以及渲染参数固定在单一工作点列为局限。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/anim-ablation.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-defects.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-defects.webp" alt="六幅渲染焊缝图，各带一个红色虚线放大框：虚焊、鱼鳞焊、凸起、爆点、针孔和凹坑。" loading="lazy">
 &lt;/a>&lt;figcaption>六类缺陷的渲染图：虚焊、鱼鳞焊、凸起、爆点、针孔和凹坑。论文图 7。&lt;/figcaption>
 &lt;/figure>
-&lt;p>&lt;strong>渲染为何有效。&lt;/strong> 论文先度量各种表示区分缺陷与背景的能力（表 5）。渲染图的边缘梯度增益最高（4.130），但并非每项指标都最高：伪彩色图的平均强度对比最大（0.064），单独的镜面反射分量信噪比最高（1.557）。渲染图在这两项上分别为 0.051 和 0.771，兼顾了三项指标。第二项分析以 16 × 16 像素块为单位，计算法向方向离散度与局部 Michelson 对比度的相关性（表 6）。渲染图在所有表示中相关性最强（Pearson 0.489、Spearman 0.737、Kendall 0.557），而伪彩色图几乎不相关（Pearson 0.121）。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-modalities.webp" alt="两个焊缝样本、六列，每列用红色虚线框放大缺陷：灰度深度图、彩色法向图、伪彩色图、漫反射分量、偏暗的镜面反射分量和最终渲染图。" loading="lazy">
 &lt;/a>&lt;figcaption>缺陷区域在六种表示下的样子，从左到右：深度图、法向图、伪彩色图、漫反射分量、镜面反射分量和渲染图。论文图 8。&lt;/figcaption>
 &lt;/figure>
-&lt;p>对六个渲染参数的 Morris 敏感性分析表明，环境光权重和光源方向主导全部三项可见性指标，漫反射权重和高光指数的影响弱且稳定，可固定为常用值（表 7）。对深度图施加高斯噪声、脉冲噪声和随机遮挡时，强度对比和信噪比逐渐下降。遮挡下边缘增益反而虚增，因为缺失的数据块产生了伪边缘；作者据此指出，有遮挡的扫描在做基于边缘的分析前需要先补洞。&lt;/p>
-&lt;p>&lt;strong>光照模型的选择。&lt;/strong> 用同一个 YOLOv11n 检测器比较了六种经典模型（表 9）。Phong 与 Blinn-Phong 的 mAP@50 并列最高（91.0%），Phong 的精确率最高（90.3%，与 Gooch 并列），召回率为 87.3%。Minnaert 的 mAP@50-95 略高（46.5% 对 46.3%），Rim Lighting 的召回率更高（88.2%）。Phong 在 CPU 上也是六种中最慢的，每幅 15.2 ms；作者认为考虑到漏检的代价，这是可以接受的。&lt;/p>
-&lt;p>&lt;strong>检测器。&lt;/strong> 消融实验（表 10）中，单独加入 IWUpsample 把 mAP@50 从 91.0% 提高到 93.2%，计算量略增；单独加入 WDSConv 让模型更小（245 万参数、5.6 GFLOPs），但精度下降（90.7%）。两者结合达到 93.8% 的 mAP@50、47.6% 的 mAP@50-95 和 88.7% 的召回率，参数比基线少 4.6%，计算量少 10.9%。每幅图的延迟从 5.5 ms 增至 7.3 ms，作者认为仍满足产线的实时要求。精确率略有下降（89.9% 对 90.3%）：模型以少量误报换取更少的漏检，作者指出这在检测中通常更可取。五折交叉验证的 mAP@50 为 94.8 ± 1.03%（表 11）。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-physically-inspired-geometry-to-photometry-rendering-and-lightweight/fig-tradeoff.webp" alt="十一个检测器的 mAP@50 与参数量（百万）散点图。YOLO-WT 位于左上，约 250 万参数、93.8%；RT-DETR 模型位于右下，3200 万至 4300 万参数、约 78% 至 83%。" loading="lazy">
 &lt;/a>&lt;figcaption>所比较检测器的 mAP@50 与模型大小。YOLO-WT 以最少的参数取得最高的 mAP@50。论文图 21。&lt;/figcaption>
 &lt;/figure>
-&lt;p>在所比较的二维检测器中（表 12），YOLOv8n 的 mAP@50 排第二（92.3%）。在 mAP@50-95 上，YOLO-WT（47.6%）略低于 DFINE-Nano（48.6%）、DEIM-Nano（48.3%）和 DEIMv2-Nano（47.7%），但后三者更大也更慢（360 万至 370 万参数，14.9 至 18.0 ms，对比 7.3 ms）。作者指出三点局限：渲染参数固定在单一工作点，精确率为召回率作了少量让步，数据只来自一条产线。后续工作包括参数自动调节、提高精确率，以及把数据扩展到其他材料和焊接工艺。&lt;/p></description></item><item><title>3D Surface Matching Based on Adaptive Threshold and Curvature Map</title><link>https://willpan.xyz/zh/publications/qiu-2026-3d-surface-matching-based-on-adaptive/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/qiu-2026-3d-surface-matching-based-on-adaptive/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>数据集来自汽车电池顶盖焊缝的真实产线检测，包含六类缺陷，样本数从 104 个凸起到 381 个针孔不等，类别明显不均衡（表 2）。每个样本是一幅单视角深度图，裁剪为 640 × 640 像素，按 8:1:1 划分训练、验证和测试集。训练 250 个轮次，使用 SGD，不用预训练权重；检测在 RTX 3080 上运行。&lt;/p>
+&lt;p>&lt;strong>渲染为何有效。&lt;/strong> 论文先度量各种表示区分缺陷与背景的能力（表 5）。渲染图的边缘梯度增益最高（4.130），但并非每项指标都最高：伪彩色图的平均强度对比最大（0.064），单独的镜面反射分量信噪比最高（1.557）。渲染图在这两项上分别为 0.051 和 0.771，兼顾了三项指标。第二项分析以 16 × 16 像素块为单位，计算法向方向离散度与局部 Michelson 对比度的相关性（表 6）。渲染图在所有表示中相关性最强（Pearson 0.489、Spearman 0.737、Kendall 0.557），而伪彩色图几乎不相关（Pearson 0.121）。&lt;/p>
+&lt;p>对六个渲染参数的 Morris 敏感性分析表明，环境光权重和光源方向主导全部三项可见性指标，漫反射权重和高光指数的影响弱且稳定，可固定为常用值（表 7）。对深度图施加高斯噪声、脉冲噪声和随机遮挡时，强度对比和信噪比逐渐下降。遮挡下边缘增益反而虚增，因为缺失的数据块产生了伪边缘；作者据此指出，有遮挡的扫描在做基于边缘的分析前需要先补洞。&lt;/p>
+&lt;p>&lt;strong>光照模型的选择。&lt;/strong> 用同一个 YOLOv11n 检测器比较了六种经典模型（表 9）。Phong 与 Blinn-Phong 的 mAP@50 并列最高（91.0%），Phong 的精确率最高（90.3%，与 Gooch 并列），召回率为 87.3%。Minnaert 的 mAP@50-95 略高（46.5% 对 46.3%），Rim Lighting 的召回率更高（88.2%）。Phong 在 CPU 上也是六种中最慢的，每幅 15.2 ms；作者认为考虑到漏检的代价，这是可以接受的。&lt;/p>
+&lt;p>&lt;strong>检测器。&lt;/strong> 消融实验（表 10）中，单独加入 IWUpsample 把 mAP@50 从 91.0% 提高到 93.2%，计算量略增；单独加入 WDSConv 让模型更小（245 万参数、5.6 GFLOPs），但精度下降（90.7%）。两者结合达到 93.8% 的 mAP@50、47.6% 的 mAP@50-95 和 88.7% 的召回率，参数比基线少 4.6%，计算量少 10.9%。每幅图的延迟从 5.5 ms 增至 7.3 ms，作者认为仍满足产线的实时要求。精确率略有下降（89.9% 对 90.3%）：模型以少量误报换取更少的漏检，作者指出这在检测中通常更可取。五折交叉验证的 mAP@50 为 94.8 ± 1.03%（表 11）。&lt;/p>
+&lt;p>在所比较的二维检测器中（表 12），YOLOv8n 的 mAP@50 排第二（92.3%）。在 mAP@50-95 上，YOLO-WT（47.6%）略低于 DFINE-Nano（48.6%）、DEIM-Nano（48.3%）和 DEIMv2-Nano（47.7%），但后三者更大也更慢（360 万至 370 万参数，14.9 至 18.0 ms，对比 7.3 ms）。作者指出三点局限：渲染参数固定在单一工作点，精确率为召回率作了少量让步，数据只来自一条产线。后续工作包括参数自动调节、提高精确率，以及把数据扩展到其他材料和焊接工艺。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>3D Surface Matching Based on Adaptive Threshold and Curvature Map</title><link>https://willpan.xyz/zh/publications/qiu-2026-3d-surface-matching-based-on-adaptive/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/qiu-2026-3d-surface-matching-based-on-adaptive/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>单视角三维扫描只覆盖工件的一部分，模型与之匹配时特征稀疏、冗余数据多、重叠率低。ICP 需要良好的初始位姿，而基于描述子的粗匹配在稠密点云上计算代价很高。&lt;/p>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>在工业缺陷检测和机器人分拣中，三维扫描仪的采集范围有限，每次扫描只能得到单一视角下的单幅点云或深度图，只覆盖工件的一部分表面。把工件模型与这样的扫描数据匹配并不容易：特征点稀疏，冗余数据多，重叠率低。&lt;/p>
 &lt;p>据作者分析，常用方法各有短板。ICP（迭代最近点）在初始位姿良好时对齐精度很高，但对初值敏感，几何结构不完整或有歧义时容易陷入局部极小。基于 RANSAC 的方法难以分割相邻或连续的曲面。积分体积描述子（IVD）能提高粗匹配对噪声的鲁棒性，但在稠密或有噪声的点云上计算量增长很快。基于学习的配准通常需要大规模标注数据和大量计算，在不同工业场景之间泛化也较弱。本文因此提出一种几何方法：只保留真正重要的点，让 IVD 和 ICP 处理的数据更少。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>该方法面向曲率变化明显的工件。它先通过自行确定的阈值把模型点云精简为高曲率点，再分两个阶段匹配：用 IVD 对应关系得到粗位姿，再用 ICP 得到精位姿。&lt;/p>
+&lt;p>先用自行确定的阈值把模型点云精简为高曲率点，再分两个阶段匹配：用 IVD 对应点和 SVD 求粗位姿，再用 ICP 求精位姿。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/qiu-2026-3d-surface-matching-based-on-adaptive/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>深度图与曲率图。&lt;/strong> 将模型点云转换为深度图；对每个像素，用邻域拟合的二次曲面求出平均曲率，作为曲面曲率图的像素值。&lt;/li>
-&lt;li>&lt;strong>自适应阈值迭代。&lt;/strong> 根据曲率值的直方图（组距由 Scott 规则确定）设定高曲率点所占的目标比例，即高于某个上分位的点。阈值为 β = μ + Kσ，其中 μ、σ 为曲率图的均值和标准差。若高于阈值的点比例过大，就把 K 增大 1%；过小则减小 1%。如此重复，直到比例落入目标附近的容差范围。最终阈值以上的点即为用于匹配的模型点云。&lt;/li>
-&lt;li>&lt;strong>IVD 对应关系。&lt;/strong> 一个点的 IVD 是以它为球心的球与曲面内部相交的体积，通过体素占据网格与球形网格的卷积计算，避免了微分类特征对噪声的敏感。IVD 与位置相近的模型点和场景点构成初步的点对。&lt;/li>
-&lt;li>&lt;strong>SVD 求粗位姿。&lt;/strong> 去除两组点的质心后，对点对的协方差矩阵做 SVD 分解，得到目标在场景中的大致位姿。&lt;/li>
-&lt;li>&lt;strong>ICP 精匹配。&lt;/strong> 按粗位姿变换模型，再由 ICP 最小化与场景点的距离平方，目标函数变化小于设定值时停止。&lt;/li>
-&lt;/ol>
+&lt;div class="explainer" data-explainer="/publications/qiu-2026-3d-surface-matching-based-on-adaptive/anim-kdial.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-threshold.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-method.webp" alt="三行流程图：数据准备将模型点云转为深度图和曲率图并预处理场景点云；特征区域计算采用自适应高曲率阈值迭代；基于 IVD 的匹配依次进行 SVD 粗匹配和 ICP 精匹配，并给出匹配结果。" loading="lazy">
@@ -150,11 +174,25 @@
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-threshold.webp" alt="曲率直方图，上分位的红色尾部为高曲率特征区域；右侧一列特征点层从上到下由过少到过多，箭头向中间一层收敛。" loading="lazy">
 &lt;/a>&lt;figcaption>自适应阈值迭代：曲率直方图的红色尾部是高曲率特征区域，调整阈值，直到特征点数量既不过少也不过多。论文图 2。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>该方法面向曲率变化明显的工件。它先通过自行确定的阈值把模型点云精简为高曲率点，再分两个阶段匹配：用 IVD 对应关系得到粗位姿，再用 ICP 得到精位姿。&lt;/p>
+&lt;ol>
+&lt;li>&lt;strong>深度图与曲率图。&lt;/strong> 将模型点云转换为深度图；对每个像素，用邻域拟合的二次曲面求出平均曲率，作为曲面曲率图的像素值。&lt;/li>
+&lt;li>&lt;strong>自适应阈值迭代。&lt;/strong> 根据曲率值的直方图（组距由 Scott 规则确定）设定高曲率点所占的目标比例，即高于某个上分位的点。阈值为 β = μ + Kσ，其中 μ、σ 为曲率图的均值和标准差。若高于阈值的点比例过大，就把 K 增大 1%；过小则减小 1%。如此重复，直到比例落入目标附近的容差范围。最终阈值以上的点即为用于匹配的模型点云。&lt;/li>
+&lt;li>&lt;strong>IVD 对应关系。&lt;/strong> 一个点的 IVD 是以它为球心的球与曲面内部相交的体积，通过体素占据网格与球形网格的卷积计算，避免了微分类特征对噪声的敏感。IVD 与位置相近的模型点和场景点构成初步的点对。&lt;/li>
+&lt;li>&lt;strong>SVD 求粗位姿。&lt;/strong> 去除两组点的质心后，对点对的协方差矩阵做 SVD 分解，得到目标在场景中的大致位姿。&lt;/li>
+&lt;li>&lt;strong>ICP 精匹配。&lt;/strong> 按粗位姿变换模型，再由 ICP 最小化与场景点的距离平方，目标函数变化小于设定值时停止。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在两个工件上，均取得所比较方法中最低的 RMSE：工件 1 为 0.681，工件 2 为 0.405&lt;/strong>，不做特征筛选的 IVD-SVD+ICP 分别为 1.194 和 0.521（表 III）。&lt;br>阈值随模型自适应确定，无需人工调参：三个模型收敛后的 K 分别为 0.405、0.605 和 0.368（表 II）。&lt;br>&lt;strong>加入高斯噪声（标准差 0.1、0.3、0.5）后，RMSE 在每一种情况下都低于 IVD-SVD+ICP&lt;/strong>，例如工件 1 在标准差 0.3 时为 0.826，对比 1.01（表 IV）。&lt;/aside>
-&lt;p>实验使用结构光相机采集的两种工件的点云（论文图 4）。工件 1 用正、反两个模型匹配，场景点云有 149,469 个点；工件 2 用一个模型（表 I）。精度用匹配点之间的 RMSE 衡量，场景中有多个目标时取所有结果的平均值。&lt;/p>
-&lt;p>分割时取曲率值最高的 20%（80% 分位）作为目标。分割后的点云比原始点云稀疏得多，但边缘和其他几何意义显著的点仍然保留。表 II 给出了收敛参数：三个模型分别迭代 502、904 和 622 次，最终保留 3,671、3,369 和 4,860 个特征点。&lt;/p>
-&lt;p>匹配实验比较了 IVD-SVD+ICP、同一流程但用三个固定 K 值（0.3、0.6、0.9）手工设定阈值的方法，以及所提方法。所提方法在两个工件上的 RMSE 都最低。工件 2 上差距很小：K = 0.3 为 0.406，所提方法为 0.405。固定 K 的结果也说明了 K 的选择对工件 1 影响很大：RMSE 在 0.752 到 0.991 之间，而自适应阈值无需这样的调参。运行时间（表 III）处于同一量级：所提方法为 543 ms 和 337 ms，IVD-SVD+ICP 为 532 ms 和 489 ms，工件 2 上部分固定 K 的方案更快。&lt;/p>
+&lt;p>实验只涉及两种工件。在工件 2 上，相对手动设定阈值的优势很小（0.405 对 0.406）；作者也指出该方法在高噪声点云上仍有局限。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/qiu-2026-3d-surface-matching-based-on-adaptive/anim-noise.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-noise.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-data.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-data.webp" alt="测试工件的点云：一个红色模型和一个蓝色模型，旁边是由绿色带孔方形板组成的场景；另有一个红色圆盘模型和绿色圆盘场景。" loading="lazy">
@@ -165,29 +203,39 @@
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-segmentation.webp" alt="两个工件各三列：彩色编码的深度图、曲率图，以及勾勒出边缘和孔洞的稀疏红色分割点云。" loading="lazy">
 &lt;/a>&lt;figcaption>两个工件的深度图、曲率图和分割后的模型点云。分割后的点云保留了边缘和孔洞。论文图 5。&lt;/figcaption>
 &lt;/figure>
-&lt;p>为检验抗噪性，作者在点云中加入标准差为 0.1、0.3 和 0.5 的高斯噪声，分别模拟低、中、高噪声，并与 IVD-SVD+ICP 比较。所提方法的 RMSE 随噪声增大而上升，但在全部六种情况下都更低：工件 1 为 0.748、0.826 和 0.978（对比 0.811、1.01 和 1.121），工件 2 为 0.417、0.497 和 0.557（对比 0.656、0.667 和 0.728）（表 IV 和表 V）。在低、中噪声下，匹配结果没有位置偏差。作者指出，该方法在高噪声点云上仍有局限，后续工作包括进一步优化特征提取、用更多数据验证跨场景适应性，以及分析异质点云匹配中的数据误差。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-noise.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/qiu-2026-3d-surface-matching-based-on-adaptive/fig-noise.webp" alt="三列对应噪声标准差 0.1、0.3、0.5，三行依次为匹配前的场景、IVD-SVD&amp;#43;ICP 的结果和所提方法的结果，以叠加的绿、红、蓝点云显示。" loading="lazy">
 &lt;/a>&lt;figcaption>工件 1 在三种噪声水平下的匹配结果：匹配前（上）、IVD-SVD+ICP（中）和所提方法（下）。论文图 7。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Automatic geometric calibration and unwarping of rotating line-scan imaging systems using elliptical distortion of circular patterns</title><link>https://willpan.xyz/zh/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>线扫相机每次只采集一行，图像的第二个维度由运动提供。因此成像过程取决于运动方式，标定必须把这种运动描述清楚。现有的线扫相机标定方法大多假设物体沿直线平移通过传感器。然而许多检测系统采用旋转扫描，例如圆柱形工件检测、旋转表面轮廓测量，以及对旋转对称物体的全景成像。此时每条扫描线对应不同的转角，形成扇形扫描（极坐标）几何，使二维强度图像和三维高度轮廓同时发生畸变。针对旋转扫描系统的标定方法通常依赖已知的角运动、机械测量或旋转编码器，增加了系统的复杂度。&lt;/p>
-&lt;p>缺失的信息其实就藏在畸变之中。在旋转扫描下，标定板上的圆孔成像为椭圆，而椭圆的中心与长宽比在图像中的变化规律，恰好编码了旋转几何。已有工作虽然也使用圆形靶标和椭圆拟合，但通常把椭圆形变视为投影或失准带来的次要效应，而没有把它当作扫描几何的载体加以利用。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>实验使用结构光相机采集的两种工件的点云（论文图 4）。工件 1 用正、反两个模型匹配，场景点云有 149,469 个点；工件 2 用一个模型（表 I）。精度用匹配点之间的 RMSE 衡量，场景中有多个目标时取所有结果的平均值。&lt;/p>
+&lt;p>分割时取曲率值最高的 20%（80% 分位）作为目标。分割后的点云比原始点云稀疏得多，但边缘和其他几何意义显著的点仍然保留。表 II 给出了收敛参数：三个模型分别迭代 502、904 和 622 次，最终保留 3,671、3,369 和 4,860 个特征点。&lt;/p>
+&lt;p>匹配实验比较了 IVD-SVD+ICP、同一流程但用三个固定 K 值（0.3、0.6、0.9）手工设定阈值的方法，以及所提方法。所提方法在两个工件上的 RMSE 都最低。工件 2 上差距很小：K = 0.3 为 0.406，所提方法为 0.405。固定 K 的结果也说明了 K 的选择对工件 1 影响很大：RMSE 在 0.752 到 0.991 之间，而自适应阈值无需这样的调参。运行时间（表 III）处于同一量级：所提方法为 543 ms 和 337 ms，IVD-SVD+ICP 为 532 ms 和 489 ms，工件 2 上部分固定 K 的方案更快。&lt;/p>
+&lt;p>为检验抗噪性，作者在点云中加入标准差为 0.1、0.3 和 0.5 的高斯噪声，分别模拟低、中、高噪声，并与 IVD-SVD+ICP 比较。所提方法的 RMSE 随噪声增大而上升，但在全部六种情况下都更低：工件 1 为 0.748、0.826 和 0.978（对比 0.811、1.01 和 1.121），工件 2 为 0.417、0.497 和 0.557（对比 0.656、0.667 和 0.728）（表 IV 和表 V）。在低、中噪声下，匹配结果没有位置偏差。作者指出，该方法在高噪声点云上仍有局限，后续工作包括进一步优化特征提取、用更多数据验证跨场景适应性，以及分析异质点云匹配中的数据误差。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Automatic geometric calibration and unwarping of rotating line-scan imaging systems using elliptical distortion of circular patterns</title><link>https://willpan.xyz/zh/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>物体在线扫传感器下方旋转时，每条扫描线都在新的转角下采集，标定板上的圆孔因而成像为椭圆。常规做法需要编码器或机械测量，本文直接从椭圆本身读出旋转几何。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-setup.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-setup.webp" alt="线条示意图：线扫相机与三维线激光位于圆形旋转台上方。一块带圆孔的方形标定板偏心放置在旋转台上，图中标出了旋转中心。右侧为标定板的俯视图（圆孔网格），其下方为采集到的图像：一块弯曲的扇形区域，其中的圆孔已变成椭圆。" loading="lazy">
 &lt;/a>&lt;figcaption>系统配置：线扫相机安装在旋转台上方，一块带圆孔的方形标定板偏心放置在旋转台上。旋转过程中逐行扫描，得到扇形图像，其中的圆孔畸变为椭圆。论文图 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>线扫相机每次只采集一行，图像的第二个维度由运动提供。因此成像过程取决于运动方式，标定必须把这种运动描述清楚。现有的线扫相机标定方法大多假设物体沿直线平移通过传感器。然而许多检测系统采用旋转扫描，例如圆柱形工件检测、旋转表面轮廓测量，以及对旋转对称物体的全景成像。此时每条扫描线对应不同的转角，形成扇形扫描（极坐标）几何，使二维强度图像和三维高度轮廓同时发生畸变。针对旋转扫描系统的标定方法通常依赖已知的角运动、机械测量或旋转编码器，增加了系统的复杂度。&lt;/p>
+&lt;p>缺失的信息其实就藏在畸变之中。在旋转扫描下，标定板上的圆孔成像为椭圆，而椭圆的中心与长宽比在图像中的变化规律，恰好编码了旋转几何。已有工作虽然也使用圆形靶标和椭圆拟合，但通常把椭圆形变视为投影或失准带来的次要效应，而没有把它当作扫描几何的载体加以利用。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>该方法把图像视为极坐标数据：像素所在的列对应它到旋转中心的距离 r = x − x&lt;sub>c&lt;/sub>，所在的行对应转角 θ = k(y − y&lt;sub>c&lt;/sub>)，其中 k 为角采样率（单位为弧度/行）。旋转中心 (x&lt;sub>c&lt;/sub>, y&lt;sub>c&lt;/sub>) 和 k 均为未知量，三者都由一幅简单圆孔标定板图像中的椭圆估计得到，无需编码器、机械测量或辅助传感器。随后，同一个从极坐标到笛卡尔坐标的变换同时校正二维图像和三维高度图。&lt;/p>
+&lt;p>每个孔的椭圆给出一个点：长宽比对水平位置。过这些点的直线到达零的位置就是旋转中心，第二次拟合给出角采样率。随后用同一个极坐标到笛卡尔坐标的映射，同时展开二维图像和三维高度图。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-setup.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>扫描。&lt;/strong> 传感器保持静止，标定板随旋转台转动。每条扫描线在新的转角下构成图像的一行，因此行记录转角，列记录到旋转中心的距离。&lt;/li>
-&lt;li>&lt;strong>圆变椭圆。&lt;/strong> 在这种扇形扫描映射下，每个圆孔都成像为椭圆，其形状取决于所在位置。单个椭圆可能受噪声、局部遮挡或边缘定位误差的干扰，但所有椭圆整体上呈现稳定的变化趋势；该方法正是从这些整体趋势、而非某一个高精度测量中估计标定参数。&lt;/li>
-&lt;li>&lt;strong>对每个孔拟合椭圆。&lt;/strong> 先（手动或自动）定位圆孔区域，用自适应阈值分割，再沿图像梯度方向把边缘细化到亚像素精度。剔除离群边缘点后，用直接最小二乘法拟合椭圆，记录其中心和长宽比 ρ&lt;sub>i&lt;/sub> = r&lt;sub>x,i&lt;/sub> / r&lt;sub>y,i&lt;/sub>；残差过大或长宽比不合理的椭圆被剔除。&lt;/li>
-&lt;li>&lt;strong>回归求旋转中心和角采样率。&lt;/strong> 长宽比随椭圆中心的水平位置近似线性变化，ρ = a·c&lt;sub>x&lt;/sub> + b，因此直线过零的位置就是旋转中心 x&lt;sub>c&lt;/sub> = −b/a。由于斜率 a 的微小误差会使 x&lt;sub>c&lt;/sub> 明显偏移，直线采用稳健拟合：先用 RANSAC 剔除粗大离群点，再用基于残差的迭代最小二乘精化（ILS）舍去残差较大的测量并重新拟合，通常 2–3 次迭代即可收敛。对角度与各椭圆中心的竖直位置再做一次线性回归，θ = k·c&lt;sub>y&lt;/sub> + d（d = −k·y&lt;sub>c&lt;/sub>），斜率即角采样率 k，截距则给出竖直方向的中心 y&lt;sub>c&lt;/sub>。&lt;/li>
-&lt;li>&lt;strong>展开校正。&lt;/strong> 利用估计出的 x&lt;sub>c&lt;/sub>、y&lt;sub>c&lt;/sub> 和 k，把校正图像中的每个像素映射回原始图像，并通过双线性插值取值，椭圆随之恢复为圆。对于三维数据，每个高度值转换为点 X = r cos θ，Y = r sin θ，高度 Z 保持不变。激光轮廓仪的二维强度图像和三维高度图来自同一组测量，因此一个变换即可同时校正两者。&lt;/li>
-&lt;/ol>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/anim-outliers.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-4-regression.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-detection.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/fig-detection.webp" alt="金属板的原始扇形扫描图像，板上有多排深色圆孔：右侧的椭圆较扁，左侧的较高。每个孔都标有 #1 至 #56 的编号，并叠加了拟合椭圆轮廓和中心十字。" loading="lazy">
@@ -198,10 +246,26 @@
 &lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-4-regression.webp" alt="散点图，标题为 Calibration Fit (Aspect Ratio vs Position)：纵轴为长宽比（0.60 至 3.53），横轴为位置 X（314 至 3177 px）。绿色内点沿上升的蓝色拟合直线分布，中部有两个偏离直线的红色离群点。" loading="lazy">
 &lt;/a>&lt;figcaption>标定拟合：各椭圆的长宽比与其水平位置的关系，绿色为内点，红色为离群点，蓝色为拟合直线。将直线外推到零即得到旋转中心。论文图 5。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>该方法把图像视为极坐标数据：像素所在的列对应它到旋转中心的距离 r = x − x&lt;sub>c&lt;/sub>，所在的行对应转角 θ = k(y − y&lt;sub>c&lt;/sub>)，其中 k 为角采样率（单位为弧度/行）。旋转中心 (x&lt;sub>c&lt;/sub>, y&lt;sub>c&lt;/sub>) 和 k 均为未知量，三者都由一幅简单圆孔标定板图像中的椭圆估计得到，无需编码器、机械测量或辅助传感器。随后，同一个从极坐标到笛卡尔坐标的变换同时校正二维图像和三维高度图。&lt;/p>
+&lt;ol>
+&lt;li>&lt;strong>扫描。&lt;/strong> 传感器保持静止，标定板随旋转台转动。每条扫描线在新的转角下构成图像的一行，因此行记录转角，列记录到旋转中心的距离。&lt;/li>
+&lt;li>&lt;strong>圆变椭圆。&lt;/strong> 在这种扇形扫描映射下，每个圆孔都成像为椭圆，其形状取决于所在位置。单个椭圆可能受噪声、局部遮挡或边缘定位误差的干扰，但所有椭圆整体上呈现稳定的变化趋势；该方法正是从这些整体趋势、而非某一个高精度测量中估计标定参数。&lt;/li>
+&lt;li>&lt;strong>对每个孔拟合椭圆。&lt;/strong> 先（手动或自动）定位圆孔区域，用自适应阈值分割，再沿图像梯度方向把边缘细化到亚像素精度。剔除离群边缘点后，用直接最小二乘法拟合椭圆，记录其中心和长宽比 ρ&lt;sub>i&lt;/sub> = r&lt;sub>x,i&lt;/sub> / r&lt;sub>y,i&lt;/sub>；残差过大或长宽比不合理的椭圆被剔除。&lt;/li>
+&lt;li>&lt;strong>回归求旋转中心和角采样率。&lt;/strong> 长宽比随椭圆中心的水平位置近似线性变化，ρ = a·c&lt;sub>x&lt;/sub> + b，因此直线过零的位置就是旋转中心 x&lt;sub>c&lt;/sub> = −b/a。由于斜率 a 的微小误差会使 x&lt;sub>c&lt;/sub> 明显偏移，直线采用稳健拟合：先用 RANSAC 剔除粗大离群点，再用基于残差的迭代最小二乘精化（ILS）舍去残差较大的测量并重新拟合，通常 2–3 次迭代即可收敛。对角度与各椭圆中心的竖直位置再做一次线性回归，θ = k·c&lt;sub>y&lt;/sub> + d（d = −k·y&lt;sub>c&lt;/sub>），斜率即角采样率 k，截距则给出竖直方向的中心 y&lt;sub>c&lt;/sub>。&lt;/li>
+&lt;li>&lt;strong>展开校正。&lt;/strong> 利用估计出的 x&lt;sub>c&lt;/sub>、y&lt;sub>c&lt;/sub> 和 k，把校正图像中的每个像素映射回原始图像，并通过双线性插值取值，椭圆随之恢复为圆。对于三维数据，每个高度值转换为点 X = r cos θ，Y = r sin θ，高度 Z 保持不变。激光轮廓仪的二维强度图像和三维高度图来自同一组测量，因此一个变换即可同时校正两者。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>旋转中心 x&lt;sub>c&lt;/sub> = −516.76 px，长宽比回归的 R² = 0.998&lt;/strong>；&lt;strong>角采样率 k = 0.00402 rad/pixel&lt;/strong>，所有标定孔的角度残差均低于 0.12°（第 4.4 节）。&lt;br>&lt;strong>圆度误差 ε 由展开前的 0.21 ± 0.08 降至展开后的 0.02 ± 0.01&lt;/strong>，其中 ε = |r&lt;sub>x&lt;/sub> − r&lt;sub>y&lt;/sub>| / r&lt;sub>x&lt;/sub>，理想圆为 0（第 4.5 节）。&lt;br>&lt;strong>x&lt;sub>c&lt;/sub> 估计的标准差：ILS 为 0.5 px&lt;/strong>，RANSAC 为 1.4 px，普通最小二乘为 3.8 px（表 3）。&lt;/aside>
-&lt;p>所有实验均在真实系统上完成：一台工业激光三角测量轮廓仪（OPT Machine Vision LPF2-050，405 nm 蓝色激光，每条扫描线 3,200 个采样点）安装在可编程精密旋转台上方。轮廓仪保持静止，标定靶随旋转台匀速转动，二维强度图像和三维高度轮廓由同一组测量同时生成。三块材质不同（金属与陶瓷）、孔位布局各异的圆孔标定板，给出了一致的旋转中心和角采样参数估计。椭圆拟合的平均均方根代数距离误差为 0.42 像素。展开校正恢复了二维图像中的圆孔；同一变换也减小了三维重建表面的残余几何畸变，提高了其空间规则性。&lt;/p>
-&lt;p>参与回归的椭圆越多，估计越稳定。在 50 次随机重复实验中，x&lt;sub>c&lt;/sub> 的标准差在使用 5 个椭圆时为 2.1 px，10 个时降至 0.6 px，20 个时为 0.3 px；自动检测加 ILS 同样达到 0.3 px（表 1）。让椭圆在视场中分布得更广，比单纯增加数量更重要：论文建议使用约 8–30 个分布均匀的椭圆，覆盖视场的至少 30%–50%。在模拟的局部遮挡、椒盐噪声、散斑噪声和离焦模糊条件下，该方法同样保持稳定（图 10）。当扫描角度超过约 10° 时回归结果稳定，大多数实验中 R² &amp;gt; 0.99。&lt;/p>
+&lt;p>旋转中心位于图像之外，因此估计结果取决于参与回归的椭圆数量及其分布范围。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/anim-leverage.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-4-regression.webp" alt="" loading="lazy">&lt;/div>
+&lt;p>模型假设旋转轴垂直于成像平面、扫描线经过圆盘中心；转轴倾斜或摆动需要额外参数，扫描角度过小时旋转中心难以观测。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-5-2d-unwarping.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-5-2d-unwarping.webp" alt="左右两幅灰度图像。左图为展开前：金属板上的深色圆孔在左侧被拉成瘦高的椭圆，越往右越接近圆形，并有一条弯曲的深色边缘。右图为展开后：黑色背景上的楔形图像，其中的孔呈圆形，排列成规则网格。" loading="lazy">
@@ -212,17 +276,41 @@
 &lt;img src="https://willpan.xyz/publications/cao-2026-automatic-geometric-calibration-and-unwarping-of/figure-overleaf-6-3d-height-map.webp" alt="四幅图。上排：一块带 7×7 孔阵的标定板的二维线扫图像和紫色三维高度图，二者都弯成扇形。下排：展开后的二维图像和校正后的粉色三维高度图，标定板呈方形，孔阵笔直规整。" loading="lazy">
 &lt;/a>&lt;figcaption>同一校正应用于三维数据。左列为二维线扫图像，右列为重建的三维高度图；上排为校正前，下排为校正后。论文图 7。&lt;/figcaption>
 &lt;/figure>
-&lt;p>作者也说明了该方法的局限。模型假设旋转轴垂直于成像平面，且扫描线经过标定圆盘的中心；若存在转轴倾斜、摆动或扫描线横向偏移，则需要引入额外参数。扫描角度过小时，椭圆接近圆形，x&lt;sub>c&lt;/sub> 和 k 难以观测。镜头畸变较强时应先做去畸变处理，标定板翘曲或不平整也会使椭圆中心产生偏差。对于三维数据，该校正只针对扫描几何引起的畸变，并未对激光平面标定或焦距变化建模。&lt;/p></description></item><item><title>Depth-adaptive calibration of line-laser 3D measurement systems using rational polynomial mapping and depth-independent misalignment compensation</title><link>https://willpan.xyz/zh/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>线激光轮廓仪通过三角测量获取表面形貌：相机观察物体上的激光光条，把每个光条像素 (u, v) 转换为激光平面内的物理坐标 (X, Z)。再在运动平台扫描工件的过程中逐帧拼接这些轮廓，得到完整的三维点云。因此测量精度取决于标定，而在整个工作景深内，有两类不同的误差会降低精度。&lt;/p>
-&lt;p>第一类是内部误差。传统标定建立在单平面单应性之上，即严格线性的像素—物理坐标映射。在实际系统中，升降台的轻微倾斜、靶标的局部不平整、径向与切向镜头畸变以及光条中心提取噪声，都会使观测偏离理想透视模型，纯单应性无法表示这种非线性偏差。第二类是外部误差。若传感器与运动轴没有对准，拼接点云就会带有系统性的剪切畸变，原本正交的矩形变成平行四边形。这种剪切无法通过调整内参或畸变系数消除，而为每个深度单独设置补偿参数又会使参数数量成倍增加。现有流程通常只处理内部映射或外部安装几何中的一项，很少对二者在整个景深内的联合影响建模。&lt;/p>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>所有实验均在真实系统上完成：一台工业激光三角测量轮廓仪（OPT Machine Vision LPF2-050，405 nm 蓝色激光，每条扫描线 3,200 个采样点）安装在可编程精密旋转台上方。轮廓仪保持静止，标定靶随旋转台匀速转动，二维强度图像和三维高度轮廓由同一组测量同时生成。三块材质不同（金属与陶瓷）、孔位布局各异的圆孔标定板，给出了一致的旋转中心和角采样参数估计。椭圆拟合的平均均方根代数距离误差为 0.42 像素。展开校正恢复了二维图像中的圆孔；同一变换也减小了三维重建表面的残余几何畸变，提高了其空间规则性。&lt;/p>
+&lt;p>参与回归的椭圆越多，估计越稳定。在 50 次随机重复实验中，x&lt;sub>c&lt;/sub> 的标准差在使用 5 个椭圆时为 2.1 px，10 个时降至 0.6 px，20 个时为 0.3 px；自动检测加 ILS 同样达到 0.3 px（表 1）。让椭圆在视场中分布得更广，比单纯增加数量更重要：论文建议使用约 8–30 个分布均匀的椭圆，覆盖视场的至少 30%–50%。在模拟的局部遮挡、椒盐噪声、散斑噪声和离焦模糊条件下，该方法同样保持稳定（图 10）。当扫描角度超过约 10° 时回归结果稳定，大多数实验中 R² &amp;gt; 0.99。&lt;/p>
+&lt;p>作者也说明了该方法的局限。模型假设旋转轴垂直于成像平面，且扫描线经过标定圆盘的中心；若存在转轴倾斜、摆动或扫描线横向偏移，则需要引入额外参数。扫描角度过小时，椭圆接近圆形，x&lt;sub>c&lt;/sub> 和 k 难以观测。镜头畸变较强时应先做去畸变处理，标定板翘曲或不平整也会使椭圆中心产生偏差。对于三维数据，该校正只针对扫描几何引起的畸变，并未对激光平面标定或焦距变化建模。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Depth-adaptive calibration of line-laser 3D measurement systems using rational polynomial mapping and depth-independent misalignment compensation</title><link>https://willpan.xyz/zh/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2026-depth-adaptive-calibration-of-line-laser/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>线激光轮廓仪把光条像素换算为物理坐标，精度由标定决定。两类误差在景深范围内侵蚀精度：单平面单应性跟不上随深度变化的非线性；传感器与运动轴不对齐时，拼接点云会被剪切成平行四边形。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-problem.webp" alt="两幅灰度棋盘格扫描图，其中 4×4 的格子用红线勾出。左图标注 Proper installation：勾出的格子构成规则的方形网格。右图标注 Tilted installation：勾出的区域发生畸变，水平线倾斜，角点不再是直角。" loading="lazy">
 &lt;/a>&lt;figcaption>正常安装（左）与倾斜安装（右）下扫描的棋盘格。安装倾斜使重建出的网格变成平行四边形。论文图 2(b)。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>线激光轮廓仪通过三角测量获取表面形貌：相机观察物体上的激光光条，把每个光条像素 (u, v) 转换为激光平面内的物理坐标 (X, Z)。再在运动平台扫描工件的过程中逐帧拼接这些轮廓，得到完整的三维点云。因此测量精度取决于标定，而在整个工作景深内，有两类不同的误差会降低精度。&lt;/p>
+&lt;p>第一类是内部误差。传统标定建立在单平面单应性之上，即严格线性的像素—物理坐标映射。在实际系统中，升降台的轻微倾斜、靶标的局部不平整、径向与切向镜头畸变以及光条中心提取噪声，都会使观测偏离理想透视模型，纯单应性无法表示这种非线性偏差。第二类是外部误差。若传感器与运动轴没有对准，拼接点云就会带有系统性的剪切畸变，原本正交的矩形变成平行四边形。这种剪切无法通过调整内参或畸变系数消除，而为每个深度单独设置补偿参数又会使参数数量成倍增加。现有流程通常只处理内部映射或外部安装几何中的一项，很少对二者在整个景深内的联合影响建模。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>该方法把两类误差放在两个独立阶段中处理。内部阶段是一次性的出厂标定，确定每帧轮廓内的像素—物理坐标映射；外部阶段是现场补偿，消除拼接点云中的安装剪切。两个阶段由一个自动化、运动触发的流程串联起来，无需人工多姿态摆放靶标。&lt;/p>
+&lt;p>分两个独立阶段：一个跨整个深度范围拟合的有理多项式映射（22 个系数）负责像素到物理坐标的换算；一个与深度无关的逆旋转消除安装剪切。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/anim-order.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="两行流程图。Stage 1（出厂标定）：Z 轴位移台上的相机和激光器、多个 Z 位置的棋盘格图像堆栈、激光开/关图像、(u, v) 特征提取、X 和 Z 的有理多项式公式，以及标注 22 RPC 的方框。Stage 2（现场补偿）：扫描棋盘格靶标、将角点映射到彩色深度图、标有 α、β、γ 的偏转角示意、包含 R x、R y、R z 的坐标校正公式，以及校正前后的棋盘格图像。" loading="lazy">
+&lt;/a>&lt;figcaption>端到端流程。第一阶段（出厂标定）：在 Z 轴位移台上进行多深度采集，获取激光开/关图像对，提取特征并拟合 22 个 RPC 系数。第二阶段（现场补偿）：把扫描得到的棋盘格映射到深度图，计算偏转角，再用逆旋转校正坐标。论文图 5。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>该方法把两类误差放在两个独立阶段中处理。内部阶段是一次性的出厂标定，确定每帧轮廓内的像素—物理坐标映射；外部阶段是现场补偿，消除拼接点云中的安装剪切。两个阶段由一个自动化、运动触发的流程串联起来，无需人工多姿态摆放靶标。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>覆盖整个深度范围采样。&lt;/strong> 相机和线激光器安装在精密 Z 轴位移台上，位移台按预设位置依次移动。在每个高度，系统采集一组激光开/关图像对，得到干净的光条中心线。实验中共采样 Z&lt;sub>1&lt;/sub>–Z&lt;sub>6&lt;/sub> 六个深度，间隔 30 mm，覆盖 150 mm 范围；其中五个深度用于拟合，Z&lt;sub>3&lt;/sub> 留作测试。&lt;/li>
 &lt;li>&lt;strong>拟合一个有理多项式映射。&lt;/strong> 模型保留透视（单应性）主干，并在高度方向叠加二元三次残差。合并为单一比值后，它以三次分子和共用的线性分母把 (u, v) 分别映射到 X 和 Z，共 22 个系数。交叉相乘后问题变为线性，所有训练深度的对应点组成一个超定方程组，用最小二乘求解。&lt;/li>
@@ -230,21 +318,18 @@
 &lt;li>&lt;strong>测量 α 和 γ。&lt;/strong> 对空载平台的扫描结果做 RANSAC 直线拟合，得到参考线 L。横滚角由名义高度为 H、宽度为 W 的标准高度块求得：α = arctan((H′ − H) / W)，其中 H′ 为其上表面到 L 的实测平均高度。偏航角由棋盘格求得：要求校正后格子的相邻边相互垂直，可得到关于 sin γ 的二次方程。对每个内部 2 × 2 角点单元分别求解，取中位数作为结果。&lt;/li>
 &lt;li>&lt;strong>一次逆旋转，适用于所有深度。&lt;/strong> 每个点都按 Z–Y–X 顺序经过逆旋转 R&lt;sub>x&lt;/sub>(α) R&lt;sub>y&lt;/sub>(β) R&lt;sub>z&lt;/sub>(γ)；当 β = 0 时简化为 R&lt;sub>x&lt;/sub>(α) R&lt;sub>z&lt;/sub>(γ)。该校正与深度无关，因此只需在 Z&lt;sub>3&lt;/sub> 估计一次角度，即可在整个测量体积内复用。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-method.webp" alt="两行流程图。Stage 1（出厂标定）：Z 轴位移台上的相机和激光器、多个 Z 位置的棋盘格图像堆栈、激光开/关图像、(u, v) 特征提取、X 和 Z 的有理多项式公式，以及标注 22 RPC 的方框。Stage 2（现场补偿）：扫描棋盘格靶标、将角点映射到彩色深度图、标有 α、β、γ 的偏转角示意、包含 R x、R y、R z 的坐标校正公式，以及校正前后的棋盘格图像。" loading="lazy">
-&lt;/a>&lt;figcaption>端到端流程。第一阶段（出厂标定）：在 Z 轴位移台上进行多深度采集，获取激光开/关图像对，提取特征并拟合 22 个 RPC 系数。第二阶段（现场补偿）：把扫描得到的棋盘格映射到深度图，计算偏转角，再用逆旋转校正坐标。论文图 5。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在留作测试的深度 Z&lt;sub>3&lt;/sub> 上，X、Z 方向平均绝对误差较 HALCON 标定基线分别降低 17.5% 和 11.8%&lt;/strong>：8.745 对 10.600 µm，3.820 对 4.332 µm（表 5）。&lt;br>&lt;strong>倾斜安装下 25° 标准角度块的测量角度误差：0.7591° → 0.0387°&lt;/strong>（与 25° 的偏差，深度均值），降低 94.90%（表 7）。&lt;br>&lt;strong>倾斜安装下棋盘格正交误差：10.007° → 0.309°&lt;/strong>（相邻边偏离垂直的角度，深度均值），降低 96.92%（表 8）。&lt;/aside>
-&lt;p>所有实验均使用一台商用线激光轮廓仪（OPT-LPF2-006-01），配合可编程 Z 轴位移台和推扫平台。真值来自经过认证的标准件：带 49 × 49 点阵（间距 1 mm）的网格畸变靶标、25 mm 方格的金属棋盘格、25° 标准角度块和高度块。在内部阶段，HALCON 基线与所提映射使用相同的图像堆栈、相同的光条中心提取器和相同的训练/测试深度划分。除平均绝对误差降低外，所提映射还使 X、Z 方向的重复性分别提升 33.8% 和 70.0%。提升最大的是 Z 方向重复性，它对高度方向的非线性最敏感，而三次残差正是为吸收这种非线性而设计的。&lt;/p>
-&lt;p>残差阶数实验支持选择三次：二次残差欠拟合；四次残差的训练误差最低，但其测试误差升至 X 方向 12.155 µm、Z 方向 5.130 µm，而三次残差为 8.745 µm 和 3.820 µm（表 11）。&lt;/p>
+&lt;p>所有实验只用了一台商用轮廓仪，作者把结论限定在这台设备及其工作距离范围内。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2026-depth-adaptive-calibration-of-line-laser/anim-sweep.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-internal.webp" alt="两幅柱状图。左图（越低越好）：灰色为 HALCON 基线，蓝色为所提方法，R X 为 7.18 对 4.75，R Z 为 0.82 对 0.25，MAE X 为 10.60 对 8.74，MAE Z 为 4.33 对 3.82，单位为微米。右图（越高越好）：相对提升分别为 33.8%、70.0%、17.5% 和 11.8%。" loading="lazy">
 &lt;/a>&lt;figcaption>测试深度 Z&lt;sub>3&lt;/sub> 上的内部标定精度：(a) HALCON 基线与所提 RPC 映射的重复性 R 和平均绝对误差，单位 µm；(b) 所提映射的相对提升。论文图 8。&lt;/figcaption>
 &lt;/figure>
-&lt;p>在外部阶段，传感器被有意倾斜安装（横滚角 α ≈ 5°，偏航角 γ ≈ 10°），并在全部六个深度上按三种状态测量：正常安装、倾斜未补偿、倾斜并补偿，每种状态重复 10 次。与正常安装相比，倾斜使角度块误差放大 18.84 倍，正交误差放大 31.87 倍。使用在 Z&lt;sub>3&lt;/sub> 估计后固定的角度进行补偿后，两项误差都回到正常安装水平（分别为其 0.96 倍和 0.98 倍）。逐深度的误差降幅在角度块测量中保持在 94.69%–95.04%，在棋盘格正交性测量中保持在 96.87%–96.97%，同一补偿器无需重新调参即可适用于每个深度。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-orthogonality.webp" alt="左图：Z1 至 Z6 各深度正交误差的对数坐标折线图。红色的倾斜未补偿曲线保持在 10° 附近；灰色虚线的正常安装曲线与蓝色的倾斜补偿曲线在 0.3° 附近重合。右图：各深度误差降幅柱状图，介于 96.87% 与 96.97% 之间，虚线表示均值 96.92%。" loading="lazy">
@@ -255,18 +340,43 @@
 &lt;img src="https://willpan.xyz/publications/cao-2026-depth-adaptive-calibration-of-line-laser/fig-clouds.webp" alt="六幅按高度着色的棋盘格高度图，棋盘格上放着一根细长的红色条块，排成两行三列，列标为 Z1、Z2、Z3。上行标注 Uncompensated，下行标注 Compensated。" loading="lazy">
 &lt;/a>&lt;figcaption>棋盘格加角度块场景在 Z&lt;sub>1&lt;/sub>–Z&lt;sub>3&lt;/sub> 深度处的拼接点云，上行未补偿，下行已补偿。未补偿时，网格被剪切成非正交的平行四边形；补偿后恢复为正交网格。红色物体为 25° 标准角度块。裁剪自论文图 14（原图包含全部六个深度）。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>所有实验均使用一台商用线激光轮廓仪（OPT-LPF2-006-01），配合可编程 Z 轴位移台和推扫平台。真值来自经过认证的标准件：带 49 × 49 点阵（间距 1 mm）的网格畸变靶标、25 mm 方格的金属棋盘格、25° 标准角度块和高度块。在内部阶段，HALCON 基线与所提映射使用相同的图像堆栈、相同的光条中心提取器和相同的训练/测试深度划分。除平均绝对误差降低外，所提映射还使 X、Z 方向的重复性分别提升 33.8% 和 70.0%。提升最大的是 Z 方向重复性，它对高度方向的非线性最敏感，而三次残差正是为吸收这种非线性而设计的。&lt;/p>
+&lt;p>残差阶数实验支持选择三次：二次残差欠拟合；四次残差的训练误差最低，但其测试误差升至 X 方向 12.155 µm、Z 方向 5.130 µm，而三次残差为 8.745 µm 和 3.820 µm（表 11）。&lt;/p>
+&lt;p>在外部阶段，传感器被有意倾斜安装（横滚角 α ≈ 5°，偏航角 γ ≈ 10°），并在全部六个深度上按三种状态测量：正常安装、倾斜未补偿、倾斜并补偿，每种状态重复 10 次。与正常安装相比，倾斜使角度块误差放大 18.84 倍，正交误差放大 31.87 倍。使用在 Z&lt;sub>3&lt;/sub> 估计后固定的角度进行补偿后，两项误差都回到正常安装水平（分别为其 0.96 倍和 0.98 倍）。逐深度的误差降幅在角度块测量中保持在 94.69%–95.04%，在棋盘格正交性测量中保持在 96.87%–96.97%，同一补偿器无需重新调参即可适用于每个深度。&lt;/p>
 &lt;p>两个阶段缺一不可。关闭外部补偿器时，映射误差与完整流程相当，但角度误差和正交误差仍停留在未补偿水平。采用 HALCON 映射加外部补偿器时，几何误差降至 0.0506° 和 0.519°，但仍高于完整流程的 0.0387° 和 0.309°，且映射误差回到基线水平（表 10）。补偿器在超出厂商名义 5° 安装公差时依然有效：在深度 Z&lt;sub>3&lt;/sub>、偏航角约 10° 的条件下把横滚角逐步增大到 20°，校正后的角度误差保持在 0.037°–0.101°，正交误差保持在 0.16°–0.59°（表 9）。一次完整标定中的数值计算约需 2.3 s，约 11 分钟的总耗时主要花在物理扫描上（表 12）。&lt;/p>
-&lt;p>作者将上述结果的适用范围限定在所测试的单台设备及其工作距离范围内。在第二台相机上的验证、更多标准角度，以及独立重新安装后所估计角度的重复性，留待后续工作。&lt;/p></description></item><item><title>Dynamic correlation network and structure-aware matching for robust point cloud registration</title><link>https://willpan.xyz/zh/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>点云配准的任务，是求出把同一场景中两帧部分重叠的三维扫描对齐的旋转和平移，例如从不同视角采集的 LiDAR 或 RGB-D 扫描。学习类方法通常先从每个点的邻域中聚合特征来描述该点，再在两帧之间进行点匹配。当两帧之间的相对旋转较大时，这些特征以及特征之间的相关性会随朝向而变化，匹配也就随之不稳定。&lt;/p>
-&lt;p>常见的做法是在训练时对扫描施加随机旋转，但数据增强无法覆盖连续的三维旋转空间 SO(3)，训练中未出现过的朝向仍会造成性能下降。PARE-Net 等旋转等变网络缓解了这一问题，但它们仍用一个固定的多层感知机（MLP）来组合邻域特征，对所有邻域施加相同的相关性建模。此外，即便两个超点（粗采样点，每个对应一块局部点云块，即 patch）已经正确匹配，超点内部的单个点仍可能被错误配对。&lt;/p>
+&lt;p>作者将上述结果的适用范围限定在所测试的单台设备及其工作距离范围内。在第二台相机上的验证、更多标准角度，以及独立重新安装后所估计角度的重复性，留待后续工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Dynamic correlation network and structure-aware matching for robust point cloud registration</title><link>https://willpan.xyz/zh/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/lu-2026-dynamic-correlation-network-and-structure-aware/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>学习类配准方法用邻域特征描述每个点；相对旋转较大时，这些特征及其相关性可能随之改变，匹配变得不稳定。旋转增强无法覆盖所有朝向，而且即使 patch 已正确匹配，其中的单个点仍可能配错。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-problem.webp" alt="蓝色与金色两帧室内扫描及其对应连线的三幅视图：两个圈出的 patch 之间以红线为主，随后是不使用和使用 SAPM 的稠密绿色对应关系，标注的内点率分别为 88.2% 和 93.2%。" loading="lazy">
 &lt;/a>&lt;figcaption>(a) 即使在一对正确匹配的超点 patch（圈出部分）内部，点级匹配也可能出错（红线）。(b) 不使用 SAPM 与 (c) 使用 SAPM 时的稠密对应关系，后者更加连贯。引自论文图 3。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点云配准的任务，是求出把同一场景中两帧部分重叠的三维扫描对齐的旋转和平移，例如从不同视角采集的 LiDAR 或 RGB-D 扫描。学习类方法通常先从每个点的邻域中聚合特征来描述该点，再在两帧之间进行点匹配。当两帧之间的相对旋转较大时，这些特征以及特征之间的相关性会随朝向而变化，匹配也就随之不稳定。&lt;/p>
+&lt;p>常见的做法是在训练时对扫描施加随机旋转，但数据增强无法覆盖连续的三维旋转空间 SO(3)，训练中未出现过的朝向仍会造成性能下降。PARE-Net 等旋转等变网络缓解了这一问题，但它们仍用一个固定的多层感知机（MLP）来组合邻域特征，对所有邻域施加相同的相关性建模。此外，即便两个超点（粗采样点，每个对应一块局部点云块，即 patch）已经正确匹配，超点内部的单个点仍可能被错误配对。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>该方法沿用由粗到精的框架：骨干网络提取粗粒度的超点（稀疏的一组点，每个对应一块局部点云 patch）和稠密的点级特征，先匹配超点，再只在匹配的超点 patch 内部进行点匹配。论文改进了其中两个环节：在 PAREConv-FPN 骨干网络中加入动态相关网络（DCN），依据旋转不变的线索决定如何组合邻域特征；并用结构感知点匹配（SAPM）模块细化每个 patch 内的点匹配。&lt;/p>
+&lt;p>论文对由粗到精的框架做了两处改动：动态相关网络依据旋转不变的线索决定如何组合邻域特征，结构感知点匹配则在每对已匹配的 patch 内部优化点匹配。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/anim-sapm.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="网络结构图：金色和蓝色点云 P、Q 输入 PAREConv-FPN 骨干网络，经超点匹配和多个 SAPM 模块得到位姿假设；下方两栏分别展示动态相关网络和结构感知点匹配模块的细节。" loading="lazy">
+&lt;/a>&lt;figcaption>方法总览。加入 DCN 的 PAREConv-FPN 骨干网络输出粗粒度超点和稠密点级特征；超点匹配确定局部 patch，SAPM 在每个 patch 内建立稠密对应关系，各 patch 由 SVD 得到的假设 (R_i, t_i) 中最优者即为最终变换。引自论文图 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>该方法沿用由粗到精的框架：骨干网络提取粗粒度的超点（稀疏的一组点，每个对应一块局部点云 patch）和稠密的点级特征，先匹配超点，再只在匹配的超点 patch 内部进行点匹配。论文改进了其中两个环节：在 PAREConv-FPN 骨干网络中加入动态相关网络（DCN），依据旋转不变的线索决定如何组合邻域特征；并用结构感知点匹配（SAPM）模块细化每个 patch 内的点匹配。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>带旋转的输入。&lt;/strong> 两帧扫描之间存在任意的相对旋转；即使训练时没有见过这一朝向，网络也要估计出两者之间的刚体变换。&lt;/li>
 &lt;li>&lt;strong>旋转不变的线索。&lt;/strong> 对每个点及其近邻，向量神经元编码器由相对偏移、邻域平均偏移以及二者的叉积构造特征。这些特征随扫描一起旋转，而它们的模长不变，因此模长可作为旋转不变的描述子。&lt;/li>
@@ -274,15 +384,13 @@
 &lt;li>&lt;strong>patch 内的上下文。&lt;/strong> 每对匹配的超点确定两个局部 patch。SAPM 在各自的 patch 内用线性自注意力细化每个点的描述子，计算量与 patch 大小成线性关系；离其他超点更近的点被掩码排除。&lt;/li>
 &lt;li>&lt;strong>一致的匹配与位姿。&lt;/strong> 对 patch 相似度矩阵分别按行和按列做掩码 softmax，再与逐点置信度融合。行、列两个方向上都在 top-k 之内的元素构成稠密匹配。每个 patch 用 SVD 给出一个位姿假设，由基于特征的假设生成器保留最优者，无需 RANSAC。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-method.webp" alt="网络结构图：金色和蓝色点云 P、Q 输入 PAREConv-FPN 骨干网络，经超点匹配和多个 SAPM 模块得到位姿假设；下方两栏分别展示动态相关网络和结构感知点匹配模块的细节。" loading="lazy">
-&lt;/a>&lt;figcaption>方法总览。加入 DCN 的 PAREConv-FPN 骨干网络输出粗粒度超点和稠密点级特征；超点匹配确定局部 patch，SAPM 在每个 patch 内建立稠密对应关系，各 patch 由 SVD 得到的假设 (R_i, t_i) 中最优者即为最终变换。引自论文图 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在 3DMatch 和 3DLoMatch 上的配准召回率（对齐后 RMSE 小于 0.2 m 的扫描对所占比例）分别为 95.4% 和 79.6%&lt;/strong>，其中 3DLoMatch 的结果在所有对比方法中最高（表 3）。&lt;br>&lt;strong>在 3DLoMatch 和旋转后的 3DLoMatch 上的变换召回率（旋转误差小于 15° 且平移误差小于 0.3 m 的扫描对所占比例）分别为 82.3% 和 82.7%&lt;/strong>，而 FCGF 在旋转后比未旋转的 3DLoMatch 下降 15.1 个百分点（表 4）。&lt;br>&lt;strong>在 KITTI 上的旋转误差为 0.21°&lt;/strong>，为所有对比方法中最低，平移误差 4.8 cm，召回率 99.8%（表 2）。&lt;/aside>
-&lt;p>3DMatch 和 3DLoMatch 是室内基准，重叠率分别在 30% 以上和 10%–30% 之间；KITTI 为室外驾驶场景扫描。在 3DMatch 上，该方法与表现最好的基于 RANSAC 的方法 BUFFER-X（95.6%）接近，并略优于 DFAT 和 PARE-Net（均为 94.9%）；即使把自身的估计器换成 RANSAC，结果仍有 95.2% 和 79.3%。对 3DLoMatch 施加任意旋转后，FCGF、Predator 等主要依赖旋转增强的方法变换召回率下降，而采用旋转不变或等变设计的方法（包括本方法）保持稳定。在 KITTI 上，CAST 的平移误差更低（2.5 cm），而本方法的旋转误差最低。在 KITTI 上的消融实验中，DCN 和 SAPM 单独使用都能降低误差，二者结合时旋转误差从 0.239° 降到 0.211°，平移误差从 5.5 cm 降到 4.8 cm（表 6）。模型参数量为 4.04 M，在 RTX 4090 上耗时 100.29 ms，快于 CAST（129.80 ms）和 PARE-Net（122.80 ms）（表 5）。&lt;/p>
-&lt;p>作者指出了两点局限：重叠率极低时，粗粒度的超点匹配可能出错；高度重复的几何结构会产生有歧义的描述子，从而误导假设选择。&lt;/p>
+&lt;p>施加任意旋转后，该方法的变换召回率保持稳定，而主要依赖数据增强的方法召回率下降。作者也指出，重叠率极低或结构高度重复时，该方法仍可能出错。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/lu-2026-dynamic-correlation-network-and-structure-aware/anim-rotation.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-results.webp" alt="三组蓝色与金色室内扫描对的网格图：输入、真值，以及 GeoTransformer、PARE-Net、CAST 和本文方法的配准结果。" loading="lazy">
@@ -292,17 +400,41 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/lu-2026-dynamic-correlation-network-and-structure-aware/fig-matching.webp" alt="蓝色与金色扫描之间两行点级对应关系，绿线为正确匹配、红线为错误匹配；左侧内点率为 61.2% 和 62.6%，右侧为 75.0% 和 74.8%。" loading="lazy">
 &lt;/a>&lt;figcaption>使用 (a) PARE-Net 的点匹配与 (b) 结构感知点匹配得到的点级对应关系；内点率（IR）分别从 61.2% 升至 75.0%、从 62.6% 升至 74.8%。引自论文图 7。&lt;/figcaption>
-&lt;/figure></description></item><item><title>SuP: Sub-cloud Driven Point Cloud Registration</title><link>https://willpan.xyz/zh/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>点云配准的任务是求出一组旋转和平移，把同一场景的两帧三维扫描对齐。当两帧扫描共享大量几何结构时，现有方法已能实现高精度对齐。但在大规模建图、自主导航等应用中，两个视角往往只有一小部分场景重叠。一旦共享表面低于约 30%，无论是经典的 ICP 还是基于学习的方法，都难以建立可靠的对应关系，配准会出现收敛缓慢、错位甚至完全失败。&lt;/p>
-&lt;p>论文将这类失败归因于两帧之间“不重叠”的区域：这些区域在几何或语义上仍可能彼此相似，直接对两帧完整点云做匹配，就会产生大量错误对应，把少数正确对应淹没。早期工作尝试显式预测哪些点位于重叠区，但这种预测依赖一致的特征表示，在低重叠样本上效果明显下降。后续方法借助注意力机制，并引入几何编码、语义或颜色信息来增强特征，但随着重叠率降低，性能依然下滑。&lt;/p>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>3DMatch 和 3DLoMatch 是室内基准，重叠率分别在 30% 以上和 10%–30% 之间；KITTI 为室外驾驶场景扫描。在 3DMatch 上，该方法与表现最好的基于 RANSAC 的方法 BUFFER-X（95.6%）接近，并略优于 DFAT 和 PARE-Net（均为 94.9%）；即使把自身的估计器换成 RANSAC，结果仍有 95.2% 和 79.3%。对 3DLoMatch 施加任意旋转后，FCGF、Predator 等主要依赖旋转增强的方法变换召回率下降，而采用旋转不变或等变设计的方法（包括本方法）保持稳定。在 KITTI 上，CAST 的平移误差更低（2.5 cm），而本方法的旋转误差最低。在 KITTI 上的消融实验中，DCN 和 SAPM 单独使用都能降低误差，二者结合时旋转误差从 0.239° 降到 0.211°，平移误差从 5.5 cm 降到 4.8 cm（表 6）。模型参数量为 4.04 M，在 RTX 4090 上耗时 100.29 ms，快于 CAST（129.80 ms）和 PARE-Net（122.80 ms）（表 5）。&lt;/p>
+&lt;p>作者指出了两点局限：重叠率极低时，粗粒度的超点匹配可能出错；高度重复的几何结构会产生有歧义的描述子，从而误导假设选择。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>SuP: Sub-cloud Driven Point Cloud Registration</title><link>https://willpan.xyz/zh/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/fung-2026-sup-sub-cloud-driven-point-cloud/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>配准要把两帧三维扫描对齐；当两帧只共享场景的一小部分（约 30% 以下）时，共享区之外外形相似的结构会吸引错误匹配，把正确匹配淹没。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2026-sup-sub-cloud-driven-point-cloud/anim-anchor.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-2.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-2.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-2.webp" alt="上图：ColorPCR/GeoTransformer 对两帧扫描做匹配，相似结构之间出现大量红色错误匹配，配准失败。下图：SuP 的流程（划分、OPS、MPN、合并匹配），绿色为正确匹配，配准成功。" loading="lazy">
 &lt;/a>&lt;figcaption>上：重叠区之外的相似结构（红框）吸引了大量错误匹配（红线），掩盖了正确对应；直接匹配的基线方法（图中标注为 ColorPCR 与 GeoTr.，即 GeoTransformer）在这对扫描上配准失败（旋转误差 41.3°，平移误差 101.7 cm）。下：SuP 找出重叠率高、特征一致性强的子点云对，合并其中的匹配后完成配准（1.3°，1.8 cm）。论文图 1。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>点云配准的任务是求出一组旋转和平移，把同一场景的两帧三维扫描对齐。当两帧扫描共享大量几何结构时，现有方法已能实现高精度对齐。但在大规模建图、自主导航等应用中，两个视角往往只有一小部分场景重叠。一旦共享表面低于约 30%，无论是经典的 ICP 还是基于学习的方法，都难以建立可靠的对应关系，配准会出现收敛缓慢、错位甚至完全失败。&lt;/p>
+&lt;p>论文将这类失败归因于两帧之间“不重叠”的区域：这些区域在几何或语义上仍可能彼此相似，直接对两帧完整点云做匹配，就会产生大量错误对应，把少数正确对应淹没。早期工作尝试显式预测哪些点位于重叠区，但这种预测依赖一致的特征表示，在低重叠样本上效果明显下降。后续方法借助注意力机制，并引入几何编码、语义或颜色信息来增强特征，但随着重叠率降低，性能依然下滑。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
-&lt;p>SuP 换了一个角度看问题。两帧扫描整体上可能只有少量重叠，但若把每帧切成更小的块并两两配对，其中有一部分子点云对具有很高的重叠率。SuP 把这些高重叠的子点云对称为“锚点对”：先分两个阶段把它们找出来，再只在锚点对内部建立匹配。&lt;/p>
+&lt;p>SuP 把两帧扫描都切成子点云，分两个阶段找出重叠很高的少数子点云对（锚点对），只在这些锚点对内部建立匹配。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/fung-2026-sup-sub-cloud-driven-point-cloud/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" alt="网络结构图：特征提取、特征聚合、双阶段子点云锚点挖掘模块（划分、OPS、初步子点云匹配、MPN）以及合并匹配，并附各部分的细节面板。" loading="lazy">
+&lt;/a>&lt;figcaption>方法总览。多尺度特征（3.2 节）经注意力聚合（3.3 节）；双阶段子点云锚点挖掘模块（3.4 节）划分两帧点云，用 OPS 选出候选，用初步位姿对齐（PSM）后由 MPN 打分；合并匹配模块（3.5 节）把各锚点对的匹配合并，估计最终变换。论文图 2。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>SuP 换了一个角度看问题。两帧扫描整体上可能只有少量重叠，但若把每帧切成更小的块并两两配对，其中有一部分子点云对具有很高的重叠率。SuP 把这些高重叠的子点云对称为“锚点对”：先分两个阶段把它们找出来，再只在锚点对内部建立匹配。&lt;/p>
 &lt;ol>
 &lt;li>&lt;strong>提取整帧特征。&lt;/strong> KPConv 骨干网络在多个尺度上提取点特征，再由注意力层在帧内和两帧之间交换上下文信息。SuP 默认采用 ColorPCR 的颜色增强骨干网络和注意力模块。&lt;/li>
 &lt;li>&lt;strong>划分子点云。&lt;/strong> 每帧点云被划分为 k 个子点云：先用最远点采样选出分布均匀的中心点，再以各中心点为核心，在半径范围内收集近邻点，构成子点云。&lt;/li>
@@ -311,30 +443,50 @@
 &lt;li>&lt;strong>合并匹配。&lt;/strong> 将所有锚点对中的内点对应合并，在更稠密的点上细化，再交给标准估计器（RANSAC 或无需 RANSAC 的 LGR）求出最终的旋转和平移。&lt;/li>
 &lt;/ol>
 &lt;p>在论文的实验设置中，每帧点云划分为 6 个子点云，共 36 种组合；OPS 保留其中 24 对，再按特征一致性取前 8 对作为锚点对。&lt;/p>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-1.webp" alt="网络结构图：特征提取、特征聚合、双阶段子点云锚点挖掘模块（划分、OPS、初步子点云匹配、MPN）以及合并匹配，并附各部分的细节面板。" loading="lazy">
-&lt;/a>&lt;figcaption>方法总览。多尺度特征（3.2 节）经注意力聚合（3.3 节）；双阶段子点云锚点挖掘模块（3.4 节）划分两帧点云，用 OPS 选出候选，用初步位姿对齐（PSM）后由 MPN 打分；合并匹配模块（3.5 节）把各锚点对的匹配合并，估计最终变换。论文图 2。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">使用无需 RANSAC 的 LGR 估计器时，&lt;strong>在 Color3DMatch 和 Color3DLoMatch 上的配准召回率分别为 97.8% 和 90.2%&lt;/strong>，在采用 LGR 的对比方法中最高（表 2）。&lt;br>使用 RANSAC 时为 &lt;strong>98.1% 和 90.4%&lt;/strong>，且在 5000 到 250 个采样对应点的各档设置下配准召回率均为最高（表 1）。&lt;br>&lt;strong>位姿误差最低&lt;/strong>：Color3DMatch 上为 1.374° / 0.046 m，Color3DLoMatch 上为 2.493° / 0.074 m（表 3）。&lt;/aside>
-&lt;p>实验采用室内基准 3DMatch 的颜色增强版本：Color3DMatch 中点云对的重叠率高于 30%，Color3DLoMatch 是重叠率为 10%–30% 的更难子集。配准召回率指估计变换的 RMSE 小于 0.2 m 的点云对所占比例。SuP 默认采用 ColorPCR 的颜色增强骨干网络；与最强的基线 ColorPCR 本身相比，在 LGR 设置下，SuP 将 Color3DMatch 上的召回率从 96.5% 提升到 97.8%，将 Color3DLoMatch 上的召回率从 88.3% 提升到 90.2%。正确匹配的比例也随之提高：在 Color3DLoMatch 上采样 250 个对应点时，SuP 的内点率为 76.0%，ColorPCR 为 68.0%。&lt;/p>
-&lt;p>子点云策略也可以作为插件用于其他方法。接入 GeoTransformer 后，Color3DLoMatch 上的召回率从 74.0% 提升到 76.7%；接入 PEAL 后，从 81.2% 提升到 83.4%（表 4）。消融实验中，依次加入四个组件（OPS、特征一致性权重、MPN 和对齐感知加权损失），每一步都使两个基准上的召回率进一步提高（表 5）。子点云的大小同样重要：子点云过小可能因重叠不足而降低召回率，过大则会丢失局部细节，默认半径参数 τ = 0.35 取得了最佳平衡（表 6）。论文在局限性部分指出，若两帧扫描来自差异很大的传感器，特征可能出现细微不一致，从而影响 OPS 和 MPN；引入特征归一化或域自适应是后续可行的方向。&lt;/p>
+&lt;p>论文指出，若两帧扫描来自差异很大的传感器，其特征可能削弱这两个子点云对筛选阶段的效果。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/fung-2026-sup-sub-cloud-driven-point-cloud/anim-samples.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-3.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-3.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/fung-2026-sup-sub-cloud-driven-point-cloud/figure-3.webp" alt="三组低重叠扫描对（黄色与蓝色）：输入、真值、ColorPCR 与 SuP 的配准结果（标注 RMSE），以及两者的对应关系（绿色为正确、红色为错误，标注内点率）。" loading="lazy">
 &lt;/a>&lt;figcaption>三组重叠率为 14.5%–23.8% 的 3DLoMatch 扫描对：(a) 输入，(b) 真值，(c、d) ColorPCR 与 SuP 的配准结果，(e、f) 两者的对应关系（绿色正确，红色错误）。第一行中，ColorPCR 的匹配只有 18.8% 正确，配准 RMSE 为 2.939 m；SuP 的匹配有 51.0% 正确，RMSE 为 0.066 m。论文图 3。&lt;/figcaption>
-&lt;/figure></description></item><item><title>FPD: Fringe Photometric Deflectometry when Fringe Meets Photometric Stereo</title><link>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>许多工业零件的表面既不是纯粹的哑光面，也不是纯粹的镜面。以手机后盖为例，中间的标志高度反光，周围表面的镜面反射则较弱，而划痕、指纹脏污等缺陷在这两类区域上都需要检出。两种成熟的光学方法各自只能覆盖其中一半。光度立体（PS）利用多个光照方向下的图像恢复表面法向，在漫反射（朗伯）区域效果良好，但遇到镜面高光时性能下降。相位测量偏折术（PMD）通过正弦条纹的反射测量表面梯度，在镜面上精度很高，但在哑光区域由于条纹对比度低，数据并不可靠。&lt;/p>
-&lt;p>因此，当镜面高光或漫反射纹理占主导时，现有检测方法常常检测不到细微缺陷。此前把两类方法结合起来的工作很少：有的将摄影测量与 PS 结合，有的将线结构光与 PS 加权融合，但在高反光区域仍有困难。&lt;/p>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>实验采用室内基准 3DMatch 的颜色增强版本：Color3DMatch 中点云对的重叠率高于 30%，Color3DLoMatch 是重叠率为 10%–30% 的更难子集。配准召回率指估计变换的 RMSE 小于 0.2 m 的点云对所占比例。SuP 默认采用 ColorPCR 的颜色增强骨干网络；与最强的基线 ColorPCR 本身相比，在 LGR 设置下，SuP 将 Color3DMatch 上的召回率从 96.5% 提升到 97.8%，将 Color3DLoMatch 上的召回率从 88.3% 提升到 90.2%。正确匹配的比例也随之提高：在 Color3DLoMatch 上采样 250 个对应点时，SuP 的内点率为 76.0%，ColorPCR 为 68.0%。&lt;/p>
+&lt;p>子点云策略也可以作为插件用于其他方法。接入 GeoTransformer 后，Color3DLoMatch 上的召回率从 74.0% 提升到 76.7%；接入 PEAL 后，从 81.2% 提升到 83.4%（表 4）。消融实验中，依次加入四个组件（OPS、特征一致性权重、MPN 和对齐感知加权损失），每一步都使两个基准上的召回率进一步提高（表 5）。子点云的大小同样重要：子点云过小可能因重叠不足而降低召回率，过大则会丢失局部细节，默认半径参数 τ = 0.35 取得了最佳平衡（表 6）。论文在局限性部分指出，若两帧扫描来自差异很大的传感器，特征可能出现细微不一致，从而影响 OPS 和 MPN；引入特征归一化或域自适应是后续可行的方向。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>FPD: Fringe Photometric Deflectometry when Fringe Meets Photometric Stereo</title><link>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>许多工业零件（例如带高光标志的手机后盖）有的地方是哑光面，有的地方近似镜面。光度立体（PS）在漫反射区域效果好，遇到镜面高光时性能下降；偏折术（PMD）在镜面上精度高，在条纹对比度低的哑光区域则不可靠。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/anim-reflect.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-problem.webp" alt="左：同轴模式示意图，相机经分光镜垂直向下拍摄，侧面为图案屏；中：实验装置照片，镜头位于发光的图案屏上方，下方为被测物，部件标号 1 至 4；右：银色手机后盖照片，可见镜头、中间的标志及其下方的指纹脏污。" loading="lazy">
 &lt;/a>&lt;figcaption>实验平台：(a) 同轴系统示意图；(b) 硬件装置，1 为安装结构，2 为相机，3 为投影仪，4 为被测物体；(c) 待检测的手机后盖，带有高光标志和指纹脏污。引自论文图 3，各子图并排放置。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>许多工业零件的表面既不是纯粹的哑光面，也不是纯粹的镜面。以手机后盖为例，中间的标志高度反光，周围表面的镜面反射则较弱，而划痕、指纹脏污等缺陷在这两类区域上都需要检出。两种成熟的光学方法各自只能覆盖其中一半。光度立体（PS）利用多个光照方向下的图像恢复表面法向，在漫反射（朗伯）区域效果良好，但遇到镜面高光时性能下降。相位测量偏折术（PMD）通过正弦条纹的反射测量表面梯度，在镜面上精度很高，但在哑光区域由于条纹对比度低，数据并不可靠。&lt;/p>
+&lt;p>因此，当镜面高光或漫反射纹理占主导时，现有检测方法常常检测不到细微缺陷。此前把两类方法结合起来的工作很少：有的将摄影测量与 PS 结合，有的将线结构光与 PS 加权融合，但在高反光区域仍有困难。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>FPD 在一个采集周期内同时获取两种方法所需的数据，分别经过 PMD 分支和 PS 分支处理，再逐像素融合二者的输出。PMD 分支还会测出每个像素的镜面反射强弱，并据此确定融合权重。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/anim-profile.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig rfig--tall">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="红色方框组成的纵向流程图：投影仪上的条纹图案（二值、竖直条纹、水平条纹）；图像采集（各图案下的手机图像）；PMD 特征提取面板，含平均强度、漫反射、光泽度和镜面反射图；PS 分支输出曲率图；计算自适应权重；相位梯度图；自适应融合；最终结果图。" loading="lazy">
+&lt;/a>&lt;figcaption>FPD 框架：图案投射、图像采集、PMD 特征提取（平均强度、漫反射、光泽度、镜面反射图及相位梯度）、PS 曲率图、自适应权重计算与自适应融合。引自论文图 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>一个采集周期。&lt;/strong> 投影仪依次显示三类图案：模拟四象限照明、供 PS 使用的二值图案，以及供 PMD 使用的水平（fringe-x）和竖直（fringe-y）正弦条纹。相机每个周期采集 12 幅图像。&lt;/li>
 &lt;li>&lt;strong>PMD 分支。&lt;/strong> 每个像素有四幅相移条纹图像：其均值为平均强度 A，由条纹调制计算镜面反射分量 S，漫反射分量为 D = A − S，光泽度为 S / A。多频相位展开得到绝对相位，其在 x、y 方向的导数构成相位梯度幅值 P。&lt;/li>
@@ -342,15 +494,12 @@
 &lt;li>&lt;strong>按反射特性计算权重。&lt;/strong> 每个像素的权重为 w&lt;sub>PMD&lt;/sub> = S / (S + D)，w&lt;sub>PS&lt;/sub> = D / (S + D)。高光像素更依赖 PMD，偏漫反射的像素更依赖 PS，两者之间平滑过渡。&lt;/li>
 &lt;li>&lt;strong>融合。&lt;/strong> 结果为 R = w&lt;sub>PMD&lt;/sub>·P + w&lt;sub>PS&lt;/sub>·H。在条纹可靠的区域以 PMD 为主，在需要保留漫反射细节的区域以 PS 为主。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig rfig--tall">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-method.webp" alt="红色方框组成的纵向流程图：投影仪上的条纹图案（二值、竖直条纹、水平条纹）；图像采集（各图案下的手机图像）；PMD 特征提取面板，含平均强度、漫反射、光泽度和镜面反射图；PS 分支输出曲率图；计算自适应权重；相位梯度图；自适应融合；最终结果图。" loading="lazy">
-&lt;/a>&lt;figcaption>FPD 框架：图案投射、图像采集、PMD 特征提取（平均强度、漫反射、光泽度、镜面反射图及相位梯度）、PS 曲率图、自适应权重计算与自适应融合。引自论文图 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>高光标志上的划痕：&lt;/strong> PS 平均曲率图未能呈现，PMD 和 FPD 均能保留（图 4）。&lt;br>&lt;strong>标志以外的指纹脏污：&lt;/strong> PMD 相位梯度图未能重建，PS 和 FPD 均能保留（图 4）。&lt;br>&lt;strong>Smart3（商用检测软件）缺陷检测：&lt;/strong> 基于 PS 的检测在强镜面反射区域失效，基于 PMD 的检测在反射较弱的区域失效，FPD 结果则能同时支持两类缺陷的检测（图 7）。&lt;/aside>
-&lt;p>测试对象是同时具有漫反射和镜面反射的 iPhone 后盖。实验平台由投影仪、相机和安装结构组成，每个周期采集二值、fringe-x 和 fringe-y 三类图案共 12 幅图像，处理所用电脑配备 Intel Core i5-13500 CPU 和 NVIDIA GeForce RTX 3060 GPU。对比在同一次采集得到的三幅重建图之间进行：PS 平均曲率图、PMD 相位梯度图和 FPD 融合结果；作者认为 FPD 对两类特征的重建都更完整、更一致。随后，在 OPT Machine Vision 的商用检测软件 Smart3 中分别对三幅图做缺陷检测：一是划痕检测，二是基于线特征提取的脏污检测。FPD 也已集成到商用缺陷检测软件中。&lt;/p>
-&lt;p>作者将集成系统的标定以及复杂表面的高度测量列为未来工作。&lt;/p>
+&lt;p>测试对象是 iPhone 后盖。论文对同一次采集得到的三幅图做目视比较，并在 Smart3 中分别对其做缺陷检测，没有给出数值精度指标。&lt;/p>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-results.webp" alt="三幅灰色浮雕状的手机后盖图。左：PS 平均曲率图，可见标志轮廓，下方指纹较淡；中：PMD 相位梯度图，大部分为平坦灰色，中央有一条细斜划痕；右：FPD 融合结果，边缘清晰，标志上的划痕和下方的指纹都清楚可见。" loading="lazy">
@@ -360,12 +509,34 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-detection.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-fpd-fringe-photometric-deflectometry-when-fringe/fig-detection.webp" alt="同样三幅图加上检测框。左：PS，标志上的检测框几乎为空，指纹框内布满绿色检测结果；中：PMD，标志框内有一条绿色划痕线，指纹框为红色且为空；右：FPD，标志框内有绿色划痕线，指纹框内布满绿色检测结果。" loading="lazy">
 &lt;/a>&lt;figcaption>在 Smart3 中对各图进行缺陷检测：(a) 基于 PS，(b) 基于 PMD，(c) 基于 FPD。引自论文图 7。&lt;/figcaption>
-&lt;/figure></description></item><item><title>GCMA6D: Graph Convolution and Cross-Modality Attention Fusion for 6D Pose Estimation</title><link>https://willpan.xyz/zh/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>测试对象是同时具有漫反射和镜面反射的 iPhone 后盖。实验平台由投影仪、相机和安装结构组成，每个周期采集二值、fringe-x 和 fringe-y 三类图案共 12 幅图像，处理所用电脑配备 Intel Core i5-13500 CPU 和 NVIDIA GeForce RTX 3060 GPU。对比在同一次采集得到的三幅重建图之间进行：PS 平均曲率图、PMD 相位梯度图和 FPD 融合结果；作者认为 FPD 对两类特征的重建都更完整、更一致。随后，在 OPT Machine Vision 的商用检测软件 Smart3 中分别对三幅图做缺陷检测：一是划痕检测，二是基于线特征提取的脏污检测。FPD 也已集成到商用缺陷检测软件中。&lt;/p>
+&lt;p>作者将集成系统的标定以及复杂表面的高度测量列为未来工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>GCMA6D: Graph Convolution and Cross-Modality Attention Fusion for 6D Pose Estimation</title><link>https://willpan.xyz/zh/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>对低纹理物体和遮挡场景，6D 位姿估计仍然困难。仅用 RGB 的方法缺少深度信息；DenseFusion 等 RGB-D 方法用 PointNet 描述几何，可能遗漏局部细节，而更重的模型又慢。GCMA6D 保留 DenseFusion 的逐像素融合框架，并对其各个部分加以增强。&lt;/p>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>6D 位姿估计的任务是求出物体相对于相机的三维旋转和平移，是机器人抓取操作和增强现实的关键环节。对于弱纹理物体或部分被遮挡的物体，这一任务仍然困难。仅用 RGB 图像的方法缺少深度信息，在复杂环境中鲁棒性有限。DenseFusion 等 RGB-D 方法在像素级融合颜色与点云特征，但几何特征由 PointNet 提取，可能丢失精细的局部细节。PVN3D 等方法加入了局部特征建模，却增加了计算开销；大规模基础模型的体量和推理延迟也妨碍了实时部署。&lt;/p>
 &lt;p>GCMA6D 以 DenseFusion 的像素级融合为基础（DenseFusion 也是其消融实验的基线），并对各个环节分别加强：用图卷积刻画局部几何，用大核注意力强化图像特征，再用跨模态注意力模块让颜色与几何在融合之前相互交互。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>网络输入单张 RGB-D 图像：先分割出目标物体，再分别从图像块中提取颜色特征、从物体点云中提取几何特征，用注意力机制将二者融合，最后由物体上的每个像素回归位姿。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" alt="网络结构图：RGB-D 图像经语义分割后，图像块依次通过 ResNet18 和 LKA-PSPNet，掩码点云分别通过 3DGCN 和 PointNet；CMA-Net 融合各路特征，之后是逐像素稠密融合、MLP 加平均池化得到的全局特征、位姿预测器以及按置信度取 Argmax。" loading="lazy">
+&lt;/a>&lt;figcaption>网络总览：语义分割、颜色分支（ResNet18 + LKA-PSPNet）、几何分支（3DGCN + PointNet）、CMA-Net、结合全局特征的逐像素稠密融合，以及逐像素位姿预测。引自论文图 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>分割与裁剪。&lt;/strong> 采用 PoseCNN 的语义分割网络为每个物体生成掩码。利用掩码裁剪彩色图像，并从深度图中抠出物体区域，再借助相机内参将其转换为三维点云。这一步在计算特征之前就抑制了背景干扰。&lt;/li>
 &lt;li>&lt;strong>基于大核注意力的颜色特征。&lt;/strong> ResNet18 骨干网络与金字塔池化模块从图像块中提取多尺度特征。大核注意力由深度卷积、深度空洞卷积和 1×1 卷积组成，生成的注意力图与特征逐元素相乘，使网络既能捕捉局部纹理和边缘，也能建模更大范围的上下文。&lt;/li>
@@ -373,32 +544,38 @@
 &lt;li>&lt;strong>跨模态注意力。&lt;/strong> CMA-Net 模块的输入为颜色特征（F1）、3DGCN 特征（F2）和 PointNet 特征（F3）。第一次点积注意力以 F1、F2、F3 分别作为查询、键和值，增强颜色特征；第二次以 F2、F1、F3 作为查询、键和值，增强点云特征。两路输出与 F3 一起经 Squeeze-and-Excitation 模块进行通道重加权，再拼接在一起。&lt;/li>
 &lt;li>&lt;strong>稠密融合与位姿回归。&lt;/strong> 各像素的融合特征经共享 MLP 和平均池化得到全局特征，并拼接到每个像素的特征上。随后每个像素分别预测旋转、平移和置信度，保留置信度最高的预测；最后沿用 DenseFusion 的做法，由一个小型网络预测残差位姿，对其进行迭代精化。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-1-architecture.webp" alt="网络结构图：RGB-D 图像经语义分割后，图像块依次通过 ResNet18 和 LKA-PSPNet，掩码点云分别通过 3DGCN 和 PointNet；CMA-Net 融合各路特征，之后是逐像素稠密融合、MLP 加平均池化得到的全局特征、位姿预测器以及按置信度取 Argmax。" loading="lazy">
-&lt;/a>&lt;figcaption>网络总览：语义分割、颜色分支（ResNet18 + LKA-PSPNet）、几何分支（3DGCN + PointNet）、CMA-Net、结合全局特征的逐像素稠密融合，以及逐像素位姿预测。引自论文图 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>LineMOD 平均准确率 97.7%&lt;/strong>（ADD(-S) 距离小于物体直径的 10% 记为正确），DenseFusion 为 94.3%（表 2）。&lt;br>单独加入任一模块均优于 94.3% 的基线&lt;strong>：图卷积（3DGCN）96.9%、大核注意力（LKA）96.2%、跨模态注意力（CMA-Net）95.4%&lt;/strong>（表 1）。&lt;br>&lt;strong>YCB-Video 上 AUC（阈值 10 cm 以内 ADD(-S) 准确率曲线下的面积）为 92.9%，误差小于 2 cm 的位姿占 95.7%&lt;/strong>，DenseFusion 分别为 91.2% 和 95.3%（第 4.4 节）。&lt;/aside>
-&lt;p>实验在两个公开数据集上进行。LineMOD 中的物体纹理较弱、背景复杂且光照多变；15% 的图像用于训练、85% 用于测试，位姿的 ADD 距离（对称物体用 ADD-S）小于物体直径的 10% 即视为正确。在表 2 中，GCMA6D 的平均准确率在参与比较的七种方法中最高，领先 TMFNet（96.8%）和 QaQ（95.3%），并在对称物体 eggbox 和 glue 上达到 100%。LineMOD 上的消融实验表明各模块相互补充：任意两个模块组合的准确率为 96.8%–97.4%，三者同时使用时达到 97.7%。&lt;/p>
-&lt;p>YCB-Video 包含 21 种物体，遮挡程度各不相同；测试使用 12 段视频中的 2,949 个关键帧。评价指标为阈值 0–10 cm 范围内 ADD(-S) 准确率曲线下的面积（AUC），以及误差小于 2 cm 的位姿所占比例。GCMA6D 的 AUC 为 92.9%，高于 SaMfNet（92.6%）、G2L-Net（92.4%）、MSCNet（91.5%）和 DenseFusion（91.2%）。作者指出，大号夹子和特大号夹子上的准确率较低：两者外观十分相似，PoseCNN 的语义分割难以为它们生成精确的掩码。作者还指出，高度对称或严重遮挡的物体仍是该方法的局限，后续将改进对背景掩码区域的处理。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/anim-ablation.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-7-linemod-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;p>在大号和特大号夹钳上准确率较低：两者外观相似，PoseCNN 的分割难以区分；高度对称或严重遮挡的物体仍是局限。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-8-ycb-visual-comparison.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/zhang-2025-gcma6d-graph-convolution-and-cross-modality/figure-overleaf-8-ycb-visual-comparison.webp" alt="三行、每行四个 YCB-Video 场景，物体上叠加了彩色点云，分别对应 PoseCNN&amp;#43;ICP、DenseFusion（迭代精化）和 GCMA6D。" loading="lazy">
 &lt;/a>&lt;figcaption>YCB-Video 场景中的位姿估计结果：用各方法估计的位姿变换物体模型点云并投影回原图，自上而下依次为 PoseCNN+ICP、带迭代精化的 DenseFusion 和 GCMA6D。引自论文图 8。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>实验在两个公开数据集上进行。LineMOD 中的物体纹理较弱、背景复杂且光照多变；15% 的图像用于训练、85% 用于测试，位姿的 ADD 距离（对称物体用 ADD-S）小于物体直径的 10% 即视为正确。在表 2 中，GCMA6D 的平均准确率在参与比较的七种方法中最高，领先 TMFNet（96.8%）和 QaQ（95.3%），并在对称物体 eggbox 和 glue 上达到 100%。LineMOD 上的消融实验表明各模块相互补充：任意两个模块组合的准确率为 96.8%–97.4%，三者同时使用时达到 97.7%。&lt;/p>
+&lt;p>YCB-Video 包含 21 种物体，遮挡程度各不相同；测试使用 12 段视频中的 2,949 个关键帧。评价指标为阈值 0–10 cm 范围内 ADD(-S) 准确率曲线下的面积（AUC），以及误差小于 2 cm 的位姿所占比例。GCMA6D 的 AUC 为 92.9%，高于 SaMfNet（92.6%）、G2L-Net（92.4%）、MSCNet（91.5%）和 DenseFusion（91.2%）。作者指出，大号夹子和特大号夹子上的准确率较低：两者外观十分相似，PoseCNN 的语义分割难以为它们生成精确的掩码。作者还指出，高度对称或严重遮挡的物体仍是该方法的局限，后续将改进对背景掩码区域的处理。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>工业产线需要在几毫秒内对百万像素图像做连通域标记。CPU 串行方法保留灰度细节但速度太慢；GPU 快速方法需要二值图像，而二值化会合并或丢失低对比度的部分。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-binarize.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>连通域分析（CCA）把灰度值相近的相邻像素归为同一区域，是工业缺陷检测、深度图滤波和医学组织识别中的基础步骤。随着传感器分辨率不断提高，工业产线需要在几毫秒内处理百万像素级图像，同时不能损失分割保真度。&lt;/p>
 &lt;p>现有方法只能二选一。CPU 上的串行算法，如区域生长和泛洪填充，直接基于灰度运行，能保留精细结构和细微梯度，但速度太慢，无法满足高节拍产线。GPU 上的快速算法，如 OpenCV 的 &lt;code>connectedComponents&lt;/code>，面向二值图像设计，需要先做二值化（例如 Otsu 阈值），从而丢弃灰度信息。低对比度缺陷，或灰度相近的相邻深度平面，就会被合并或丢失。&lt;/p>
 &lt;p>据作者分析，把二值 GPU 算法改造成灰度版本并不简单。二值图像大多是稀疏、分明的团块，而灰度图像存在稠密、连续的梯度。只要相邻像素灰度差不超过阈值就相连，会在像素之间产生多得多的临时等价关系。在标签传播和并行并查集中，这会导致全局内存上严重的原子操作竞争，抵消并行带来的加速。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>整个方法在 GPU 上运行，直接处理原始灰度值或深度值。两个相邻像素的灰度差不超过阈值 τ，就属于同一区域。该方法不逐像素合并，而是先把图像切成许多小的局部区域，找出这些区域相接的位置，再在规模小得多的区域 ID 空间中合并。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>局部划分。&lt;/strong> 每个像素检查按光栅顺序已经扫过的四个邻居：左上、上、右上和左。它按这一固定优先级，连接到第一个灰度差不超过 τ 的邻居；若都不满足，就成为根节点。所有像素并行判断。随后用指针跳跃（路径压缩）让每个像素得到其根节点的 ID。由于掩膜只向后看，某些形状（如 U 形）会被拆成多个初步区域。&lt;/li>
-&lt;li>&lt;strong>边界检测。&lt;/strong> 为找出这些区域应在何处连接，每个像素检查下方的三个邻居：左下、下和右下。若某个邻居标签不同但灰度差在 τ 以内，就用一次原子索引递增把这对区域 ID 写入边列表。这些边构成区域邻接图，其规模远小于图像本身。&lt;/li>
-&lt;li>&lt;strong>全局区域映射。&lt;/strong> 区域 ID 上的映射表初始为恒等映射。对每条边，把较大的 ID 映射到较小的 ID；沿映射链找到当前的根，因此与多个区域相连的区域最终归入同一个连通域。最后一遍展平使每个表项直接指向其根，再遍历一次图像，把每个像素的标签替换为根。&lt;/li>
-&lt;li>&lt;strong>特征聚合。&lt;/strong> 区域面积等统计量先在每个 GPU 线程块的共享内存中，用一个小哈希表计数，再按块一次性累加到全局内存。这使全局原子操作的次数从每像素一次降到大约每区域每块一次，且整数求和结果精确、确定。面积低于下限的连通域可在同一遍中滤除。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="流程图：一张建筑的灰度照片依次进入三个框，基于灰度条件的邻域扫描进行区域划分，区域界面扫描进行边界检测并输出区域对列表，区域 ID 全局映射进行区域合并；特征聚合后输出被分成许多彩色区域的建筑。" loading="lazy">
@@ -419,27 +596,61 @@
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：由编号区域构成的区域邻接图。中：映射表中区域 6 指向 4、4 指向 1，展平后 6 直接指向 1。右：最终标签图，合并后的连通域标签为 1。" loading="lazy">
 &lt;/a>&lt;figcaption>全局区域合并：映射表把区域 ID 链解析到同一个根，再一遍完成图像重标记。论文图 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>局部划分。&lt;/strong> 每个像素检查按光栅顺序已经扫过的四个邻居：左上、上、右上和左。它按这一固定优先级，连接到第一个灰度差不超过 τ 的邻居；若都不满足，就成为根节点。所有像素并行判断。随后用指针跳跃（路径压缩）让每个像素得到其根节点的 ID。由于掩膜只向后看，某些形状（如 U 形）会被拆成多个初步区域。&lt;/li>
+&lt;li>&lt;strong>边界检测。&lt;/strong> 为找出这些区域应在何处连接，每个像素检查下方的三个邻居：左下、下和右下。若某个邻居标签不同但灰度差在 τ 以内，就用一次原子索引递增把这对区域 ID 写入边列表。这些边构成区域邻接图，其规模远小于图像本身。&lt;/li>
+&lt;li>&lt;strong>全局区域映射。&lt;/strong> 区域 ID 上的映射表初始为恒等映射。对每条边，把较大的 ID 映射到较小的 ID；沿映射链找到当前的根，因此与多个区域相连的区域最终归入同一个连通域。最后一遍展平使每个表项直接指向其根，再遍历一次图像，把每个像素的标签替换为根。&lt;/li>
+&lt;li>&lt;strong>特征聚合。&lt;/strong> 区域面积等统计量先在每个 GPU 线程块的共享内存中，用一个小哈希表计数，再按块一次性累加到全局内存。这使全局原子操作的次数从每像素一次降到大约每区域每块一次，且整数求和结果精确、确定。面积低于下限的连通域可在同一遍中滤除。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在 1920 × 1080 的深度图上耗时 1.567 ms，串行区域生长为 155.79 ms，泛洪填充为 156.60 ms&lt;/strong>（表 4 图像 1），吞吐量约每秒 13.2 亿像素。&lt;br>&lt;strong>保留了灰度细节&lt;/strong>：同一张图像上，先二值化再标记的 OpenCV 流程只找到 27 个连通域，区域生长找到 2,543 个，本文方法找到 2,586 个（表 4）。以区域生长为参照，8 张深度图上的平均 IoU 为 99.98%。&lt;br>&lt;strong>耗时几乎不受场景复杂度影响&lt;/strong>：8 张相同尺寸的图像上，耗时保持在 1.567 至 1.704 ms 之间，而区域生长在 152.55 至 284.79 ms 之间波动（表 4）。&lt;/aside>
-&lt;p>算法用 CUDA C++ 实现，在 NVIDIA GeForce RTX 3060 和 Intel Core i5-12500 上测试；耗时为 100 次运行的平均值，不含数据传输。测试图像是 400 × 300 至 4000 × 3000 像素的工业深度图和灰度图。对比方法为 GPU 上的 OpenCV &lt;code>connectedComponents&lt;/code>（需要二值图像），以及 CPU 上的串行区域生长和泛洪填充（与本文方法一样基于灰度）。&lt;/p>
+&lt;p>OpenCV 对二值图像做标记仍然更快（1920 × 1080 下 0.194 ms 对 0.865 ms，表 2），但会丢失灰度细节。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-runtime.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="三行工业深度图，分别是带圆点和圆环的板、连接器和键盘按键；五列依次为深度图、OpenCV 二值标记、泛洪填充、区域生长和本文方法，每个区域用不同颜色表示。OpenCV 把每张图的大部分合并为一个区域，灰度方法则把各部分分开。" loading="lazy">
 &lt;/a>&lt;figcaption>在 (a) 多圆结构、(b) 工业零件和 (c) 键盘按键上的定性对比：OpenCV 二值标记、灰度基线方法泛洪填充和区域生长，以及本文方法。论文图 5。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>算法用 CUDA C++ 实现，在 NVIDIA GeForce RTX 3060 和 Intel Core i5-12500 上测试；耗时为 100 次运行的平均值，不含数据传输。测试图像是 400 × 300 至 4000 × 3000 像素的工业深度图和灰度图。对比方法为 GPU 上的 OpenCV &lt;code>connectedComponents&lt;/code>（需要二值图像），以及 CPU 上的串行区域生长和泛洪填充（与本文方法一样基于灰度）。&lt;/p>
 &lt;p>据作者分析，二值化流程在阈值处理后会过度合并或漏掉细微的灰度连通域，而本文方法的区域划分更精细。OpenCV 仍然快得多，因为它标记的是二值图像：在 1920 × 1080 上为 0.194 ms，本文方法为 0.865 ms（表 2）。与灰度基线方法相比，各分辨率下差距都很大：在 4000 × 3000 上，本文方法需要 8.659 ms，区域生长需要 763.75 ms。从 400 × 300 到 4000 × 3000，像素数增加 100 倍，耗时只增加 24.4 倍，从 0.355 ms 增至 8.659 ms。&lt;/p>
 &lt;p>作为正确性验证，在二值输入、阈值为 1 时，本文方法在三张测试图像上找到的连通域数与 OpenCV 和经典两遍扫描算法完全一致，分别为 475、12,484 和 91,737 个（表 3）。在 IoU 对比中，作者把与区域生长之间的微小差异归因于 CPU 和 GPU 的浮点精度差别。&lt;/p>
-&lt;p>在 1920 × 1080 图像上的分阶段耗时（表 5）显示：初始标记 0.608 ms，边界检测与映射 0.693 ms，全局区域 ID 合并仅 0.028 ms，最终重标记与统计 0.165 ms。阈值 τ 决定分割的粗细；由于耗时几乎不随连通域数量变化，调节 τ 不会带来延迟代价。由于合并具有传递性，只要相邻像素之间的每一步灰度差都在 τ 以内，平缓的灰度渐变区仍是同一个连通域。作者把自适应阈值、拓扑感知的边界规则和多 GPU 扩展列为后续工作。&lt;/p></description></item><item><title>Volume Measurement Technology of Dispensing Transparent Adhesives Based on Line Laser Scanning</title><link>https://willpan.xyz/zh/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
-&lt;p>气动点胶机通过气压大小和阀门开启时间控制出胶，而气压波动会使出胶量不均匀。出胶过多会溢胶，过少则会导致粘接强度不足或气密性不良。测量每条胶的体积，可以为出胶量校准提供数据依据。然而对透明胶而言，传统光学三维测量方法误差较大，甚至无法完整重建胶体。&lt;/p>
-&lt;p>线激光扫描仪通过在相机图像中定位明亮的激光光条来测量。照到透明胶条上时，部分激光会进入胶体并穿透出去。这部分透射光会在胶体内部产生散射和反射干扰，从而降低三维重建质量。&lt;/p>
+&lt;p>在 1920 × 1080 图像上的分阶段耗时（表 5）显示：初始标记 0.608 ms，边界检测与映射 0.693 ms，全局区域 ID 合并仅 0.028 ms，最终重标记与统计 0.165 ms。阈值 τ 决定分割的粗细；由于耗时几乎不随连通域数量变化，调节 τ 不会带来延迟代价。由于合并具有传递性，只要相邻像素之间的每一步灰度差都在 τ 以内，平缓的灰度渐变区仍是同一个连通域。作者把自适应阈值、拓扑感知的边界规则和多 GPU 扩展列为后续工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Volume Measurement Technology of Dispensing Transparent Adhesives Based on Line Laser Scanning</title><link>https://willpan.xyz/zh/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>气动点胶的出胶量不均匀，因此要测量每条胶的体积来校准出胶。照到透明胶条上时，部分线激光会穿过胶体，由此产生的内部散射和反射会降低三维重建质量。&lt;/p>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-problem.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-problem.webp" alt="截面示意图：绿色斜线基板上一个拱形的透明胶条，紫色虚线箭头穿过胶体射向基板。" loading="lazy">
 &lt;/a>&lt;figcaption>部分激光穿过胶体到达基板（紫色虚线箭头）；黄绿色基板会吸收这部分互补色的透射激光。引自论文图 2。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>气动点胶机通过气压大小和阀门开启时间控制出胶，而气压波动会使出胶量不均匀。出胶过多会溢胶，过少则会导致粘接强度不足或气密性不良。测量每条胶的体积，可以为出胶量校准提供数据依据。然而对透明胶而言，传统光学三维测量方法误差较大，甚至无法完整重建胶体。&lt;/p>
+&lt;p>线激光扫描仪通过在相机图像中定位明亮的激光光条来测量。照到透明胶条上时，部分激光会进入胶体并穿透出去。这部分透射光会在胶体内部产生散射和反射干扰，从而降低三维重建质量。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>该方法从两个层面入手。光学层面，互补光谱背景优化（CSBO）仅靠基板颜色就能抑制透射光。算法层面，改进的光条中心提取方法在每个图像行中先收集多个候选点再打分筛选，避免噪声混入中心线。随后的几何分析把重建出的表面转换为体积。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/anim-centroid.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-centerline.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-method.webp" alt="示意图：一叠轮廓图像，其中一幅图像上有一条红色水平像素行；下方是一排灰色像素，其中三段被标为 I、II、III，区域 I 的像素标为 a 到 e，红色箭头表示灰度上升方向，蓝色箭头表示灰度下降方向。" loading="lazy">
+&lt;/a>&lt;figcaption>候选区域定位。对轮廓图像集中的每幅图像逐行处理；沿一行，先上升（红）后下降（蓝）的灰度梯度界定出候选区域 I、II、III。引自论文图 4。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>吸收透射光（CSBO）。&lt;/strong> 物质吸收某种颜色的光，呈现的是其互补色，而紫色的互补色正是黄绿色。三维传感器使用紫色激光，因此把胶点在黄绿色基板上。基板吸收穿透胶条的激光，从而抑制散射和镜面反射，且无需额外的测量工具或设备。&lt;/li>
 &lt;li>&lt;strong>逐行寻找候选区域。&lt;/strong> 先对图像做均值滤波，再在光条图像的每个像素行中搜索候选区域：灰度上升至少达到阈值 K 处为区域起点，灰度下降至少达到 K 处为区域终点。一行中可能有多个候选区域。&lt;/li>
@@ -447,27 +658,33 @@
 &lt;li>&lt;strong>打分筛选（DWMF-SC）。&lt;/strong> 动态加权多因素评分约束方法对每个候选点打分：0.5 × 连续性（相邻行中位置偏移不超过阈值的点数）+ 0.1 × 灰度强度 + 0.4 × 历史位置（与上一行选定点的接近程度）。灰度低于该行最亮候选点 10% 的候选点，或所在区域宽度超过 20 像素的候选点，得分记为 0。每行保留得分最高的一个点。&lt;/li>
 &lt;li>&lt;strong>由中心线到体积。&lt;/strong> 所有中心线被投影到深度图空间。在随机采样的平台区域上用主成分分析（PCA）拟合平面作为基准面，再通过刚体变换将深度图校正水平。3D Otsu 阈值分割与八邻域连通域分析将胶体区域分割出来。胶体区域中的每个像素视为底面 Δx × Δy、高为 z 的长方体柱，体积为 V = Δx·Δy·Σz。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-method.webp" alt="示意图：一叠轮廓图像，其中一幅图像上有一条红色水平像素行；下方是一排灰色像素，其中三段被标为 I、II、III，区域 I 的像素标为 a 到 e，红色箭头表示灰度上升方向，蓝色箭头表示灰度下降方向。" loading="lazy">
-&lt;/a>&lt;figcaption>候选区域定位。对轮廓图像集中的每幅图像逐行处理；沿一行，先上升（红）后下降（蓝）的灰度梯度界定出候选区域 I、II、III。引自论文图 4。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>黄绿色基板上体积测量的平均相对误差为 1.39%&lt;/strong>（最大 1.55%），同一方法在蓝、粉、紫色基板上分别为 9.05%、8.03% 和 8.63%（表 II、图 13）。&lt;br>在一幅表面粗糙、边缘扩散噪声明显的图像上&lt;strong>，提取的光条中心线连续、平滑&lt;/strong>，而 Steger 法和细化法会混入噪声点，灰度重心法则提取失败（图 11）。&lt;/aside>
-&lt;p>体积实验中，用精密点胶针头在四种基板（黄绿、蓝、粉、紫）上点出相近的直线透明胶条，并用精密电子天平称量各样件，作为参考真值。每个样件在车间环境中扫描，测量 5 次；预测重量为测得体积乘以胶的密度 0.0011 g/mm³。黄绿色基板上 5 次测量的相对误差在 1.32% 到 1.55% 之间，其余三种基板则在 8.01% 到 9.16% 之间。作者据此认为，CSBO 提高了透明胶的三维重建精度。&lt;/p>
+&lt;p>每个样件用精密天平称重作为参考；测得体积乘以胶的密度 0.0011 g/mm³ 即为预测重量。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/anim-substrates.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-results.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-results.webp" alt="四个样件的最大和平均相对误差柱状图：样件 1（绿）1.55% 和 1.39%；样件 2（蓝）9.16% 和 9.05%；样件 3（粉）8.05% 和 8.03%；样件 4（紫）8.69% 和 8.63%。" loading="lazy">
+&lt;/a>&lt;figcaption>各样件体积测量的最大和平均相对误差，样件 1 为黄绿色基板。引自论文图 13。&lt;/figcaption>
+&lt;/figure>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-specimens.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-specimens.webp" alt="四张照片：黄绿、蓝、粉、紫色基板上各有一条直线状透明胶条，分别标为样件 1 至 4。" loading="lazy">
 &lt;/a>&lt;figcaption>四个测试样件：黄绿、蓝、粉、紫色基板上相近的透明胶条。引自论文图 12。&lt;/figcaption>
 &lt;/figure>
 &lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-results.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-results.webp" alt="四个样件的最大和平均相对误差柱状图：样件 1（绿）1.55% 和 1.39%；样件 2（蓝）9.16% 和 9.05%；样件 3（粉）8.05% 和 8.03%；样件 4（紫）8.69% 和 8.63%。" loading="lazy">
-&lt;/a>&lt;figcaption>各样件体积测量的最大和平均相对误差，样件 1 为黄绿色基板。引自论文图 13。&lt;/figcaption>
-&lt;/figure>
-&lt;p>中心线提取实验使用一幅金属零件的光条图像：表面粗糙使光条轮廓不均匀，金属光泽又带来边缘扩散噪声。Steger 法假设光条截面服从高斯分布，在噪声明显的边缘附近会提取出多个中心点；灰度重心法对整列计算重心，在噪声干扰下无法准确提取中心线；细化法同样受边缘扩散噪声影响，部分骨架取自噪声点。所提方法提取的中心点贴合光条形状，连续而平滑，作者将其归功于候选点机制和 DWMF-SC 筛选。&lt;/p>
-&lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-centerline.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-volume-measurement-technology-of-dispensing-transparent/fig-centerline.webp" alt="四幅暗背景图像，均为同一条明亮、中部下凹的激光光条及红色的提取中心点，分别标为 (a) 至 (d)；(b) 和 (c) 中部分红点偏离光条，(d) 中红点紧贴光条。" loading="lazy">
 &lt;/a>&lt;figcaption>噪声光条图像上的中心线提取：(a) Steger 法，(b) 灰度重心法，(c) 细化法，(d) 所提方法。引自论文图 11。&lt;/figcaption>
-&lt;/figure></description></item></channel></rss>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>体积实验中，用精密点胶针头在四种基板（黄绿、蓝、粉、紫）上点出相近的直线透明胶条，并用精密电子天平称量各样件，作为参考真值。每个样件在车间环境中扫描，测量 5 次；预测重量为测得体积乘以胶的密度 0.0011 g/mm³。黄绿色基板上 5 次测量的相对误差在 1.32% 到 1.55% 之间，其余三种基板则在 8.01% 到 9.16% 之间。作者据此认为，CSBO 提高了透明胶的三维重建精度。&lt;/p>
+&lt;p>中心线提取实验使用一幅金属零件的光条图像：表面粗糙使光条轮廓不均匀，金属光泽又带来边缘扩散噪声。Steger 法假设光条截面服从高斯分布，在噪声明显的边缘附近会提取出多个中心点；灰度重心法对整列计算重心，在噪声干扰下无法准确提取中心线；细化法同样受边缘扩散噪声影响，部分骨架取自噪声点。所提方法提取的中心点贴合光条形状，连续而平滑，作者将其归功于候选点机制和 DWMF-SC 筛选。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>

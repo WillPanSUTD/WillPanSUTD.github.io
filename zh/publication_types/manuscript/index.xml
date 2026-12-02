@@ -1,9 +1,24 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Manuscript | 潘威</title><link>https://willpan.xyz/zh/publication_types/manuscript/</link><atom:link href="https://willpan.xyz/zh/publication_types/manuscript/index.xml" rel="self" type="application/rss+xml"/><description>Manuscript</description><generator>Hugo Blox Builder (https://hugoblox.com)</generator><language>zh-Hans</language><lastBuildDate>Thu, 01 Jan 2026 00:00:00 +0000</lastBuildDate><item><title>A Grayscale-Compatible Color Encoding via 8-bit HSV Bit-Packing and Lightweight Refinement</title><link>https://willpan.xyz/zh/publications/pan-2026-a-grayscale-compatible-color-encoding-via/</link><pubDate>Thu, 01 Jan 2026 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/pan-2026-a-grayscale-compatible-color-encoding-via/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>灰度转换会丢掉全部颜色，着色网络只能凭学到的先验去猜。可逆灰度方法把颜色藏进 8 位的类灰度图，但不保证它等于标准灰度。本文改用 16 位载体：高字节严格等于 BT.601 灰度，低字节存放显式的颜色提示。&lt;/p>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>把彩色图像转换为灰度图，可以让图像更紧凑，并与灰度处理流程兼容，但所有色度信息也随之丢失。图像着色网络试图仅凭灰度图恢复颜色，这类模型通常规模庞大；而且输入中没有任何显式的颜色锚点，生成的颜色来自学习到的先验，可能与实际场景不符。&lt;/p>
 &lt;p>可逆灰度方法则把颜色隐藏在一幅 8 位的类灰度图中：或者修改像素值（可逆信息隐藏），或者借助可学习的可逆网络。得到的图像看起来像灰度图，但并不保证与标准灰度图逐位一致，而且神经网络类方法通常需要较重的编码器–解码器网络。本文选择了不同的设计点：采用 16 位单通道载体，其高字节&lt;em>就是&lt;/em>标准 BT.601 灰度图，第二个字节则用来存放显式的颜色提示。它有意不取代严格的 8 位存储：每个像素使用 16 位而非 8 位，但仍少于 RGB 的 24 位。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>编码器是一条固定的位打包规则，没有可学习参数。解码器先由打包的比特确定性地重建一幅粗略的彩色图像，再由一个小型 U-Net 进行细化。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/pan-2026-a-grayscale-compatible-color-encoding-via/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="explainer" data-explainer="/publications/pan-2026-a-grayscale-compatible-color-encoding-via/anim-bits.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="流程图：一幅两只鹦鹉的 RGB 照片被编码为看起来像灰度图的 16 位图像，再解码回 RGB；下方是由 8 位灰度、4 位色相和 4 位饱和度组成的 16 位字，以及概括三项特性的三个方框。" loading="lazy">
+&lt;/a>&lt;figcaption>框架总览：无参数的确定性编码器把量化后的 HSV 提示打包进 16 位图像的低字节，其高字节为标准灰度图；混合解码器（直接逆变换加 0.47 M 参数的 U-Net）恢复 RGB。引自论文图 1。&lt;/figcaption>
+&lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;ol>
 &lt;li>&lt;strong>灰度写入高字节。&lt;/strong> 对每个像素，把标准 ITU-R BT.601 灰度值（0.299 R + 0.587 G + 0.114 B，取整到 8 位）存入 16 位字的最高 8 位。&lt;/li>
 &lt;li>&lt;strong>量化色相和饱和度。&lt;/strong> 像素的色相（OpenCV 取值 0–179）和饱和度（0–255）各量化为 4 位。这种均衡分配 H4S4 由比特分配消融实验选定。&lt;/li>
@@ -11,15 +26,13 @@
 &lt;li>&lt;strong>直接解码。&lt;/strong> 无需任何训练：拆出各字段，对色相和饱和度反量化，以灰度值作为 V，再由 HSV 转回 RGB，得到一幅粗略的彩色图像。&lt;/li>
 &lt;li>&lt;strong>残差细化。&lt;/strong> 主模型（UNet-residual）是一个两级、0.47 M 参数的 U-Net，以粗略 RGB 以及灰度、色相、饱和度三个平面（共 6 通道）为输入，叠加一个乘以 0.25 的残差，结果再截断到有效范围。另有两个同规模的直接预测变体作为消融：UNet-gray 只输入灰度平面，UNet-hints 输入灰度、色相和饱和度（3 通道）。&lt;/li>
 &lt;/ol>
-&lt;figure class="rfig">
-&lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" target="_blank" rel="noopener">
-&lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-method.webp" alt="流程图：一幅两只鹦鹉的 RGB 照片被编码为看起来像灰度图的 16 位图像，再解码回 RGB；下方是由 8 位灰度、4 位色相和 4 位饱和度组成的 16 位字，以及概括三项特性的三个方框。" loading="lazy">
-&lt;/a>&lt;figcaption>框架总览：无参数的确定性编码器把量化后的 HSV 提示打包进 16 位图像的低字节，其高字节为标准灰度图；混合解码器（直接逆变换加 0.47 M 参数的 U-Net）恢复 RGB。引自论文图 1。&lt;/figcaption>
-&lt;/figure>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>灰度平面与 BT.601 灰度图逐位一致&lt;/strong>：按构造，灰度 PSNR = ∞，SSIM = 1.0（第 II-E 节，表 XI）。&lt;br>U-Net 所获的显式色度提示从每像素 0 位（UNet-gray）增加到 8 位（UNet-hints）时&lt;strong>，Kodak 24 上的 PSNR 从 23.89 dB 升至 40.64 dB，CIEDE2000 ΔE00 从 10.40 降至 1.63&lt;/strong>（表 VIII）。&lt;br>在 256 × 256 输入下，UNet-hints 的&lt;strong>参数量 0.47 M、计算量 14.77 GFLOPs、速度 1474 FPS&lt;/strong>（残差变体为 757 FPS）；两个采用 8 位载体的可逆灰度基线中，WIN 2025 为 2.34 M / 76.75 GFLOPs / 68 FPS，Zhao 2021 为 14.63 M / 129.05 GFLOPs / 18 FPS（表 VI）。WIN 2025 在 Kodak 24 上的 PSNR 高于 UNet-hints。&lt;/aside>
-&lt;p>所有网络均在 PASCAL VOC 2012 的 5,000 幅图像子集上训练（训练/验证按 80/20 划分），并在 256 × 256 分辨率下于 Kodak 24、DIV2K 验证集（100 幅）和 McMaster 18 上测试。颜色主要来自低字节提示：同时输入灰度、色相和饱和度的 U-Net（UNet-hints）在 Kodak 24、DIV2K 和 McMaster 上分别达到 40.64 dB、38.10 dB 和 35.41 dB，而只输入灰度平面的同一网络仅为 23.89、22.98 和 18.61 dB。不用任何网络、仅靠直接解码器，在 Kodak 24 上为 26.05 dB。残差变体分别为 37.88、37.60 和 31.26 dB；作者认为它在高饱和度的 McMaster 图像上差距较大，是因为 0.25 的残差缩放限制了它对较弱直接重建结果的修正幅度。在重新测量的基线中，WIN 2025 在多数指标上更高（Kodak 24 为 40.96 dB，DIV2K 为 38.16 dB，McMaster 为 39.43 dB）。作者强调，这些比较并未做码率归一化：基线使用 8 位载体，本方法使用 16 位载体。&lt;/p>
-&lt;p>对 16 位图像做有损处理时，这种格式比较脆弱。质量因子为 90 的 JPEG 会使残差流程在 Kodak 上的 PSNR 从 37.88 dB 降到 22.02 dB，σ = 0.5 的高斯模糊则降到 16.32 dB，因为两者都会混合或丢弃提示字节中的比特。若完全丢弃提示字节，输出会退化为接近灰度的图像（22.79 dB，SSIM 0.931）。因此作者建议在能无损保存 16 位图像的流程中使用该格式，例如 16 位 PNG。&lt;/p>
+&lt;p>与 8 位可逆灰度基线的对比没有做码率归一化；而且该格式需要无损的 16 位存储，JPEG 或模糊都会破坏提示信息。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/pan-2026-a-grayscale-compatible-color-encoding-via/anim-fragile.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" alt="" loading="lazy">&lt;/div>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-results.webp" alt="两幅以显式色度边信息比特数（0 到 8）为横轴的折线图：Kodak 24 上的 PSNR 从仅灰度经 H1S1、H2S2、H3S3 升至 H4S4，CIEDE2000 随之下降；橙色圆点表示位于零显式比特处的 Zhao 2021 和 WIN 2025。" loading="lazy">
@@ -29,19 +42,29 @@
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/pan-2026-a-grayscale-compatible-color-encoding-via/fig-qualitative.webp" alt="四幅 Kodak 图像（帽子、房屋、女孩、鹦鹉）的五列对比：真值、直接解码器、UNet-gray（几乎为灰度）、UNet-hints 和 UNet-residual，每个结果下方标有 PSNR。" loading="lazy">
 &lt;/a>&lt;figcaption>直接解码器、UNet-gray、UNet-hints 和 UNet-residual 对四幅 Kodak 24 图像的重建结果及单幅 PSNR。没有提示时（UNet-gray），输出接近灰度图。引自论文图 10。&lt;/figcaption>
-&lt;/figure></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>所有网络均在 PASCAL VOC 2012 的 5,000 幅图像子集上训练（训练/验证按 80/20 划分），并在 256 × 256 分辨率下于 Kodak 24、DIV2K 验证集（100 幅）和 McMaster 18 上测试。颜色主要来自低字节提示：同时输入灰度、色相和饱和度的 U-Net（UNet-hints）在 Kodak 24、DIV2K 和 McMaster 上分别达到 40.64 dB、38.10 dB 和 35.41 dB，而只输入灰度平面的同一网络仅为 23.89、22.98 和 18.61 dB。不用任何网络、仅靠直接解码器，在 Kodak 24 上为 26.05 dB。残差变体分别为 37.88、37.60 和 31.26 dB；作者认为它在高饱和度的 McMaster 图像上差距较大，是因为 0.25 的残差缩放限制了它对较弱直接重建结果的修正幅度。在重新测量的基线中，WIN 2025 在多数指标上更高（Kodak 24 为 40.96 dB，DIV2K 为 38.16 dB，McMaster 为 39.43 dB）。作者强调，这些比较并未做码率归一化：基线使用 8 位载体，本方法使用 16 位载体。&lt;/p>
+&lt;p>对 16 位图像做有损处理时，这种格式比较脆弱。质量因子为 90 的 JPEG 会使残差流程在 Kodak 上的 PSNR 从 37.88 dB 降到 22.02 dB，σ = 0.5 的高斯模糊则降到 16.32 dB，因为两者都会混合或丢弃提示字节中的比特。若完全丢弃提示字节，输出会退化为接近灰度的图像（22.79 dB，SSIM 0.931）。因此作者建议在能无损保存 16 位图像的流程中使用该格式，例如 16 位 PNG。&lt;/p>
+&lt;/div>
+&lt;/details></description></item><item><title>Parallel Grayscale Connected Component Analysis via Neighborhood Labeling and Global Region Mapping</title><link>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</link><pubDate>Wed, 01 Jan 2025 00:00:00 +0000</pubDate><guid>https://willpan.xyz/zh/publications/cao-2025-parallel-grayscale-connected-component/</guid><description>&lt;h2 id="问题背景">问题背景&lt;/h2>
+&lt;p>工业产线需要在几毫秒内对百万像素图像做连通域标记。CPU 串行方法保留灰度细节但速度太慢；GPU 快速方法需要二值图像，而二值化会合并或丢失低对比度的部分。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-binarize.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
 &lt;p>连通域分析（CCA）把灰度值相近的相邻像素归为同一区域，是工业缺陷检测、深度图滤波和医学组织识别中的基础步骤。随着传感器分辨率不断提高，工业产线需要在几毫秒内处理百万像素级图像，同时不能损失分割保真度。&lt;/p>
 &lt;p>现有方法只能二选一。CPU 上的串行算法，如区域生长和泛洪填充，直接基于灰度运行，能保留精细结构和细微梯度，但速度太慢，无法满足高节拍产线。GPU 上的快速算法，如 OpenCV 的 &lt;code>connectedComponents&lt;/code>，面向二值图像设计，需要先做二值化（例如 Otsu 阈值），从而丢弃灰度信息。低对比度缺陷，或灰度相近的相邻深度平面，就会被合并或丢失。&lt;/p>
 &lt;p>据作者分析，把二值 GPU 算法改造成灰度版本并不简单。二值图像大多是稀疏、分明的团块，而灰度图像存在稠密、连续的梯度。只要相邻像素灰度差不超过阈值就相连，会在像素之间产生多得多的临时等价关系。在标签传播和并行并查集中，这会导致全局内存上严重的原子操作竞争，抵消并行带来的加速。&lt;/p>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="方法原理">方法原理&lt;/h2>
 &lt;p>整个方法在 GPU 上运行，直接处理原始灰度值或深度值。两个相邻像素的灰度差不超过阈值 τ，就属于同一区域。该方法不逐像素合并，而是先把图像切成许多小的局部区域，找出这些区域相接的位置，再在规模小得多的区域 ID 空间中合并。&lt;/p>
 &lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/explainer.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="" loading="lazy">&lt;/div>
-&lt;ol>
-&lt;li>&lt;strong>局部划分。&lt;/strong> 每个像素检查按光栅顺序已经扫过的四个邻居：左上、上、右上和左。它按这一固定优先级，连接到第一个灰度差不超过 τ 的邻居；若都不满足，就成为根节点。所有像素并行判断。随后用指针跳跃（路径压缩）让每个像素得到其根节点的 ID。由于掩膜只向后看，某些形状（如 U 形）会被拆成多个初步区域。&lt;/li>
-&lt;li>&lt;strong>边界检测。&lt;/strong> 为找出这些区域应在何处连接，每个像素检查下方的三个邻居：左下、下和右下。若某个邻居标签不同但灰度差在 τ 以内，就用一次原子索引递增把这对区域 ID 写入边列表。这些边构成区域邻接图，其规模远小于图像本身。&lt;/li>
-&lt;li>&lt;strong>全局区域映射。&lt;/strong> 区域 ID 上的映射表初始为恒等映射。对每条边，把较大的 ID 映射到较小的 ID；沿映射链找到当前的根，因此与多个区域相连的区域最终归入同一个连通域。最后一遍展平使每个表项直接指向其根，再遍历一次图像，把每个像素的标签替换为根。&lt;/li>
-&lt;li>&lt;strong>特征聚合。&lt;/strong> 区域面积等统计量先在每个 GPU 线程块的共享内存中，用一个小哈希表计数，再按块一次性累加到全局内存。这使全局原子操作的次数从每像素一次降到大约每区域每块一次，且整数求和结果精确、确定。面积低于下限的连通域可在同一遍中滤除。&lt;/li>
-&lt;/ol>
+&lt;div class="rgallery" data-gallery data-interval="5000">
 &lt;figure class="rfig rfig--tall">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-method.webp" alt="流程图：一张建筑的灰度照片依次进入三个框，基于灰度条件的邻域扫描进行区域划分，区域界面扫描进行边界检测并输出区域对列表，区域 ID 全局映射进行区域合并；特征聚合后输出被分成许多彩色区域的建筑。" loading="lazy">
@@ -62,14 +85,33 @@
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-merging.webp" alt="左：由编号区域构成的区域邻接图。中：映射表中区域 6 指向 4、4 指向 1，展平后 6 直接指向 1。右：最终标签图，合并后的连通域标签为 1。" loading="lazy">
 &lt;/a>&lt;figcaption>全局区域合并：映射表把区域 ID 链解析到同一个根，再一遍完成图像重标记。论文图 4。&lt;/figcaption>
 &lt;/figure>
+&lt;/div>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;ol>
+&lt;li>&lt;strong>局部划分。&lt;/strong> 每个像素检查按光栅顺序已经扫过的四个邻居：左上、上、右上和左。它按这一固定优先级，连接到第一个灰度差不超过 τ 的邻居；若都不满足，就成为根节点。所有像素并行判断。随后用指针跳跃（路径压缩）让每个像素得到其根节点的 ID。由于掩膜只向后看，某些形状（如 U 形）会被拆成多个初步区域。&lt;/li>
+&lt;li>&lt;strong>边界检测。&lt;/strong> 为找出这些区域应在何处连接，每个像素检查下方的三个邻居：左下、下和右下。若某个邻居标签不同但灰度差在 τ 以内，就用一次原子索引递增把这对区域 ID 写入边列表。这些边构成区域邻接图，其规模远小于图像本身。&lt;/li>
+&lt;li>&lt;strong>全局区域映射。&lt;/strong> 区域 ID 上的映射表初始为恒等映射。对每条边，把较大的 ID 映射到较小的 ID；沿映射链找到当前的根，因此与多个区域相连的区域最终归入同一个连通域。最后一遍展平使每个表项直接指向其根，再遍历一次图像，把每个像素的标签替换为根。&lt;/li>
+&lt;li>&lt;strong>特征聚合。&lt;/strong> 区域面积等统计量先在每个 GPU 线程块的共享内存中，用一个小哈希表计数，再按块一次性累加到全局内存。这使全局原子操作的次数从每像素一次降到大约每区域每块一次，且整数求和结果精确、确定。面积低于下限的连通域可在同一遍中滤除。&lt;/li>
+&lt;/ol>
+&lt;/div>
+&lt;/details>
 &lt;h2 id="实验结果">实验结果&lt;/h2>
 &lt;aside class="keypoint">&lt;strong>在 1920 × 1080 的深度图上耗时 1.567 ms，串行区域生长为 155.79 ms，泛洪填充为 156.60 ms&lt;/strong>（表 4 图像 1），吞吐量约每秒 13.2 亿像素。&lt;br>&lt;strong>保留了灰度细节&lt;/strong>：同一张图像上，先二值化再标记的 OpenCV 流程只找到 27 个连通域，区域生长找到 2,543 个，本文方法找到 2,586 个（表 4）。以区域生长为参照，8 张深度图上的平均 IoU 为 99.98%。&lt;br>&lt;strong>耗时几乎不受场景复杂度影响&lt;/strong>：8 张相同尺寸的图像上，耗时保持在 1.567 至 1.704 ms 之间，而区域生长在 152.55 至 284.79 ms 之间波动（表 4）。&lt;/aside>
-&lt;p>算法用 CUDA C++ 实现，在 NVIDIA GeForce RTX 3060 和 Intel Core i5-12500 上测试；耗时为 100 次运行的平均值，不含数据传输。测试图像是 400 × 300 至 4000 × 3000 像素的工业深度图和灰度图。对比方法为 GPU 上的 OpenCV &lt;code>connectedComponents&lt;/code>（需要二值图像），以及 CPU 上的串行区域生长和泛洪填充（与本文方法一样基于灰度）。&lt;/p>
+&lt;p>OpenCV 对二值图像做标记仍然更快（1920 × 1080 下 0.194 ms 对 0.865 ms，表 2），但会丢失灰度细节。&lt;/p>
+&lt;div class="explainer" data-explainer="/publications/cao-2025-parallel-grayscale-connected-component/anim-runtime.js" data-lang="zh" style="--explainer-ratio: 16/9">&lt;img class="explainer-fallback" src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="" loading="lazy">&lt;/div>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" target="_blank" rel="noopener">
 &lt;img src="https://willpan.xyz/publications/cao-2025-parallel-grayscale-connected-component/fig-results.webp" alt="三行工业深度图，分别是带圆点和圆环的板、连接器和键盘按键；五列依次为深度图、OpenCV 二值标记、泛洪填充、区域生长和本文方法，每个区域用不同颜色表示。OpenCV 把每张图的大部分合并为一个区域，灰度方法则把各部分分开。" loading="lazy">
 &lt;/a>&lt;figcaption>在 (a) 多圆结构、(b) 工业零件和 (c) 键盘按键上的定性对比：OpenCV 二值标记、灰度基线方法泛洪填充和区域生长，以及本文方法。论文图 5。&lt;/figcaption>
 &lt;/figure>
+&lt;details class="more">
+&lt;summary>展开详情&lt;/summary>
+&lt;div class="more-body">
+&lt;p>算法用 CUDA C++ 实现，在 NVIDIA GeForce RTX 3060 和 Intel Core i5-12500 上测试；耗时为 100 次运行的平均值，不含数据传输。测试图像是 400 × 300 至 4000 × 3000 像素的工业深度图和灰度图。对比方法为 GPU 上的 OpenCV &lt;code>connectedComponents&lt;/code>（需要二值图像），以及 CPU 上的串行区域生长和泛洪填充（与本文方法一样基于灰度）。&lt;/p>
 &lt;p>据作者分析，二值化流程在阈值处理后会过度合并或漏掉细微的灰度连通域，而本文方法的区域划分更精细。OpenCV 仍然快得多，因为它标记的是二值图像：在 1920 × 1080 上为 0.194 ms，本文方法为 0.865 ms（表 2）。与灰度基线方法相比，各分辨率下差距都很大：在 4000 × 3000 上，本文方法需要 8.659 ms，区域生长需要 763.75 ms。从 400 × 300 到 4000 × 3000，像素数增加 100 倍，耗时只增加 24.4 倍，从 0.355 ms 增至 8.659 ms。&lt;/p>
 &lt;p>作为正确性验证，在二值输入、阈值为 1 时，本文方法在三张测试图像上找到的连通域数与 OpenCV 和经典两遍扫描算法完全一致，分别为 475、12,484 和 91,737 个（表 3）。在 IoU 对比中，作者把与区域生长之间的微小差异归因于 CPU 和 GPU 的浮点精度差别。&lt;/p>
-&lt;p>在 1920 × 1080 图像上的分阶段耗时（表 5）显示：初始标记 0.608 ms，边界检测与映射 0.693 ms，全局区域 ID 合并仅 0.028 ms，最终重标记与统计 0.165 ms。阈值 τ 决定分割的粗细；由于耗时几乎不随连通域数量变化，调节 τ 不会带来延迟代价。由于合并具有传递性，只要相邻像素之间的每一步灰度差都在 τ 以内，平缓的灰度渐变区仍是同一个连通域。作者把自适应阈值、拓扑感知的边界规则和多 GPU 扩展列为后续工作。&lt;/p></description></item></channel></rss>
+&lt;p>在 1920 × 1080 图像上的分阶段耗时（表 5）显示：初始标记 0.608 ms，边界检测与映射 0.693 ms，全局区域 ID 合并仅 0.028 ms，最终重标记与统计 0.165 ms。阈值 τ 决定分割的粗细；由于耗时几乎不随连通域数量变化，调节 τ 不会带来延迟代价。由于合并具有传递性，只要相邻像素之间的每一步灰度差都在 τ 以内，平缓的灰度渐变区仍是同一个连通域。作者把自适应阈值、拓扑感知的边界规则和多 GPU 扩展列为后续工作。&lt;/p>
+&lt;/div>
+&lt;/details></description></item></channel></rss>
