@@ -838,18 +838,18 @@ S_{\mathrm{grad}} = \frac{1}{NM}\sum_{n,m} \Big( G_x[n,m]^{2} + G_y[n,m]^{2} \Bi
 S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qquad \bar g = \frac{1}{NM}\sum_{n,m} g[n,m].
 \]</span></p>
 <p>Blur is a form of averaging: it squeezes gray values toward the mean, and the variance drops accordingly — it is the fastest to compute, but what it measures is <strong>global contrast</strong>, not detail. Which of the two is better? Let the experiments speak.</p>
-<p>We synthesize a 480×360 test scene (<a href="#fig-cl-scene" class="quarto-xref">Figure&nbsp;<span>3.2</span></a>): the top row holds four groups of vertical stripes with periods of 2, 4, 6, and 8 px, the equivalent of a simple resolution chart; the middle row holds a 4 px checkerboard and a block of random speckle simulating text-like texture; the bottom row holds a dark rectangle providing step edges and a diagonal black-and-white edge; in addition, two bright lines 1 px wide run across the frame. From the finest 1 px structures to the coarsest large light-and-dark blocks, every spatial scale is represented.</p>
+<p>We use a real 480×360 industrial photograph of silkscreen printing on a relay module as our in-focus test image (<a href="#fig-cl-scene" class="quarto-xref">Figure&nbsp;<span>3.2</span></a>; source image adapted from the MVTec HALCON companion dataset <code>print_inspection/relay_01.png</code> of Steger, Ulrich &amp; Wiedemann <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>). It contains fine silkscreened text, schematic diagram lines, sharp white housing boundaries, and dark background regions — spanning every spatial scale from single-pixel strokes to large light-and-dark blocks.</p>
 <div id="fig-cl-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;3.2: Synthetic test scene (480×360). Top row: four groups of vertical stripes with periods of 2/4/6/8 px; middle row: a 4 px checkerboard and a text-like speckle block; bottom row: a step-edge dark rectangle and a diagonal edge; one horizontal and one vertical 1 px bright line run across the frame."><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;3.2: Real in-focus industrial relay image (480×360; adapted from Steger, Ulrich &amp; Wiedemann [@Steger2018], MVTec HALCON companion dataset print_inspection/relay_01.png). The frame combines fine silkscreen characters, wiring symbols, crisp housing edges, and large bright/dark patches."><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3.2: Synthetic test scene (480×360). Top row: four groups of vertical stripes with periods of 2/4/6/8 px; middle row: a 4 px checkerboard and a text-like speckle block; bottom row: a step-edge dark rectangle and a diagonal edge; one horizontal and one vertical 1 px bright line run across the frame.
+Figure&nbsp;3.2: Real in-focus industrial relay image (480×360; adapted from Steger, Ulrich &amp; Wiedemann <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>, MVTec HALCON companion dataset <code>print_inspection/relay_01.png</code>). The frame combines fine silkscreen characters, wiring symbols, crisp housing edges, and large bright/dark patches.
 </figcaption>
 </figure>
 </div>
-<p>We then simulate progressive defocus with Gaussian blur (a real defocus spot is approximately a uniform disk of confusion; the Gaussian is its smooth first-order approximation — see <a href="spatial_filtering.html" class="quarto-xref"><span>Chapter 6</span></a> for the filter itself), with <span class="math inline">\(\sigma\)</span> taking the seven levels 0, 0.8, 1.6, 2.4, 3.2, 4.8, 6.4, and the kernel size chosen as the odd number near <span class="math inline">\(K \approx 6\sigma\)</span>. <a href="#fig-cl-defocus" class="quarto-xref">Figure&nbsp;<span>3.3</span></a> shows two of the levels: at <span class="math inline">\(\sigma=2.4\)</span>, the fine stripe groups with periods of 2 px and 4 px have completely melted into uniform gray blocks — that detail is gone for good — while the coarse stripes, the rectangle, and the diagonal edge survive; at <span class="math inline">\(\sigma=6.4\)</span>, all stripes and the checkerboard are wiped flat, and only large patches of light and dark remain.</p>
+<p>We then simulate progressive defocus with Gaussian blur (a real defocus spot is approximately a uniform disk of confusion; the Gaussian is its smooth first-order approximation — see <a href="spatial_filtering.html" class="quarto-xref"><span>Chapter 6</span></a> for the filter itself), with <span class="math inline">\(\sigma\)</span> taking the seven levels 0, 0.8, 1.6, 2.4, 3.2, 4.8, 6.4, and the kernel size chosen as the odd number near <span class="math inline">\(K \approx 6\sigma\)</span>. <a href="#fig-cl-defocus" class="quarto-xref">Figure&nbsp;<span>3.3</span></a> shows two of the levels: at <span class="math inline">\(\sigma=2.4\)</span>, the fine printed characters and wiring lines have smeared into illegibility while the outer housing contour survives; at <span class="math inline">\(\sigma=6.4\)</span>, all print detail is wiped flat, leaving only large patches of light housing and dark background.</p>
 <div id="fig-cl-defocus" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -881,7 +881,7 @@ Figure&nbsp;3.2: Synthetic test scene (480×360). Top row: four groups of vertic
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3.3: Two defocus levels simulated by Gaussian blur. (a) <span class="math inline">\(\sigma=2.4\)</span>: the 2/4 px fine stripe groups have melted into gray blocks, while the coarse stripes and large structures remain; (b) <span class="math inline">\(\sigma=6.4\)</span>: all detail is gone, leaving only large patches of light and dark.
+Figure&nbsp;3.3: Two defocus levels simulated by Gaussian blur on the real industrial relay image <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>. (a) <span class="math inline">\(\sigma=2.4\)</span>: fine printed text and thin schematic lines blur past legibility while outer contours survive; (b) <span class="math inline">\(\sigma=6.4\)</span>: all fine markings disappear, leaving only coarse bright and dark blocks.
 </figcaption>
 </figure>
 </div>
@@ -889,7 +889,7 @@ Figure&nbsp;3.3: Two defocus levels simulated by Gaussian blur. (a) <span class=
 <div id="tbl-cl-focus" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;3.1: Normalized scores of the two focus measures versus blur level (raw scores at <span class="math inline">\(\sigma=0\)</span>: gradient method 66.4361, variance method 33.2610)
+Table&nbsp;3.1: Normalized scores of the two focus measures versus blur level on the real relay image (raw scores at <span class="math inline">\(\sigma=0\)</span>: gradient method 48.5345, variance method 44.3317)
 </figcaption>
 <div aria-describedby="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -908,33 +908,33 @@ Table&nbsp;3.1: Normalized scores of the two focus measures versus blur level (r
 </tr>
 <tr class="even">
 <td style="text-align: center;">0.8</td>
-<td style="text-align: center;">0.7330</td>
-<td style="text-align: center;">0.6693</td>
+<td style="text-align: center;">0.8137</td>
+<td style="text-align: center;">0.9558</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">1.6</td>
-<td style="text-align: center;">0.3441</td>
-<td style="text-align: center;">0.5125</td>
+<td style="text-align: center;">0.5954</td>
+<td style="text-align: center;">0.9028</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">2.4</td>
-<td style="text-align: center;">0.1850</td>
-<td style="text-align: center;">0.4716</td>
+<td style="text-align: center;">0.4635</td>
+<td style="text-align: center;">0.8630</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">3.2</td>
-<td style="text-align: center;">0.1356</td>
-<td style="text-align: center;">0.4552</td>
+<td style="text-align: center;">0.3787</td>
+<td style="text-align: center;">0.8304</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">4.8</td>
-<td style="text-align: center;">0.1145</td>
-<td style="text-align: center;">0.4302</td>
+<td style="text-align: center;">0.2809</td>
+<td style="text-align: center;">0.7807</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">6.4</td>
-<td style="text-align: center;">0.1053</td>
-<td style="text-align: center;">0.4068</td>
+<td style="text-align: center;">0.2258</td>
+<td style="text-align: center;">0.7390</td>
 </tr>
 </tbody>
 </table>
@@ -944,14 +944,14 @@ Table&nbsp;3.1: Normalized scores of the two focus measures versus blur level (r
 <div id="fig-cl-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;3.4: Defocus response curves of the two focus measures (horizontal axis: blur \sigma; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method falls to 0.105 while the variance method plateaus at about 0.41."><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;3.4: Defocus response curves of the two focus measures (horizontal axis: blur \sigma; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method drops to 0.226 while the variance method stays high near 0.739."><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3.4: Defocus response curves of the two focus measures (horizontal axis: blur <span class="math inline">\(\sigma\)</span>; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method falls to 0.105 while the variance method plateaus at about 0.41.
+Figure&nbsp;3.4: Defocus response curves of the two focus measures (horizontal axis: blur <span class="math inline">\(\sigma\)</span>; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method drops to 0.226 while the variance method stays high near 0.739.
 </figcaption>
 </figure>
 </div>
-<p>Both curves decrease strictly monotonically — either is “usable” as an autofocus objective — but the difference in quality is dramatic. <strong>The gradient method discriminates far better than the variance method</strong>: from <span class="math inline">\(\sigma=1.6\)</span> to 6.4, the gradient score drops from 0.344 all the way to 0.105 (a span of more than 3×), while the variance score eases only from 0.513 to 0.407, hitting a plateau early. The reason goes back to the nature of the two formulas: what blur erases is high-frequency detail, while the large light-and-dark structures — the dark rectangle, the diagonal edge — retain their global contrast at any blur level. The variance method looks only at contrast, so even when the image has blurred into nothing but color patches it still awards forty percent of the score; the gradient method watches the steepness of edges and reacts far more sensitively to the loss of detail. A focus measure with poor discrimination means a focus curve with a flat peak region and a nearly flat far-defocus region — the search algorithm can neither judge direction nor decide convergence.</p>
+<p>Both curves decrease strictly monotonically — either is “usable” as an autofocus objective — but the difference in quality is dramatic. <strong>The gradient method discriminates far better than the variance method</strong>: from in-focus to <span class="math inline">\(\sigma=6.4\)</span>, the gradient score falls from 1.000 to 0.226 (nearly a 4.5× dynamic span), while the variance score eases only from 1.000 to 0.739. The reason goes back to the nature of the two formulas: blur erases high-frequency detail such as fine lettering and thin strokes, while the gross light-versus-dark contrast between the bright housing and dark background survives heavy blur. The variance method looks only at global contrast, so even when the text is completely unreadable it still awards over seventy percent of the peak score; the gradient method watches edge steepness and reacts far more sensitively to the loss of detail. A focus measure with poor discrimination means a focus curve with a flat peak region and a nearly flat far-defocus region — the search algorithm can neither judge direction nor decide convergence.</p>
 <p>Given a monotonic focus curve, <strong>autofocus is hill climbing on that curve</strong>: move the focus motor or the <span class="math inline">\(Z\)</span> axis, capture and score an image at each position, keep going in the direction of rising score, and stop once past the peak. The practical search strategy is <strong>coarse-to-fine</strong> in two stages: first sweep the whole travel with a large step to bracket the peak within an interval (also steering clear of noise artifacts on the far-defocus plateau); then scan that interval with a small step and fit a parabola to the few samples near the top, interpolating the best focus position to within a fraction of the step. The better the focus measure’s discrimination, the more reliable the direction decisions in the coarse sweep, and the narrower the fine-scan interval can be drawn.</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
@@ -1026,7 +1026,7 @@ Table&nbsp;3.2: The method parameter of <code>GetFocusScore</code>
 <li><strong>The upper bound on image quality is fixed on the optics side</strong>, and no downstream algorithm can recover what is lost; selection calculations start from the pinhole model — <span class="math inline">\(m = h/\mathrm{FOV}\)</span>, <span class="math inline">\(f = m\cdot\mathrm{WD}/(1+m)\)</span> — and then check the object-plane size each pixel covers.</li>
 <li><strong>Calculate resolution from the requirement; do not buy it by budget</strong>: the smallest feature must cover at least 2 pixels (3–4 with margin); on a sensor of the same size, smaller pixels mean worse full well capacity and dynamic range. <strong>Moving workpieces require a global shutter.</strong></li>
 <li><strong>Depth of field <span class="math inline">\(\propto cN(m+1)/m^2\)</span></strong>: trade aperture for depth of field; at high magnification the depth of field collapses sharply. An ordinary lens’s magnification varies with object distance (<span class="math inline">\(\Delta m/m \approx \Delta Z/Z\)</span>), so high-precision dimensional measurement requires a telecentric lens, whose aperture must be no smaller than the measured object.</li>
-<li><strong>Sharpness can and should be quantified</strong>: the gradient-energy method measures high-frequency detail and discriminates far better than the gray-level variance method, which sees only global contrast (a tail-end gap of 0.105 versus 0.407 in this chapter’s experiment); autofocus is a coarse-to-fine hill-climbing search on the focus curve.</li>
+<li><strong>Sharpness can and should be quantified</strong>: the gradient-energy method measures high-frequency detail and discriminates far better than the gray-level variance method, which sees only global contrast (a tail-end gap of 0.226 versus 0.739 on the real relay image in this chapter); autofocus is a coarse-to-fine hill-climbing search on the focus curve.</li>
 <li><strong>Focus scores are relative quantities</strong>: comparable only on the same scene, the same ROI, and the same method; when used as an acceptance criterion, fix a standard target and leave threshold margin for floating-point jitter.</li>
 </ul>
 <p>For systematic selection of cameras, lenses, and illumination, and a more complete optical analysis of telecentric imaging, see the book by Steger et al. <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>; for the geometric derivations of the pinhole model, thin-lens imaging, and perspective projection, see Szeliski’s textbook <span class="citation" data-cites="Szeliski2022">(<a href="references.html#ref-Szeliski2022" role="doc-biblioref">Szeliski 2022</a>)</span>. This chapter compared only two focus measures — the gradient-energy and gray-level variance methods; to select among a much larger operator set, Pertuz et al. <span class="citation" data-cites="Pertuz2013">(<a href="references.html#ref-Pertuz2013" role="doc-biblioref">Pertuz, Puig, and Garcia 2013</a>)</span> evaluate more than thirty focus-measure operators within a unified framework for robustness to noise, window size, and image content, a practical reference when picking a focus measure for autofocus or shape-from-focus.</p>

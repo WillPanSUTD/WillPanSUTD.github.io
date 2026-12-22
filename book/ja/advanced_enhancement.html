@@ -806,7 +806,7 @@ window.Quarto = {
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-sharpen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;12.1: アンシャープマスクによるシャープ化。(a) 鮮鋭なシーンを <span class="math inline">\(\sigma=1.5\)</span> のガウシアンで鈍らせたもの。ステップエッジが遷移帯として引き伸ばされている。(b) <span class="math inline">\(\lambda=1.0\)</span> の適度な強化により、可視なアーティファクトを導入することなくエッジが再び急峻になっている。
+図&nbsp;12.1: 実撮の産業用リレー印字画像におけるアンシャープマスク処理（Steger・Ulrich・Wiedemann <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span>、MVTec HALCON サンプル <code>print_inspection/relay_01.png</code> より改変）。(a) <span class="math inline">\(\sigma=1.5\)</span> のガウシアンで鈍らせた画像：印字文字と筐体エッジがにじんでいる。(b) <span class="math inline">\(\lambda=1.0\)</span> の適度な強化により、目立つアーティファクトを招くことなく文字線画とエッジが再び鮮鋭になる。
 </figcaption>
 </figure>
 </div>
@@ -820,52 +820,58 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>シャープ化はレンズ収差、軽度の焦点ぼけなどによるMTF減衰を補償する（<a href="cameras_and_lenses.html" class="quarto-xref"><span>チャプター 3</span></a>）が、<strong>情報を創り出すことはできない</strong>：残存する高周波数の残差のみを、その中のノイズと共に増幅できるに過ぎない。ある空間周波数のMTFがすでにゼロまで減衰している場合、細部レイヤーにはその痕跡は何も含まれておらず、どれほど大きな <span class="math inline">\(\lambda\)</span> を乗じても再生することはできない。シャープ化は「増幅器」であり、「復元器」ではない。</p>
-</div></div><p>制御された実験でこれを実演する。<a href="spatial_filtering.html" class="quarto-xref"><span>チャプター 6</span></a> と同じ合成シーン（明るい背景180、暗い矩形60、幅2 pxの細い明線250）を用い、まず SciVision のガウシアンフィルタ（<span class="math inline">\(9\times 9\)</span>、<span class="math inline">\(\sigma=1.5\)</span>）で鈍らせて、軽度に焦点ぼけしたレンズを模擬する：これにより <a href="#fig-ae-sharpen-a" class="quarto-xref">図&nbsp;<span>12.1 (a)</span></a> が得られ、エッジはすでに明らかにぼやけている。次に同じガウシアン（<span class="math inline">\(9\times 9\)</span>、<span class="math inline">\(\sigma=1.5\)</span>）をアンシャープマスクのぼかし項として用い、<span class="math inline">\(\lambda=1.0\)</span> で強化して <a href="#fig-ae-sharpen-b" class="quarto-xref">図&nbsp;<span>12.1 (b)</span></a> を得る：ステップエッジは再び鮮鋭になり、細い明線のコントラストもかなり回復している。</p>
+</div></div><p>実撮の産業用リレー印字画像（480×360；<span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span> <code>print_inspection/relay_01.png</code> より改変）でこれを実演する。まず SciVision のガウシアンフィルタ（<span class="math inline">\(9\times 9\)</span>、<span class="math inline">\(\sigma=1.5\)</span>）で鈍らせて軽度の焦点ぼけを模擬し <a href="#fig-ae-sharpen-a" class="quarto-xref">図&nbsp;<span>12.1 (a)</span></a> を得る。次に同じガウシアン（<span class="math inline">\(9\times 9\)</span>、<span class="math inline">\(\sigma=1.5\)</span>）をアンシャープマスクのぼかし項として <span class="math inline">\(\lambda=1.0\)</span> で強化すると、<a href="#fig-ae-sharpen-b" class="quarto-xref">図&nbsp;<span>12.1 (b)</span></a> のように印字文字と筐体エッジが再び鮮鋭になる。</p>
 </section>
 <section id="sec-ae-overshoot" class="level2" data-number="12.2">
 <h2 data-number="12.2" class="anchored" data-anchor-id="sec-ae-overshoot"><span class="header-section-number">12.2</span> オーバーシュートとリンギング</h2>
-<p><span class="math inline">\(\lambda\)</span> がゲインのつまみであるなら、大きくするほど鮮鋭になるのだろうか？<a href="#fig-ae-overshoot-a" class="quarto-xref">図&nbsp;<span>12.2 (a)</span></a> は <span class="math inline">\(\lambda=4.0\)</span> の結果を示している：エッジは確かに「より鮮鋭」になっているが、暗い矩形の周囲に目に痛い明るいハロー（halo）が浮かび、矩形の内側には過度に暗い縁が縁取っている。これが<strong>オーバーシュート（overshoot）</strong>と<strong>アンダーシュート（undershoot）</strong>である——シャープ化がステップの両側でそれぞれ上向き、下向きに「力を入れすぎ」、グレースケール値が本来のプラトー値を超えて押し上げられる。強化カーネルが急峻な周波数遮断を持つ場合、オーバーシュートは減衰振動の形で繰り返されることもあり、これを<strong>リンギング（ringing）</strong>と呼ぶ。</p>
-<p>数値が最も説得力を持つ。行180に沿って列90–150のグレースケールプロファイルを抽出する（暗い矩形の左縁をちょうど横切っており、公称グレースケール値は明側180、暗側60である）。3本の曲線を <a href="#fig-ae-overshoot-b" class="quarto-xref">図&nbsp;<span>12.2 (b)</span></a> にプロットし、統計は以下の通りである：</p>
+<p><span class="math inline">\(\lambda\)</span> がゲインのつまみであるなら、大きくするほど鮮鋭になるのだろうか？<a href="#fig-ae-overshoot-a" class="quarto-xref">図&nbsp;<span>12.2 (a)</span></a> は <span class="math inline">\(\lambda=4.0\)</span> の結果である：文字は一見くっきりするが、印字と筐体エッジの周囲に強い白黒のハロー（halo）が浮き上がる。これが<strong>オーバーシュート（overshoot）</strong>と<strong>アンダーシュート（undershoot）</strong>であり、エッジ両側で本来の輝度を超えて 0/255 のクリップ境界にまで押し出されてしまう。強化カーネルが急峻な周波数遮断を持つと、減衰振動の<strong>リンギング（ringing）</strong>も生じる。</p>
+<p>数値で確認する。行180に沿って列60–140のグレースケールプロファイルを抽出すると（高コントラストの印字文字と筐体エッジを横断）、3本の曲線は <a href="#fig-ae-overshoot-b" class="quarto-xref">図&nbsp;<span>12.2 (b)</span></a> のようになり、統計は以下の通りである：</p>
 <div id="tbl-ae-overshoot" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;12.1: 行180のプロファイル（列90–150）のオーバーシュート統計。公称グレースケール値は180/60
+表&nbsp;12.1: 行180プロファイル（列60–140）の輝度極値とオーバーシュート統計
 </figcaption>
 <div aria-describedby="tbl-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 58%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>プロファイル</th>
 <th style="text-align: right;">min</th>
 <th style="text-align: right;">max</th>
-<th style="text-align: center;">オーバーシュート / アンダーシュート</th>
+<th style="text-align: center;">輝度レンジ（max − min）</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>鈍らせた原画</td>
-<td style="text-align: right;">58</td>
-<td style="text-align: right;">178</td>
-<td style="text-align: center;">+0 / −2</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: center;">161</td>
 </tr>
 <tr class="even">
 <td><span class="math inline">\(\lambda=1.0\)</span></td>
-<td style="text-align: right;">56</td>
-<td style="text-align: right;">185</td>
-<td style="text-align: center;">+5 / −4</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: center;">177</td>
 </tr>
 <tr class="odd">
 <td><span class="math inline">\(\lambda=4.0\)</span></td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">213</td>
-<td style="text-align: center;"><strong>+33 / −24</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+<td style="text-align: right;"><strong>248</strong></td>
+<td style="text-align: center;"><strong>248（強いオーバーシュート／クリップ）</strong></td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p><span class="math inline">\(\lambda=1.0\)</span> ではオーバーシュートはわずか +5/−4 グレースケールレベルであり、画像ノイズと同程度で肉眼では認識できない；<span class="math inline">\(\lambda=4.0\)</span> では +33/−24 まで急上昇し、エッジの両側にそれぞれ約30グレースケールレベルの「擬似プラトー」を押し出している。</p>
+<p><span class="math inline">\(\lambda=1.0\)</span> ではレンジが 62–223 から 49–226 へ穏やかに広がるだけでハローは見えないが、<span class="math inline">\(\lambda=4.0\)</span> では暗側が 0 でクリップされ明側が 248 まで跳ね上がり、エッジ両側に強い偽の縁取りが生じる。</p>
 <div id="fig-ae-overshoot" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -897,7 +903,7 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;12.2: オーバーシュート実験。(a) <span class="math inline">\(\lambda=4.0\)</span> は暗い矩形の外側に明らかな明るいハローを生じさせている。(b) 列90–150のプロファイル（薄い灰色=鈍らせた原画、中間の灰色=<span class="math inline">\(\lambda=1.0\)</span>、黒=<span class="math inline">\(\lambda=4.0\)</span>）。エッジは列120付近にあり、<span class="math inline">\(\lambda=4.0\)</span> の曲線はステップの両側でそれぞれ213と36まで達しており、180/60の公称プラトーをはるかに超えている。
+図&nbsp;12.2: 実撮リレー画像におけるオーバーシュート実験（元画像 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span>）。(a) <span class="math inline">\(\lambda=4.0\)</span> では文字や筐体境界に強い白黒ハローが発生；(b) 列60–140のプロファイル（薄灰=鈍化原画、中灰=<span class="math inline">\(\lambda=1.0\)</span>、黒=<span class="math inline">\(\lambda=4.0\)</span>）：<span class="math inline">\(\lambda=4.0\)</span> は激しく振動し暗側で 0 にクリップされる。
 </figcaption>
 </figure>
 </div>
@@ -916,7 +922,7 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <div class="no-row-height column-margin column-container"><div class="">
 <p>三角重みの直感は「投票の審査」である：各露光フレームはその画素の放射照度に1票を投じるが、<strong>暗すぎる票は無効</strong>（信号がノイズに埋もれており、<span class="math inline">\(v_i/t_i\)</span> は極めて信頼できない）、<strong>明るすぎる票も無効</strong>（すでに飽和してクリップされており、<span class="math inline">\(v_i\)</span> は <span class="math inline">\(E\cdot t_i\)</span> とは全く等しくない）。露光が適度なフレームだけに発言権がある——そしてシーン内のどの点に対しても、いずれかの露光レベルがちょうど適度になるはずであり、これこそが多重露光の全体的な意義である。</p>
 </div></div><p>復元された <span class="math inline">\(\hat E\)</span> の範囲は8ビットを超えるため、最後に<strong>トーンマッピング（tone mapping）</strong>によって表示可能な範囲に圧縮する必要がある。本章では最も単純な大域的 <span class="math inline">\(\gamma\)</span> マッピングを用いる：<span class="math inline">\(\text{out} = 255\,(\hat E/\hat E_{\max})^{1/2.2}\)</span>。<span class="math inline">\(\gamma=1/2.2\)</span> は暗部を持ち上げ明部を圧縮し、人間の視覚的な感覚におおよそ一致する。</p>
-<p>実験シーンの放射照度場は以下のように構成する：中間灰色の背景110、左上の明部には252/272の縦縞の細部が隠されており（コントラスト20だがピークは255の8ビットの天井を超える）、右下の暗部には14/24の縦縞が隠されている（コントラスト10でノイズの床に接している）。×0.25 / ×1.0 / ×4.0 の3段階のゲインで露光し、それぞれ [0,255] にクリップして <span class="math inline">\(\sigma=2\)</span> の読み出しノイズを重畳する（再現性のため固定シード11/22/33を用いる）と、<a href="#fig-ae-exposures" class="quarto-xref">図&nbsp;<span>12.3</span></a> の3フレームが得られる；融合してトーンマッピングすると <a href="#fig-ae-fused" class="quarto-xref">図&nbsp;<span>12.4</span></a> が得られる。</p>
+<p>HDR実験では、実撮の高反射金属ナット画像（480×360；公開データセット MVTec AD の <code>metal_nut</code> カテゴリ <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann ほか 2019</a>)</span>、CC BY-NC-SA 4.0）を非線形に8ビット超の広ダイナミックレンジ放射照度場（暗い内孔壁約 8～35、光沢面取り部最大約 380）へ写像する。×0.35 / ×1.0 / ×3.5 の3段階ゲインで露光し、各々 [0,255] にクリップして <span class="math inline">\(\sigma=2\)</span> の読み出しノイズを加える（固定シード 11/22/33）と <a href="#fig-ae-exposures" class="quarto-xref">図&nbsp;<span>12.3</span></a> の3フレームが得られ、融合と <span class="math inline">\(\gamma=1/2.2\)</span> トーンマッピングにより <a href="#fig-ae-fused" class="quarto-xref">図&nbsp;<span>12.4</span></a> が得られる。</p>
 <div id="fig-ae-exposures" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-exposures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -925,10 +931,10 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <div id="fig-ae-exposures-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ae-exposures-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/exposure_low.png" class="lightbox" data-gallery="fig-ae-exposures" title="図&nbsp;12.3&nbsp;(a): 短露光（×0.25）"><img src="figures/advanced_enhancement/exposure_low.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
+<a href="figures/advanced_enhancement/exposure_low.png" class="lightbox" data-gallery="fig-ae-exposures" title="図&nbsp;12.3&nbsp;(a): 短露光（×0.35）"><img src="figures/advanced_enhancement/exposure_low.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ae-exposures-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(a) 短露光（×0.25）
+(a) 短露光（×0.35）
 </figcaption>
 </figure>
 </div>
@@ -949,10 +955,10 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <div id="fig-ae-exposures-c" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ae-exposures-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/exposure_high.png" class="lightbox" data-gallery="fig-ae-exposures" title="図&nbsp;12.3&nbsp;(c): 長露光（×4.0）"><img src="figures/advanced_enhancement/exposure_high.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
+<a href="figures/advanced_enhancement/exposure_high.png" class="lightbox" data-gallery="fig-ae-exposures" title="図&nbsp;12.3&nbsp;(c): 長露光（×3.5）"><img src="figures/advanced_enhancement/exposure_high.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ae-exposures-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(c) 長露光（×4.0）
+(c) 長露光（×3.5）
 </figcaption>
 </figure>
 </div>
@@ -960,63 +966,63 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-exposures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;12.3: 3段階の露光。(a) ×0.25：明部の縞は残存するが暗部はノイズに沈んでいる。(b) ×1.0：明部の縞は255でほぼ完全にクリップされ、暗部の細部はかろうじて識別できる。(c) ×4.0：暗部の縞は鮮明だが明部は完全に飽和して真っ白になっている。
+図&nbsp;12.3: 実撮金属ナットの3段階露光（元画像：MVTec AD <code>metal_nut</code> <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann ほか 2019</a>)</span>）。(a) ×0.35：高光沢面取り部は飽和しないが暗い内孔がノイズに沈む；(b) ×1.0：本体は見えるが内孔は依然暗い；(c) ×3.5：内孔細部は鮮明だが外縁の光沢部が飽和クリップする。
 </figcaption>
 </figure>
 </div>
 <div id="fig-ae-fused" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-fused-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/hdr_fused.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="図&nbsp;12.4: 3フレームを融合し \gamma=1/2.2 でトーンマッピングしたHDR結果：明部の縞と暗部の縞が同時に鮮明に見えている。"><img src="figures/advanced_enhancement/hdr_fused.png" class="img-fluid figure-img"></a>
+<a href="figures/advanced_enhancement/hdr_fused.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="図&nbsp;12.4: 3フレーム融合と \gamma=1/2.2 トーンマッピングによるHDR結果（元画像 [@Bergmann2019]）：中央の暗い内孔壁と外縁の高光沢面取り部の細部が同時に鮮明に復元されている。"><img src="figures/advanced_enhancement/hdr_fused.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-fused-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;12.4: 3フレームを融合し <span class="math inline">\(\gamma=1/2.2\)</span> でトーンマッピングしたHDR結果：明部の縞と暗部の縞が同時に鮮明に見えている。
+図&nbsp;12.4: 3フレーム融合と <span class="math inline">\(\gamma=1/2.2\)</span> トーンマッピングによるHDR結果（元画像 <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann ほか 2019</a>)</span>）：中央の暗い内孔壁と外縁の高光沢面取り部の細部が同時に鮮明に復元されている。
 </figcaption>
 </figure>
 </div>
-<p>肉眼による判断に加え、2つの縞の細部パッチについて平均値と標準偏差を統計する（標準偏差は縞のコントラストの可視性を測る）：</p>
+<p>定量的比較として、暗い内孔領域と明るい面取り領域の平均値・標準偏差を集計する：</p>
 <div id="tbl-ae-patches" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ae-patches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;12.2: 細部パッチの平均値と標準偏差の比較
+表&nbsp;12.2: 実撮金属ナットの暗孔領域・明面取り領域における平均値と標準偏差の比較
 </figcaption>
 <div aria-describedby="tbl-ae-patches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>画像</th>
-<th style="text-align: center;">暗部パッチ平均 / 標準偏差</th>
-<th style="text-align: center;">明部パッチ平均 / 標準偏差</th>
+<th style="text-align: center;">暗孔領域 平均 / 標準偏差</th>
+<th style="text-align: center;">明面取り領域 平均 / 標準偏差</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>短露光（×0.25）</td>
-<td style="text-align: center;">4.8 / 2.35</td>
-<td style="text-align: center;">65.5 / 3.22</td>
+<td>短露光（×0.35）</td>
+<td style="text-align: center;">4.1 / 2.23</td>
+<td style="text-align: center;">25.2 / 10.62</td>
 </tr>
 <tr class="even">
 <td>中露光（×1.0）</td>
-<td style="text-align: center;">19.0 / 5.40</td>
-<td style="text-align: center;">253.5 / 2.03</td>
+<td style="text-align: center;">11.5 / 3.55</td>
+<td style="text-align: center;">72.0 / 29.83</td>
 </tr>
 <tr class="odd">
-<td>長露光（×4.0）</td>
-<td style="text-align: center;">76.0 / 20.13</td>
-<td style="text-align: center;">255.0 / 0.00</td>
+<td>長露光（×3.5）</td>
+<td style="text-align: center;">40.2 / 9.89</td>
+<td style="text-align: center;">210.5 / 55.80（ハイライト飽和）</td>
 </tr>
 <tr class="even">
 <td>HDR融合</td>
-<td style="text-align: center;"><strong>72.5 / 8.76</strong></td>
-<td style="text-align: center;"><strong>239.8 / 5.35</strong></td>
+<td style="text-align: center;"><strong>52.2 / 4.05</strong></td>
+<td style="text-align: center;"><strong>116.6 / 23.59</strong></td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>表を行ごとに読む：短露光の暗部パッチの標準偏差2.35は読み出しノイズ <span class="math inline">\(\sigma=2\)</span> とほぼ等しく——縞は完全に埋もれている；中露光の明部パッチは平均253.5、標準偏差2.03であり、クリップ後の残痕である；長露光の明部パッチの標準偏差は正確に0.00で——完全に飽和しており情報はゼロになっている。<strong>4枚の画像のうち、融合画像だけが2つの細部パッチの両方で明確な縞のコントラストを同時に保持している</strong>（標準偏差8.76と5.35はいずれもノイズの数倍である）。これこそがHDRの価値である。</p>
-<p>この実験は追加の教育的ポイントももたらしている：プログラムが出力する復元された放射照度のピーク <span class="math inline">\(\hat E_{\max}=300.0\)</span> に対し、シーンの真値は272である。誤差は短露光フレームに由来する——その <span class="math inline">\(\sigma=2\)</span> の読み出しノイズは <span class="math inline">\(v/t\)</span> で還元される際に <span class="math inline">\(1/0.25=4\)</span> 倍に増幅される；中露光と長露光がいずれも飽和している最も明るい画素では、短露光フレームだけが唯一の「有効な票」として残り、4倍に増幅されたノイズが直接推定値に反映されるのである。これが我々に与える注意喚起は：短露光フレームが放射照度推定に寄与するものは<strong>増幅されたノイズ</strong>であり、より精緻な実装では三角重みに加えて露光時間に依存するSNR重みを乗じるべきである。</p>
+<p>表を行ごとに確認すると、短露光では暗孔平均がわずか 4.1（標準偏差 2.23、読み出しノイズ <span class="math inline">\(\sigma=2\)</span> と同水準）で暗部情報が埋もれ、長露光では暗孔が 40.2 まで持ち上がる代わりに外縁の光沢面が 255 で飽和する。<strong>HDR融合画像だけが暗孔平均を 52.2 まで引き上げつつ明部面取りを 116.6 に飽和なく保ち、明暗双方の質感を両立している</strong>。</p>
+<p>また本実験では復元放射照度ピークが <span class="math inline">\(\hat E_{\max}=382.9\)</span> となり、無ノイズ上限（約380）をわずかに上回る。これは短露光フレームの読み出しノイズ <span class="math inline">\(\sigma=2\)</span> が <span class="math inline">\(v/t\)</span> の逆算で <span class="math inline">\(1/0.35 \approx 2.9\)</span> 倍に増幅されるためであり、より精緻な実装では三角重みに露光時間依存のSNR重みを併用すべきである。</p>
 </section>
 <section id="sec-ae-scivision" class="level2" data-number="12.4">
 <h2 data-number="12.4" class="anchored" data-anchor-id="sec-ae-scivision"><span class="header-section-number">12.4</span> SciVision 実装</h2>
@@ -1053,15 +1059,18 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <h2 data-number="12.5" class="anchored" data-anchor-id="sec-ae-summary"><span class="header-section-number">12.5</span> まとめ</h2>
 <ul>
 <li><strong>強化は増幅であり、復元ではない。</strong>アンシャープマスク <span class="math inline">\(g = f + \lambda(f - G_\sigma * f)\)</span> は高周波数成分を <span class="math inline">\(1+\lambda\)</span> 倍に増幅し、レンズと焦点ぼけによるMTF減衰を補償するが、MTFがすでにゼロになった細部は誰も救うことができず、ノイズも共に増幅される。</li>
-<li><strong><span class="math inline">\(\lambda\)</span> はオーバーシュートで限界を定める。</strong>代表的なエッジでプロファイルを抽出し、オーバーシュートの振幅がノイズの振幅に達したら停止する（本章ではオーバーシュート +5 の <span class="math inline">\(\lambda=1.0\)</span> は合格であり、オーバーシュート +33 の <span class="math inline">\(\lambda=4.0\)</span> は限界を超えている）；オーバーシュートはキャリパーによるエッジ検出を系統的にずらし、ハローは擬似欠陥を生み出す。</li>
-<li><strong>ダイナミックレンジが足りなければ、多重露光で補う。</strong>三角重みを用いた放射照度復元 <span class="math inline">\(\hat E = \sum w(v_i)v_i/t_i \,/\, \sum w(v_i)\)</span> ——暗すぎる票と明すぎる票は無効にする；実験では融合画像だけが明部と暗部の両方の細部を同時に可視化できた。</li>
-<li><strong>短露光フレームのノイズは <span class="math inline">\(1/t\)</span> 倍に増幅される</strong>（本章では真値272に対し <span class="math inline">\(\hat E_{\max}=300\)</span> となった）；精緻な実装ではSNR重みを追加すべきであり、融合の工学的な代償はタクトが倍になることである——ダイナミックレンジの問題はまず高ビット深度カメラによるハードウェア的な解決策を評価すべきである。</li>
+<li><strong><span class="math inline">\(\lambda\)</span> はオーバーシュートで限界を定める。</strong>代表的なエッジでプロファイルを抽出し、オーバーシュートがノイズ水準を超えない範囲に留める（実撮リレー画像では <span class="math inline">\(\lambda=1.0\)</span> が穏当である一方、<span class="math inline">\(\lambda=4.0\)</span> は強いハローと 0 クリップを引き起こす）；オーバーシュートはキャリパーのエッジ位置を系統的にずらし、ハローは擬似欠陥を生む。</li>
+<li><strong>ダイナミックレンジが足りなければ、多重露光で補う。</strong>三角重みを用いた放射照度復元 <span class="math inline">\(\hat E = \sum w(v_i)v_i/t_i \,/\, \sum w(v_i)\)</span> により、実撮金属ナットでも暗孔内壁と高光沢面取り部の細部を同時に復元できた。</li>
+<li><strong>短露光フレームのノイズは <span class="math inline">\(1/t\)</span> 倍に増幅される</strong>（本章の復元ピークは <span class="math inline">\(\hat E_{\max}=382.9\)</span>）；精緻な実装ではSNR重みを併用すべきであり、多重露光はタクト増を伴うため、まず高ビット深度カメラによるハードウェア解を検討すべきである。</li>
 <li><strong>商用ライブラリのAPIの動作はゴールデン実験で検証しなければならない。</strong>本章のSDKのシャープ化とHDRのインターフェースはいずれも名前と実際の動作が一致しないか、直接クラッシュするものであった；最終的な解決策ではSDKにガウシアンフィルタと入出力だけを担当させ、コアアルゴリズムは手書きとした——ドキュメントは約束であり、実験で検証されるものこそが実際の動作なのである。</li>
 </ul>
 <p>アンシャープマスクなどのシャープ化手法の標準的な解説は Gonzalez と Woods の教科書 <span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez と Woods 2018</a>)</span> にある；本章の多重露光合成の方法論的な起源は、SIGGRAPH 1997で Debevec と Malik が発表した、カメラの応答関数を復元し高ダイナミックレンジ放射照度マップを融合する研究 <span class="citation" data-cites="DebevecMalik1997">(<a href="references.html#ref-DebevecMalik1997" role="doc-biblioref">Debevec と Malik 1997</a>)</span> であり、撮影、表示からトーンマッピングまでの高ダイナミックレンジ撮像の完全な体系については Reinhard らの専門書 <span class="citation" data-cites="Reinhard2010">(<a href="references.html#ref-Reinhard2010" role="doc-biblioref">Reinhard ほか 2010</a>)</span> を参照されたい。シャープ化フィルタの周波数領域解析とより系統的なグレースケール変換手法については、Steger らの著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span> をさらに読み進めることができる。</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-Bergmann2019" class="csl-entry" role="listitem">
+Bergmann, Paul, Michael Fauser, David Sattlegger, と Carsten Steger. 2019. <span>「<span>MVTec AD</span> — A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection」</span>. <em>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 9592–9600.
+</div>
 <div id="ref-DebevecMalik1997" class="csl-entry" role="listitem">
 Debevec, Paul E., と Jitendra Malik. 1997. <span>「Recovering High Dynamic Range Radiance Maps from Photographs」</span>. <em>Proc. 24th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH)</em>, 369–78.
 </div>

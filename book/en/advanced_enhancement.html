@@ -806,7 +806,7 @@ window.Quarto = {
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-sharpen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;12.1: Unsharp-mask sharpening. (a) A sharp scene softened by a <span class="math inline">\(\sigma=1.5\)</span> Gaussian, with the step edges dragged out into transition bands; (b) moderate enhancement at <span class="math inline">\(\lambda=1.0\)</span> stands the edges back up without introducing visible artifacts.
+Figure&nbsp;12.1: Unsharp-mask sharpening on a real industrial relay print image (adapted from Steger, Ulrich &amp; Wiedemann <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>, MVTec HALCON companion dataset <code>print_inspection/relay_01.png</code>). (a) Softened by a <span class="math inline">\(\sigma=1.5\)</span> Gaussian, blurring the printed lettering and housing edges; (b) moderate enhancement at <span class="math inline">\(\lambda=1.0\)</span> stands strokes and boundaries back up without glaring artifacts.
 </figcaption>
 </figure>
 </div>
@@ -820,52 +820,58 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>Sharpening compensates for the MTF attenuation caused by lens aberrations, slight defocus, and the like (<a href="cameras_and_lenses.html" class="quarto-xref"><span>Chapter 3</span></a>), but it <strong>cannot create information</strong>: it can only amplify whatever high-frequency residue still survives, together with the noise inside it. If the MTF at some spatial frequency has already decayed to zero, the detail layer contains no trace of it whatsoever, and no value of <span class="math inline">\(\lambda\)</span> will conjure it back. Sharpening is an “amplifier”, not a “restorer”.</p>
-</div></div><p>We demonstrate with a controlled experiment. Take the same synthetic scene as in <a href="spatial_filtering.html" class="quarto-xref"><span>Chapter 6</span></a> (bright background 180, dark rectangle 60, one thin bright line 2 px wide at 250), and first soften it with SciVision’s Gaussian filter (<span class="math inline">\(9\times 9\)</span>, <span class="math inline">\(\sigma=1.5\)</span>) to simulate a slightly defocused lens: this yields <a href="#fig-ae-sharpen-a" class="quarto-xref">Figure&nbsp;<span>12.1 (a)</span></a>, where the edges are already visibly fuzzy. Then, using the same Gaussian (<span class="math inline">\(9\times 9\)</span>, <span class="math inline">\(\sigma=1.5\)</span>) as the blur term of the unsharp mask, we enhance with <span class="math inline">\(\lambda=1.0\)</span> and obtain <a href="#fig-ae-sharpen-b" class="quarto-xref">Figure&nbsp;<span>12.1 (b)</span></a>: the step edges become crisp again, and the contrast of the thin bright line recovers substantially.</p>
+</div></div><p>We demonstrate on a real 480×360 industrial relay silkscreen image (adapted from <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span> <code>print_inspection/relay_01.png</code>). First we soften it with SciVision’s Gaussian filter (<span class="math inline">\(9\times 9\)</span>, <span class="math inline">\(\sigma=1.5\)</span>) to simulate slight lens defocus, yielding <a href="#fig-ae-sharpen-a" class="quarto-xref">Figure&nbsp;<span>12.1 (a)</span></a> where printed text and symbols are visibly soft. Using the same Gaussian (<span class="math inline">\(9\times 9\)</span>, <span class="math inline">\(\sigma=1.5\)</span>) as the blur term of the unsharp mask with <span class="math inline">\(\lambda=1.0\)</span> yields <a href="#fig-ae-sharpen-b" class="quarto-xref">Figure&nbsp;<span>12.1 (b)</span></a>: character strokes and housing edges become crisp again.</p>
 </section>
 <section id="sec-ae-overshoot" class="level2" data-number="12.2">
 <h2 data-number="12.2" class="anchored" data-anchor-id="sec-ae-overshoot"><span class="header-section-number">12.2</span> Overshoot and Ringing</h2>
-<p>Since <span class="math inline">\(\lambda\)</span> is a gain knob, would turning it up make things even sharper? <a href="#fig-ae-overshoot-a" class="quarto-xref">Figure&nbsp;<span>12.2 (a)</span></a> shows the result at <span class="math inline">\(\lambda=4.0\)</span>: the edges are indeed “sharper”, but a glaring bright halo floats around the dark rectangle, and the inside of the rectangle is rimmed with a band that is too dark. These are <strong>overshoot</strong> and <strong>undershoot</strong> — the sharpening “pushes too hard” upward and downward on the two sides of the step, driving the gray values past their original plateau levels. When the enhancement kernel has a steep frequency cutoff, the overshoot can also repeat as a decaying oscillation, called <strong>ringing</strong>.</p>
-<p>Numbers are the most persuasive. We extract the gray-level profile along row 180, columns 90–150 (cutting straight across the left edge of the dark rectangle, with nominal gray values of 180 on the bright side and 60 on the dark side); the three curves are plotted in <a href="#fig-ae-overshoot-b" class="quarto-xref">Figure&nbsp;<span>12.2 (b)</span></a>, with statistics as follows:</p>
+<p>Since <span class="math inline">\(\lambda\)</span> is a gain knob, would turning it up make things even sharper? <a href="#fig-ae-overshoot-a" class="quarto-xref">Figure&nbsp;<span>12.2 (a)</span></a> shows the result at <span class="math inline">\(\lambda=4.0\)</span>: the text looks “harder”, yet glaring white halos and overly dark rims appear along every printed stroke and housing boundary. These are <strong>overshoot</strong> and <strong>undershoot</strong> — sharpening pushes gray values past their natural plateaus and even slams them into the 0/255 clipping limits. When the enhancement kernel has a steep frequency cutoff, overshoot repeats as decaying oscillations called <strong>ringing</strong>.</p>
+<p>Numbers are the most persuasive. We extract the gray-level profile along row 180, columns 60–140 (cutting across high-contrast silkscreen markings and housing edges); the three curves are plotted in <a href="#fig-ae-overshoot-b" class="quarto-xref">Figure&nbsp;<span>12.2 (b)</span></a>, with statistics as follows:</p>
 <div id="tbl-ae-overshoot" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;12.1: Overshoot statistics of the row-180 profile (columns 90–150); nominal gray values 180/60
+Table&nbsp;12.1: Gray-level extrema and overshoot statistics along row 180 (columns 60–140)
 </figcaption>
 <div aria-describedby="tbl-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 52%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Profile</th>
 <th style="text-align: right;">min</th>
 <th style="text-align: right;">max</th>
-<th style="text-align: center;">Overshoot / undershoot</th>
+<th style="text-align: center;">Span (max − min)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>Softened original</td>
-<td style="text-align: right;">58</td>
-<td style="text-align: right;">178</td>
-<td style="text-align: center;">+0 / −2</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: center;">161</td>
 </tr>
 <tr class="even">
 <td><span class="math inline">\(\lambda=1.0\)</span></td>
-<td style="text-align: right;">56</td>
-<td style="text-align: right;">185</td>
-<td style="text-align: center;">+5 / −4</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: center;">177</td>
 </tr>
 <tr class="odd">
 <td><span class="math inline">\(\lambda=4.0\)</span></td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">213</td>
-<td style="text-align: center;"><strong>+33 / −24</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+<td style="text-align: right;"><strong>248</strong></td>
+<td style="text-align: center;"><strong>248 (severe overshoot / clipping)</strong></td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>At <span class="math inline">\(\lambda=1.0\)</span> the overshoot is only +5/−4 gray levels — the same order as the image noise and invisible to the eye; at <span class="math inline">\(\lambda=4.0\)</span> it surges to +33/−24, pushing out “false plateaus” of roughly 30 gray levels on each side of the edge.</p>
+<p>At <span class="math inline">\(\lambda=1.0\)</span>, the span expands gently from 62–223 to 49–226, crisping edges without visible halos; at <span class="math inline">\(\lambda=4.0\)</span>, the dark side slams straight into 0 (clipping) while the bright side shoots to 248, manufacturing glaring bright/dark halo fringes along every transition.</p>
 <div id="fig-ae-overshoot" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -897,7 +903,7 @@ Table&nbsp;12.1: Overshoot statistics of the row-180 profile (columns 90–150);
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;12.2: The overshoot experiment. (a) <span class="math inline">\(\lambda=4.0\)</span> produces a pronounced bright halo outside the dark rectangle; (b) profiles over columns 90–150 (light gray = softened original, mid gray = <span class="math inline">\(\lambda=1.0\)</span>, black = <span class="math inline">\(\lambda=4.0\)</span>), with the edge near column 120: the <span class="math inline">\(\lambda=4.0\)</span> curve shoots to 213 and 36 on the two sides of the step, far beyond the nominal plateaus of 180/60.
+Figure&nbsp;12.2: Overshoot experiment on the real relay image (source <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>). (a) <span class="math inline">\(\lambda=4.0\)</span> produces glaring bright/dark halos around silkscreen characters and housing boundaries; (b) profiles over columns 60–140 (light gray = softened original, mid gray = <span class="math inline">\(\lambda=1.0\)</span>, black = <span class="math inline">\(\lambda=4.0\)</span>): the <span class="math inline">\(\lambda=4.0\)</span> curve oscillates sharply and clips to 0 on the dark side.
 </figcaption>
 </figure>
 </div>
@@ -916,7 +922,7 @@ Figure&nbsp;12.2: The overshoot experiment. (a) <span class="math inline">\(\lam
 <div class="no-row-height column-margin column-container"><div class="">
 <p>The intuition behind the triangle weight is an election with vote screening: each exposure frame casts one vote on the pixel’s irradiance, but <strong>votes from too-dark pixels don’t count</strong> (the signal is drowned in noise, so <span class="math inline">\(v_i/t_i\)</span> is wildly unreliable), and <strong>votes from too-bright pixels don’t count either</strong> (already clipped to saturation, so <span class="math inline">\(v_i\)</span> simply does not equal <span class="math inline">\(E\cdot t_i\)</span>). Only frames with a moderate exposure get a say — and for any point in the scene, some exposure level is bound to be just right, which is the entire point of taking multiple exposures.</p>
 </div></div><p>The recovered <span class="math inline">\(\hat E\)</span> exceeds the 8-bit range, so a final <strong>tone mapping</strong> step compresses it back into the displayable interval. This chapter uses the simplest global <span class="math inline">\(\gamma\)</span> mapping: <span class="math inline">\(\text{out} = 255\,(\hat E/\hat E_{\max})^{1/2.2}\)</span>, where <span class="math inline">\(\gamma=1/2.2\)</span> lifts the shadows and compresses the highlights, roughly matching human visual perception.</p>
-<p>The irradiance field of the experimental scene is constructed as follows: a mid-gray background of 110; in the upper-left bright region, hidden vertical stripes of 252/272 (contrast 20, but with the peak above the 8-bit ceiling of 255); in the lower-right dark region, hidden vertical stripes of 14/24 (contrast 10, hugging the noise floor). We expose at three gain levels, ×0.25 / ×1.0 / ×4.0, each clipped to [0,255] with <span class="math inline">\(\sigma=2\)</span> readout noise added (fixed seeds 11/22/33 for reproducibility), giving the three frames of <a href="#fig-ae-exposures" class="quarto-xref">Figure&nbsp;<span>12.3</span></a>; fusing and tone-mapping yields <a href="#fig-ae-fused" class="quarto-xref">Figure&nbsp;<span>12.4</span></a>.</p>
+<p>The HDR experiment starts from a real specular metallic nut image (480×360; from the public MVTec AD dataset <code>metal_nut</code> category <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann et al. 2019</a>)</span>, CC BY-NC-SA 4.0), nonlinearly mapped into an extended-dynamic-range radiance field (dark inner bore ~8–35, specular machined chamfers up to ~380). Exposing at three gain levels — ×0.35 / ×1.0 / ×3.5 — clipped to [0,255] with <span class="math inline">\(\sigma=2\)</span> readout noise (fixed seeds 11/22/33 for reproducibility) yields the three frames of <a href="#fig-ae-exposures" class="quarto-xref">Figure&nbsp;<span>12.3</span></a>; fusing and tone-mapping with <span class="math inline">\(\gamma=1/2.2\)</span> produces <a href="#fig-ae-fused" class="quarto-xref">Figure&nbsp;<span>12.4</span></a>.</p>
 <div id="fig-ae-exposures" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-exposures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -925,10 +931,10 @@ Figure&nbsp;12.2: The overshoot experiment. (a) <span class="math inline">\(\lam
 <div id="fig-ae-exposures-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ae-exposures-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/exposure_low.png" class="lightbox" data-gallery="fig-ae-exposures" title="Figure&nbsp;12.3&nbsp;(a): Short exposure (×0.25)"><img src="figures/advanced_enhancement/exposure_low.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
+<a href="figures/advanced_enhancement/exposure_low.png" class="lightbox" data-gallery="fig-ae-exposures" title="Figure&nbsp;12.3&nbsp;(a): Short exposure (×0.35)"><img src="figures/advanced_enhancement/exposure_low.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ae-exposures-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(a) Short exposure (×0.25)
+(a) Short exposure (×0.35)
 </figcaption>
 </figure>
 </div>
@@ -949,10 +955,10 @@ Figure&nbsp;12.2: The overshoot experiment. (a) <span class="math inline">\(\lam
 <div id="fig-ae-exposures-c" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ae-exposures-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/exposure_high.png" class="lightbox" data-gallery="fig-ae-exposures" title="Figure&nbsp;12.3&nbsp;(c): Long exposure (×4.0)"><img src="figures/advanced_enhancement/exposure_high.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
+<a href="figures/advanced_enhancement/exposure_high.png" class="lightbox" data-gallery="fig-ae-exposures" title="Figure&nbsp;12.3&nbsp;(c): Long exposure (×3.5)"><img src="figures/advanced_enhancement/exposure_high.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ae-exposures-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(c) Long exposure (×4.0)
+(c) Long exposure (×3.5)
 </figcaption>
 </figure>
 </div>
@@ -960,63 +966,68 @@ Figure&nbsp;12.2: The overshoot experiment. (a) <span class="math inline">\(\lam
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-exposures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;12.3: Three exposure levels. (a) ×0.25: the bright-region stripes survive while the dark region sinks into noise; (b) ×1.0: the bright-region stripes are almost entirely clipped at 255, and the dark-region detail is barely discernible; (c) ×4.0: the dark-region stripes are clear, but the bright region is completely saturated into solid white.
+Figure&nbsp;12.3: Three exposure levels on the real metallic nut (source: MVTec AD <code>metal_nut</code> <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann et al. 2019</a>)</span>). (a) ×0.35: bright chamfers stay unsaturated while the dark inner bore sinks into noise; (b) ×1.0: the main body is readable, yet the inner bore remains dark; (c) ×3.5: inner-bore details emerge clearly, while outer specular chamfers clip to saturation.
 </figcaption>
 </figure>
 </div>
 <div id="fig-ae-fused" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-fused-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/hdr_fused.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;12.4: The HDR result after fusing the three frames and tone-mapping with \gamma=1/2.2: the bright-region stripes and the dark-region stripes are clearly visible at the same time."><img src="figures/advanced_enhancement/hdr_fused.png" class="img-fluid figure-img"></a>
+<a href="figures/advanced_enhancement/hdr_fused.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;12.4: HDR result after fusing the three frames and tone-mapping with \gamma=1/2.2 (source [@Bergmann2019]): both the dark inner-bore detail and the bright specular metallic chamfers are visible simultaneously."><img src="figures/advanced_enhancement/hdr_fused.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-fused-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;12.4: The HDR result after fusing the three frames and tone-mapping with <span class="math inline">\(\gamma=1/2.2\)</span>: the bright-region stripes and the dark-region stripes are clearly visible at the same time.
+Figure&nbsp;12.4: HDR result after fusing the three frames and tone-mapping with <span class="math inline">\(\gamma=1/2.2\)</span> (source <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann et al. 2019</a>)</span>): both the dark inner-bore detail and the bright specular metallic chamfers are visible simultaneously.
 </figcaption>
 </figure>
 </div>
-<p>Beyond eyeballing, we compute the mean and standard deviation over the two stripe-detail patches (the standard deviation measures the visibility of the stripe contrast):</p>
+<p>Quantitatively, we compute the mean and standard deviation over a dark inner-bore patch and a bright specular-chamfer patch:</p>
 <div id="tbl-ae-patches" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ae-patches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;12.2: Mean and standard deviation of the detail patches compared
+Table&nbsp;12.2: Mean and standard deviation of the dark inner bore and bright chamfer patches on the real metal nut
 </figcaption>
 <div aria-describedby="tbl-ae-patches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
+<colgroup>
+<col style="width: 10%">
+<col style="width: 40%">
+<col style="width: 49%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Image</th>
-<th style="text-align: center;">Dark patch mean / std</th>
-<th style="text-align: center;">Bright patch mean / std</th>
+<th style="text-align: center;">Dark bore mean / std</th>
+<th style="text-align: center;">Bright chamfer mean / std</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Short exposure (×0.25)</td>
-<td style="text-align: center;">4.8 / 2.35</td>
-<td style="text-align: center;">65.5 / 3.22</td>
+<td>Short exposure (×0.35)</td>
+<td style="text-align: center;">4.1 / 2.23</td>
+<td style="text-align: center;">25.2 / 10.62</td>
 </tr>
 <tr class="even">
 <td>Mid exposure (×1.0)</td>
-<td style="text-align: center;">19.0 / 5.40</td>
-<td style="text-align: center;">253.5 / 2.03</td>
+<td style="text-align: center;">11.5 / 3.55</td>
+<td style="text-align: center;">72.0 / 29.83</td>
 </tr>
 <tr class="odd">
-<td>Long exposure (×4.0)</td>
-<td style="text-align: center;">76.0 / 20.13</td>
-<td style="text-align: center;">255.0 / 0.00</td>
+<td>Long exposure (×3.5)</td>
+<td style="text-align: center;">40.2 / 9.89</td>
+<td style="text-align: center;">210.5 / 55.80 (highlights clipped)</td>
 </tr>
 <tr class="even">
 <td>HDR fusion</td>
-<td style="text-align: center;"><strong>72.5 / 8.76</strong></td>
-<td style="text-align: center;"><strong>239.8 / 5.35</strong></td>
+<td style="text-align: center;"><strong>52.2 / 4.05</strong></td>
+<td style="text-align: center;"><strong>116.6 / 23.59</strong></td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>Read the table row by row: the short exposure’s dark-patch std of 2.35 is almost equal to the readout noise <span class="math inline">\(\sigma=2\)</span> — the stripes are completely drowned; the mid exposure’s bright patch has mean 253.5 and std 2.03, the residue left after clipping; the long exposure’s bright-patch std is exactly 0.00 — total saturation, information reduced to zero. <strong>Of the four images, only the fused one retains clear stripe contrast in both detail patches at once</strong> (std 8.76 and 5.35, both several times the noise) — and that is precisely the value of HDR.</p>
-<p>The experiment also throws in a bonus teaching point: the program prints a recovered irradiance peak of <span class="math inline">\(\hat E_{\max}=300.0\)</span>, while the scene’s ground truth is 272. The error comes from the short-exposure frame — its <span class="math inline">\(\sigma=2\)</span> readout noise is amplified by a factor of <span class="math inline">\(1/0.25=4\)</span> when converted back via <span class="math inline">\(v/t\)</span>; at the brightest pixels, where the mid and long exposures are both saturated, the short exposure is the only “valid vote” left, and its 4×-amplified noise is pushed straight onto the estimate. The reminder: what a short-exposure frame contributes to the irradiance estimate is <strong>amplified noise</strong>, and a more refined implementation would multiply the triangle weight by an additional exposure-time-dependent SNR weight.</p>
+<p>Read the table row by row: under the short exposure, the dark bore averages only 4.1 with std 2.23 (barely above the <span class="math inline">\(\sigma=2\)</span> readout noise floor); under the long exposure, the bore lifts to 40.2 but the bright specular metallic rims clip at 255; <strong>only the fused HDR image lifts the dark bore cleanly to 52.2 while keeping the specular chamfer comfortably unsaturated at 116.6 with rich surface contrast</strong>.</p>
+<p>The experiment also highlights a subtle noise effect: the recovered peak radiance prints as <span class="math inline">\(\hat E_{\max}=382.9\)</span>, slightly above the noiseless ceiling of ~380. The extra error comes from the short-exposure frame — its <span class="math inline">\(\sigma=2\)</span> readout noise is amplified by <span class="math inline">\(1/0.35 \approx 2.9\times\)</span> when divided by exposure time <span class="math inline">\(t\)</span>, and at the brightest pixels where mid/long exposures saturate, that amplified noise feeds straight into <span class="math inline">\(\hat E\)</span>. A refined implementation weights each frame by exposure-dependent SNR in addition to the triangle weight.</p>
 </section>
 <section id="sec-ae-scivision" class="level2" data-number="12.4">
 <h2 data-number="12.4" class="anchored" data-anchor-id="sec-ae-scivision"><span class="header-section-number">12.4</span> SciVision Implementation</h2>
@@ -1053,15 +1064,18 @@ Table&nbsp;12.2: Mean and standard deviation of the detail patches compared
 <h2 data-number="12.5" class="anchored" data-anchor-id="sec-ae-summary"><span class="header-section-number">12.5</span> Summary</h2>
 <ul>
 <li><strong>Enhancement is amplification, not restoration.</strong> The unsharp mask <span class="math inline">\(g = f + \lambda(f - G_\sigma * f)\)</span> amplifies the high-frequency content by <span class="math inline">\(1+\lambda\)</span>, compensating the MTF attenuation caused by the lens and defocus, but detail whose MTF has already reached zero is beyond anyone’s saving, and the noise gets amplified along the way.</li>
-<li><strong>Bound <span class="math inline">\(\lambda\)</span> by the overshoot.</strong> Extract profiles on representative edges and stop once the overshoot amplitude reaches the noise amplitude (in this chapter <span class="math inline">\(\lambda=1.0\)</span> with overshoot +5 passes; <span class="math inline">\(\lambda=4.0\)</span> with overshoot +33 is over the line); overshoot shifts caliper edge-finding systematically, and halos manufacture false defects.</li>
-<li><strong>When dynamic range falls short, make it up with multiple exposures.</strong> Irradiance recovery <span class="math inline">\(\hat E = \sum w(v_i)v_i/t_i \,/\, \sum w(v_i)\)</span> with triangle weights — votes from too-dark and too-bright pixels don’t count; in the experiment only the fused image made the bright and dark details visible at the same time.</li>
-<li><strong>The noise of short-exposure frames is amplified by <span class="math inline">\(1/t\)</span></strong> (in this chapter <span class="math inline">\(\hat E_{\max}=300\)</span> against a ground truth of 272); a refined implementation should add an SNR weight, and the engineering cost of fusion is a doubled cycle time — dynamic-range problems should first be weighed against the hardware route of a higher-bit-depth camera.</li>
+<li><strong>Bound <span class="math inline">\(\lambda\)</span> by the overshoot.</strong> Extract profiles on representative edges and stop once the overshoot amplitude reaches the noise amplitude (on the real relay image, <span class="math inline">\(\lambda=1.0\)</span> crisps edges cleanly whereas <span class="math inline">\(\lambda=4.0\)</span> produces severe halos and clips to 0); overshoot shifts caliper edge-finding systematically, and halos manufacture false defects.</li>
+<li><strong>When dynamic range falls short, make it up with multiple exposures.</strong> Irradiance recovery <span class="math inline">\(\hat E = \sum w(v_i)v_i/t_i \,/\, \sum w(v_i)\)</span> with triangle weights — votes from too-dark and too-bright pixels don’t count; on the real metallic nut, only the fused image preserves both dark-bore and bright-chamfer detail simultaneously.</li>
+<li><strong>The noise of short-exposure frames is amplified by <span class="math inline">\(1/t\)</span></strong> (recovered peak <span class="math inline">\(\hat E_{\max}=382.9\)</span> here); a refined implementation should add an SNR weight, and the engineering cost of fusion is a doubled cycle time — dynamic-range problems should first be weighed against the hardware route of a higher-bit-depth camera.</li>
 <li><strong>The behavior of commercial-library APIs must be verified with golden experiments.</strong> This chapter’s SDK sharpening and HDR interfaces were all either mislabeled or outright crashed; the final solution let the SDK do only Gaussian filtering and I/O, with the core algorithms hand-written — the documentation is a promise; the experiment is the behavior.</li>
 </ul>
 <p>The standard treatment of sharpening methods such as the unsharp mask is the textbook by Gonzalez and Woods <span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez and Woods 2018</a>)</span>; the methodological origin of this chapter’s multi-exposure fusion is the work of Debevec and Malik at SIGGRAPH 1997, which recovers the camera response function and fuses a high-dynamic-range radiance map <span class="citation" data-cites="DebevecMalik1997">(<a href="references.html#ref-DebevecMalik1997" role="doc-biblioref">Debevec and Malik 1997</a>)</span>, while the complete framework of high-dynamic-range imaging — from acquisition through display to tone mapping — is the monograph by Reinhard et al. <span class="citation" data-cites="Reinhard2010">(<a href="references.html#ref-Reinhard2010" role="doc-biblioref">Reinhard et al. 2010</a>)</span>. For frequency-domain analysis of sharpening filters and more systematic gray-level transformation methods, see the book by Steger et al. <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, and Wiedemann 2018</a>)</span>.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-Bergmann2019" class="csl-entry" role="listitem">
+Bergmann, Paul, Michael Fauser, David Sattlegger, and Carsten Steger. 2019. <span>“<span>MVTec AD</span> — a Comprehensive Real-World Dataset for Unsupervised Anomaly Detection.”</span> In <em>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 9592–9600.
+</div>
 <div id="ref-DebevecMalik1997" class="csl-entry" role="listitem">
 Debevec, Paul E., and Jitendra Malik. 1997. <span>“Recovering High Dynamic Range Radiance Maps from Photographs.”</span> In <em>Proc. 24th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH)</em>, 369–78.
 </div>

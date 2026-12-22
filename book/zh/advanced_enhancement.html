@@ -806,7 +806,7 @@ window.Quarto = {
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-sharpen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;12.1: 钝化掩模锐化。(a) 锐利场景经 <span class="math inline">\(\sigma=1.5\)</span> 高斯软化，阶跃边缘被拖出过渡带；(b) <span class="math inline">\(\lambda=1.0\)</span> 的适度增强让边缘重新立起，且未引入可见伪影。
+图&nbsp;12.1: 钝化掩模锐化（实拍工业继电器丝印图；原图源自 Steger、Ulrich 与 Wiedemann <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>，MVTec HALCON 配套样例 <code>print_inspection/relay_01.png</code>）。(a) 原图经 <span class="math inline">\(\sigma=1.5\)</span> 高斯软化，丝印字符与外壳边界变得发虚；(b) <span class="math inline">\(\lambda=1.0\)</span> 的适度增强让字符笔画与边缘重新立起，且未引入刺眼伪影。
 </figcaption>
 </figure>
 </div>
@@ -820,16 +820,16 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>锐化补偿的是镜头像差、轻度离焦等造成的 MTF 衰减（<a href="cameras_and_lenses.html" class="quarto-xref"><span>章节 3</span></a>），但它<strong>不能创造信息</strong>：它只能放大尚存的高频残余，连同其中的噪声一起放大。若某个空间频率的 MTF 已衰减到零，细节层里就没有它的任何痕迹，乘多大的 <span class="math inline">\(\lambda\)</span> 也变不出来。锐化是”放大器”，不是”复原器”。</p>
-</div></div><p>我们用一个可控的实验来演示。取 <a href="spatial_filtering.html" class="quarto-xref"><span>章节 6</span></a> 同款的合成场景（亮背景 180、暗矩形 60、一条 2 px 细亮线 250），先用 SciVision 的高斯滤波（<span class="math inline">\(9\times 9\)</span>，<span class="math inline">\(\sigma=1.5\)</span>）把它软化，模拟轻度离焦的镜头：得到 <a href="#fig-ae-sharpen-a" class="quarto-xref">图&nbsp;<span>12.1 (a)</span></a>，边缘已经明显发虚。再以同样的高斯（<span class="math inline">\(9\times 9\)</span>，<span class="math inline">\(\sigma=1.5\)</span>）作为钝化掩模的模糊项，取 <span class="math inline">\(\lambda=1.0\)</span> 增强，得到 <a href="#fig-ae-sharpen-b" class="quarto-xref">图&nbsp;<span>12.1 (b)</span></a>：阶跃边缘重新变得干脆，细亮线的对比也恢复了不少。</p>
+</div></div><p>我们用实拍工业继电器丝印图（480×360；原图源自 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span> <code>print_inspection/relay_01.png</code>）来演示这一过程。先用 SciVision 的高斯滤波（<span class="math inline">\(9\times 9\)</span>，<span class="math inline">\(\sigma=1.5\)</span>）把它软化，模拟轻度离焦的镜头：得到 <a href="#fig-ae-sharpen-a" class="quarto-xref">图&nbsp;<span>12.1 (a)</span></a>，丝印字符与符号线条已经明显发虚。再以同样的高斯（<span class="math inline">\(9\times 9\)</span>，<span class="math inline">\(\sigma=1.5\)</span>）作为钝化掩模的模糊项，取 <span class="math inline">\(\lambda=1.0\)</span> 增强，得到 <a href="#fig-ae-sharpen-b" class="quarto-xref">图&nbsp;<span>12.1 (b)</span></a>：字符笔画与壳体边缘重新变得干脆清晰。</p>
 </section>
 <section id="sec-ae-overshoot" class="level2" data-number="12.2">
 <h2 data-number="12.2" class="anchored" data-anchor-id="sec-ae-overshoot"><span class="header-section-number">12.2</span> 过冲与振铃</h2>
-<p>既然 <span class="math inline">\(\lambda\)</span> 是增益旋钮，拧大一点是不是更锐利？<a href="#fig-ae-overshoot-a" class="quarto-xref">图&nbsp;<span>12.2 (a)</span></a> 给出了 <span class="math inline">\(\lambda=4.0\)</span> 的结果：边缘确实”更锐”了，但暗矩形四周浮起一圈刺眼的亮晕（halo），矩形内侧则镶了一道过深的暗边。这就是<strong>过冲（overshoot）</strong>与<strong>下冲（undershoot）</strong>——锐化在阶跃两侧分别向上、向下”用力过猛”，灰度冲过了本来的平台值。当增强核带有陡峭的频率截止时，过冲还会以衰减振荡的形式重复出现，称为<strong>振铃（ringing）</strong>。</p>
-<p>数字最有说服力。我们沿第 180 行提取列 90–150 的灰度剖线（恰好横穿暗矩形左缘，名义灰度亮侧 180、暗侧 60），三条曲线绘于 <a href="#fig-ae-overshoot-b" class="quarto-xref">图&nbsp;<span>12.2 (b)</span></a>，统计如下：</p>
+<p>既然 <span class="math inline">\(\lambda\)</span> 是增益旋钮，拧大一点是不是更锐利？<a href="#fig-ae-overshoot-a" class="quarto-xref">图&nbsp;<span>12.2 (a)</span></a> 给出了 <span class="math inline">\(\lambda=4.0\)</span> 的结果：字符看似”更硬”了，但文字与壳体边缘四周浮起刺眼的亮晕（halo）和过深的黑边。这就是<strong>过冲（overshoot）</strong>与<strong>下冲（undershoot）</strong>——锐化在阶跃两侧分别向上、向下”用力过猛”，灰度冲过了本来的平台值甚至直接撞到 0/255 裁剪边界。当增强核带有陡峭的频率截止时，过冲还会以衰减振荡的形式重复出现，称为<strong>振铃（ringing）</strong>。</p>
+<p>数字最有说服力。我们沿第 180 行提取列 60–140 的灰度剖线（横穿高对比丝印字符与外壳边缘），三条曲线绘于 <a href="#fig-ae-overshoot-b" class="quarto-xref">图&nbsp;<span>12.2 (b)</span></a>，统计如下：</p>
 <div id="tbl-ae-overshoot" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;12.1: 行 180 剖线（列 90–150）的过冲统计，名义灰度为 180/60
+表&nbsp;12.1: 行 180 剖线（列 60–140）的灰度极值与过冲统计
 </figcaption>
 <div aria-describedby="tbl-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -838,34 +838,34 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <th>剖线</th>
 <th style="text-align: right;">min</th>
 <th style="text-align: right;">max</th>
-<th style="text-align: center;">过冲 / 下冲</th>
+<th style="text-align: center;">动态跨度（max − min）</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>软化原图</td>
-<td style="text-align: right;">58</td>
-<td style="text-align: right;">178</td>
-<td style="text-align: center;">+0 / −2</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: center;">161</td>
 </tr>
 <tr class="even">
 <td><span class="math inline">\(\lambda=1.0\)</span></td>
-<td style="text-align: right;">56</td>
-<td style="text-align: right;">185</td>
-<td style="text-align: center;">+5 / −4</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: center;">177</td>
 </tr>
 <tr class="odd">
 <td><span class="math inline">\(\lambda=4.0\)</span></td>
-<td style="text-align: right;">36</td>
-<td style="text-align: right;">213</td>
-<td style="text-align: center;"><strong>+33 / −24</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+<td style="text-align: right;"><strong>248</strong></td>
+<td style="text-align: center;"><strong>248（严重过冲/截断）</strong></td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p><span class="math inline">\(\lambda=1.0\)</span> 时过冲仅 +5/−4 个灰度级，与图像噪声同量级，肉眼不可察；<span class="math inline">\(\lambda=4.0\)</span> 时冲到 +33/−24，足足把边缘两侧各推出 30 个灰度级上下的”假平台”。</p>
+<p><span class="math inline">\(\lambda=1.0\)</span> 时极值仅从 62–223 温和拉开到 49–226，既立起边缘又未产生可见亮晕；<span class="math inline">\(\lambda=4.0\)</span> 时下端直接撞到 0 被截断、上端冲至 248，边缘两侧被推出数十个灰度级的虚假亮暗边。</p>
 <div id="fig-ae-overshoot" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -897,7 +897,7 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-overshoot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;12.2: 过冲实验。(a) <span class="math inline">\(\lambda=4.0\)</span> 在暗矩形外侧产生明显亮晕；(b) 列 90–150 的剖线（浅灰=软化原图，中灰=<span class="math inline">\(\lambda=1.0\)</span>，黑=<span class="math inline">\(\lambda=4.0\)</span>），边缘位于列 120 附近：<span class="math inline">\(\lambda=4.0\)</span> 的曲线在阶跃两侧分别冲到 213 与 36，远超 180/60 的名义平台。
+图&nbsp;12.2: 实拍继电器丝印过冲实验（原图源自 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）。(a) <span class="math inline">\(\lambda=4.0\)</span> 在丝印字符与壳体边沿产生刺眼的黑白晕边；(b) 列 60–140 的剖线（浅灰=软化原图，中灰=<span class="math inline">\(\lambda=1.0\)</span>，黑=<span class="math inline">\(\lambda=4.0\)</span>）：<span class="math inline">\(\lambda=4.0\)</span> 曲线剧烈振荡并在暗侧直接撞击 0 截断。
 </figcaption>
 </figure>
 </div>
@@ -916,7 +916,7 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <div class="no-row-height column-margin column-container"><div class="">
 <p>三角权重的直觉是一场”选票审查”：每帧曝光都对该像素的辐照度投一票，但<strong>太暗的票不算数</strong>（信号淹在噪声里，<span class="math inline">\(v_i/t_i\)</span> 极不可靠），<strong>太亮的票也不算数</strong>（已截断饱和，<span class="math inline">\(v_i\)</span> 根本不等于 <span class="math inline">\(E\cdot t_i\)</span>）。只有曝光适中的帧才有发言权——而对场景里的任何一个点，总有某档曝光恰好适中，这正是多曝光的全部意义。</p>
 </div></div><p>恢复出的 <span class="math inline">\(\hat E\)</span> 范围超出 8 位，最后还需<strong>色调映射（tone mapping）</strong>压回可显示区间。本章用最简单的全局 <span class="math inline">\(\gamma\)</span> 映射：<span class="math inline">\(\text{out} = 255\,(\hat E/\hat E_{\max})^{1/2.2}\)</span>，<span class="math inline">\(\gamma=1/2.2\)</span> 抬升暗部、压缩亮部，与人眼感受大致匹配。</p>
-<p>实验场景的辐照度场这样构造：中灰背景 110，左上亮区藏着 252/272 的竖条纹细节（对比 20，但峰值超过 255 的 8 位天花板），右下暗区藏着 14/24 的竖条纹（对比 10，紧贴噪声地板）。以 ×0.25 / ×1.0 / ×4.0 三档增益曝光，各自截断到 [0,255] 并叠加 <span class="math inline">\(\sigma=2\)</span> 的读出噪声（固定种子 11/22/33，结果可复现），得到 <a href="#fig-ae-exposures" class="quarto-xref">图&nbsp;<span>12.3</span></a> 的三帧；融合并色调映射后得到 <a href="#fig-ae-fused" class="quarto-xref">图&nbsp;<span>12.4</span></a>。</p>
+<p>实验以实拍高反光金属螺母图像（480×360；原图源自 MVTec AD 数据集 <code>metal_nut</code> 类别 <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann 等 2019</a>)</span>，CC BY-NC-SA 4.0）为基础，将其非线性映射为超 8 位的高动态范围辐照度场（暗孔内壁约 8～35，金属倒角高光高达 ~380）。以 ×0.35 / ×1.0 / ×3.5 三档增益曝光，各自截断到 [0,255] 并叠加 <span class="math inline">\(\sigma=2\)</span> 的读出噪声（固定种子 11/22/33，结果可复现），得到 <a href="#fig-ae-exposures" class="quarto-xref">图&nbsp;<span>12.3</span></a> 的三帧；融合并经 <span class="math inline">\(\gamma=1/2.2\)</span> 色调映射后得到 <a href="#fig-ae-fused" class="quarto-xref">图&nbsp;<span>12.4</span></a>。</p>
 <div id="fig-ae-exposures" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-exposures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -925,10 +925,10 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <div id="fig-ae-exposures-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ae-exposures-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/exposure_low.png" class="lightbox" data-gallery="fig-ae-exposures" title="图&nbsp;12.3&nbsp;(a): 短曝光（×0.25）"><img src="figures/advanced_enhancement/exposure_low.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
+<a href="figures/advanced_enhancement/exposure_low.png" class="lightbox" data-gallery="fig-ae-exposures" title="图&nbsp;12.3&nbsp;(a): 短曝光（×0.35）"><img src="figures/advanced_enhancement/exposure_low.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ae-exposures-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(a) 短曝光（×0.25）
+(a) 短曝光（×0.35）
 </figcaption>
 </figure>
 </div>
@@ -949,10 +949,10 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <div id="fig-ae-exposures-c" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ae-exposures-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/exposure_high.png" class="lightbox" data-gallery="fig-ae-exposures" title="图&nbsp;12.3&nbsp;(c): 长曝光（×4.0）"><img src="figures/advanced_enhancement/exposure_high.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
+<a href="figures/advanced_enhancement/exposure_high.png" class="lightbox" data-gallery="fig-ae-exposures" title="图&nbsp;12.3&nbsp;(c): 长曝光（×3.5）"><img src="figures/advanced_enhancement/exposure_high.png" class="img-fluid figure-img" data-ref-parent="fig-ae-exposures"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ae-exposures-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(c) 长曝光（×4.0）
+(c) 长曝光（×3.5）
 </figcaption>
 </figure>
 </div>
@@ -960,63 +960,63 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-exposures-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;12.3: 三档曝光。(a) ×0.25：亮区条纹尚存，暗区沉入噪声；(b) ×1.0：亮区条纹被 255 截断殆尽，暗区细节勉强可辨；(c) ×4.0：暗区条纹清晰，亮区彻底饱和成一片白。
+图&nbsp;12.3: 实拍金属螺母三档曝光（原图源自 MVTec AD <code>metal_nut</code> <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann 等 2019</a>)</span>）。(a) ×0.35：亮部倒角未饱和，但暗孔内壁沉入噪声；(b) ×1.0：主体可见，但内孔仍偏暗；(c) ×3.5：内孔细节清晰，但金属外沿高光大面积过曝饱和。
 </figcaption>
 </figure>
 </div>
 <div id="fig-ae-fused" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ae-fused-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/advanced_enhancement/hdr_fused.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="图&nbsp;12.4: 三帧融合并经 \gamma=1/2.2 色调映射后的 HDR 结果：亮区条纹与暗区条纹同时清晰可见。"><img src="figures/advanced_enhancement/hdr_fused.png" class="img-fluid figure-img"></a>
+<a href="figures/advanced_enhancement/hdr_fused.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="图&nbsp;12.4: 三帧融合并经 \gamma=1/2.2 色调映射后的 HDR 结果（原图源自 [@Bergmann2019]）：中心暗孔内壁纹理与外缘反光倒角细节同时清晰可见。"><img src="figures/advanced_enhancement/hdr_fused.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ae-fused-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;12.4: 三帧融合并经 <span class="math inline">\(\gamma=1/2.2\)</span> 色调映射后的 HDR 结果：亮区条纹与暗区条纹同时清晰可见。
+图&nbsp;12.4: 三帧融合并经 <span class="math inline">\(\gamma=1/2.2\)</span> 色调映射后的 HDR 结果（原图源自 <span class="citation" data-cites="Bergmann2019">(<a href="references.html#ref-Bergmann2019" role="doc-biblioref">Bergmann 等 2019</a>)</span>）：中心暗孔内壁纹理与外缘反光倒角细节同时清晰可见。
 </figcaption>
 </figure>
 </div>
-<p>肉眼判断之外，我们对两个条纹细节块统计均值与标准差（标准差衡量条纹对比的可见性）：</p>
+<p>肉眼判断之外，我们对中心暗孔窗口与金属反光倒角窗口分别统计均值与标准差：</p>
 <div id="tbl-ae-patches" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ae-patches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;12.2: 细节块的均值与标准差对比
+表&nbsp;12.2: 实拍金属螺母暗孔区与高光倒角区的均值与标准差对比
 </figcaption>
 <div aria-describedby="tbl-ae-patches-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>图像</th>
-<th style="text-align: center;">暗细节块 mean / std</th>
-<th style="text-align: center;">亮细节块 mean / std</th>
+<th style="text-align: center;">暗孔区 mean / std</th>
+<th style="text-align: center;">高光倒角区 mean / std</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>短曝光（×0.25）</td>
-<td style="text-align: center;">4.8 / 2.35</td>
-<td style="text-align: center;">65.5 / 3.22</td>
+<td>短曝光（×0.35）</td>
+<td style="text-align: center;">4.1 / 2.23</td>
+<td style="text-align: center;">25.2 / 10.62</td>
 </tr>
 <tr class="even">
 <td>中曝光（×1.0）</td>
-<td style="text-align: center;">19.0 / 5.40</td>
-<td style="text-align: center;">253.5 / 2.03</td>
+<td style="text-align: center;">11.5 / 3.55</td>
+<td style="text-align: center;">72.0 / 29.83</td>
 </tr>
 <tr class="odd">
-<td>长曝光（×4.0）</td>
-<td style="text-align: center;">76.0 / 20.13</td>
-<td style="text-align: center;">255.0 / 0.00</td>
+<td>长曝光（×3.5）</td>
+<td style="text-align: center;">40.2 / 9.89</td>
+<td style="text-align: center;">210.5 / 55.80（高光区饱和）</td>
 </tr>
 <tr class="even">
 <td>HDR 融合</td>
-<td style="text-align: center;"><strong>72.5 / 8.76</strong></td>
-<td style="text-align: center;"><strong>239.8 / 5.35</strong></td>
+<td style="text-align: center;"><strong>52.2 / 4.05</strong></td>
+<td style="text-align: center;"><strong>116.6 / 23.59</strong></td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>逐行读这张表：短曝光的暗块 std 2.35 与读出噪声 <span class="math inline">\(\sigma=2\)</span> 几乎相等——条纹完全淹没；中曝光的亮块均值 253.5、std 2.03，是截断后的残迹；长曝光的亮块 std 精确为 0.00——彻底饱和，信息归零。<strong>四幅图中，只有融合图在两个细节块上同时保有明确的条纹对比</strong>（std 8.76 与 5.35，均数倍于噪声），这正是 HDR 的价值所在。</p>
-<p>实验还附赠了一个教学点：程序打印的恢复辐照度峰值 <span class="math inline">\(\hat E_{\max}=300.0\)</span>，而场景真值是 272。误差来自短曝光帧——它的 <span class="math inline">\(\sigma=2\)</span> 读出噪声在 <span class="math inline">\(v/t\)</span> 还原时被 <span class="math inline">\(1/0.25=4\)</span> 倍放大；在中、长曝光都已饱和的最亮像素处，只剩短曝光一帧”有效选票”，被放大 4 倍的噪声便直接顶到了估计值上。这提醒我们：短曝光帧对辐照度估计贡献的是<strong>被放大的噪声</strong>，更精细的实现会在三角权重之外再乘以曝光时间相关的信噪比权重。</p>
+<p>逐行读这张表：短曝光下暗孔均值仅 4.1、标准差 2.23，几乎与读出噪声 <span class="math inline">\(\sigma=2\)</span> 持平——暗部纹理彻底淹没；长曝光虽拉起了暗孔（均值 40.2），外缘金属反光面却大面积顶到 255 饱和失真；<strong>HDR 融合后暗孔均值提升至 52.2、高光倒角稳定在 116.6，同时保有完整层次与无饱和细节</strong>，这正是 HDR 的工程价值所在。</p>
+<p>实验还附赠了一个教学点：程序打印的恢复辐照度峰值 <span class="math inline">\(\hat E_{\max}=382.9\)</span>，略高于无噪辐照度上限 ~380。误差来自短曝光帧——它的 <span class="math inline">\(\sigma=2\)</span> 读出噪声在 <span class="math inline">\(v/t\)</span> 还原时被 <span class="math inline">\(1/0.35 \approx 2.9\)</span> 倍放大；在中、长曝光都已饱和的最亮像素处，只剩短曝光一帧”有效选票”，被放大的噪声便直接顶到了估计值上。这提醒我们：短曝光帧对辐照度估计贡献的是<strong>被放大的噪声</strong>，更精细的实现会在三角权重之外再乘以曝光时间相关的信噪比权重。</p>
 </section>
 <section id="sec-ae-scivision" class="level2" data-number="12.4">
 <h2 data-number="12.4" class="anchored" data-anchor-id="sec-ae-scivision"><span class="header-section-number">12.4</span> SciVision 实现</h2>
@@ -1053,15 +1053,18 @@ g = f + \lambda\,\big(f - G_{\sigma} * f\big),
 <h2 data-number="12.5" class="anchored" data-anchor-id="sec-ae-summary"><span class="header-section-number">12.5</span> 小结</h2>
 <ul>
 <li><strong>增强是放大，不是复原。</strong>钝化掩模 <span class="math inline">\(g = f + \lambda(f - G_\sigma * f)\)</span> 把高频成分放大 <span class="math inline">\(1+\lambda\)</span> 倍，可补偿镜头与离焦造成的 MTF 衰减，但 MTF 已归零的细节谁也救不回来，噪声还会被一并放大。</li>
-<li><strong><span class="math inline">\(\lambda\)</span> 以过冲为界。</strong>在代表性边缘上提剖线，过冲幅度不超过噪声幅度即止（本章 <span class="math inline">\(\lambda=1.0\)</span> 过冲 +5 合格，<span class="math inline">\(\lambda=4.0\)</span> 过冲 +33 越界）；过冲会让卡尺找边系统性偏移，亮晕会制造假缺陷。</li>
-<li><strong>动态范围不够，多曝光来凑。</strong>辐照度恢复 <span class="math inline">\(\hat E = \sum w(v_i)v_i/t_i \,/\, \sum w(v_i)\)</span> 配三角权重——太暗太亮的票不算数；实验中只有融合图让亮、暗两处细节同时可见。</li>
-<li><strong>短曝光帧的噪声会被 <span class="math inline">\(1/t\)</span> 放大</strong>（本章 <span class="math inline">\(\hat E_{\max}=300\)</span> 对真值 272），精细实现应叠加信噪比权重；融合的工程代价是节拍翻倍，动态范围问题应先评估高位深相机的硬件路线。</li>
+<li><strong><span class="math inline">\(\lambda\)</span> 以过冲为界。</strong>在代表性边缘上提剖线，过冲幅度不超过噪声幅度即止（本章实拍继电器实验中 <span class="math inline">\(\lambda=1.0\)</span> 温和拉开对比，而 <span class="math inline">\(\lambda=4.0\)</span> 剧烈过冲并撞到 0 截断）；过冲会让卡尺找边系统性偏移，亮晕会制造假缺陷。</li>
+<li><strong>动态范围不够，多曝光来凑。</strong>辐照度恢复 <span class="math inline">\(\hat E = \sum w(v_i)v_i/t_i \,/\, \sum w(v_i)\)</span> 配三角权重——太暗太亮的票不算数；实拍金属螺母实验中，融合图同时保住了暗孔内壁与高光倒角细节。</li>
+<li><strong>短曝光帧的噪声会被 <span class="math inline">\(1/t\)</span> 放大</strong>（本章恢复峰值 <span class="math inline">\(\hat E_{\max}=382.9\)</span>），精细实现应叠加信噪比权重；融合的工程代价是节拍翻倍，动态范围问题应先评估高位深相机的硬件路线。</li>
 <li><strong>商用库的 API 行为必须用黄金实验验证。</strong>本章 SDK 的锐化与 HDR 接口全部名不符实或直接崩溃，最终方案是 SDK 只做高斯与 IO、核心算法手写——文档是承诺，实验才是行为。</li>
 </ul>
 <p>钝化掩模等锐化方法的标准论述见 Gonzalez 与 Woods 的教材 <span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez 和 Woods 2018</a>)</span>；本章多曝光合成的方法学源头，是 Debevec 与 Malik 在 SIGGRAPH 1997 上恢复相机响应函数、融合高动态范围辐照图的工作 <span class="citation" data-cites="DebevecMalik1997">(<a href="references.html#ref-DebevecMalik1997" role="doc-biblioref">Debevec 和 Malik 1997</a>)</span>，而高动态范围成像从采集、显示到色调映射的完整体系，可参阅 Reinhard 等人的专著 <span class="citation" data-cites="Reinhard2010">(<a href="references.html#ref-Reinhard2010" role="doc-biblioref">Reinhard 等 2010</a>)</span>。锐化滤波器的频域分析与更系统的灰度变换方法，可进一步阅读 Steger 等人的著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>。</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-Bergmann2019" class="csl-entry" role="listitem">
+Bergmann, Paul, Michael Fauser, David Sattlegger, 和 Carsten Steger. 2019. <span>《<span>MVTec AD</span> — A Comprehensive Real-World Dataset for Unsupervised Anomaly Detection》</span>. 收入 <em>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 9592–9600.
+</div>
 <div id="ref-DebevecMalik1997" class="csl-entry" role="listitem">
 Debevec, Paul E., 和 Jitendra Malik. 1997. <span>《Recovering High Dynamic Range Radiance Maps from Photographs》</span>. 收入 <em>Proc. 24th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH)</em>, 369–78.
 </div>

@@ -777,14 +777,14 @@ window.Quarto = {
 
 
 <p>前章までは一貫して空間領域（spatial domain）で作業を行ってきた：画像は画素の配列であり、フィルタリングは近傍における重み付き演算であり、すべての問いは「<strong>どこ</strong>のグレースケール値がいくらか」に集中していた。本章では視点を切り替える——周波数領域（frequency domain）が関心を持つのは「どこ」ではなく「<strong>どのくらい速いか</strong>」である：画像のグレースケール値が空間的にどの程度速く変化するか？ 緩やかに変動する背景は低周波であり、鮮鋭なエッジと微細で密なテクスチャは高周波である。この視点は単なる数学的な遊びではなく、空間領域では対処できない実際的な問題を解決する。生産ラインの画像が周期的な電磁干渉に汚染され、画像全体に斜めの細かい縞模様が重畳された場合を想像してほしい。空間領域ではこの干渉は画像全体に存在し、画像の内容と絡み合っているため、平均値フィルタでも消し去ることができず、中央値フィルタも同様に無力である。しかし周波数領域では、この画像全体の干渉は<strong>2つの孤立した輝点に収縮する</strong>——それらを小さな円で切り取れば、干渉はほぼ損失なく消滅する。本章ではこの「キラーアプリケーション」を完全に実演するが、その前にまず周波数領域の言葉を学ぼう。</p>
-<p>実験に用いるシーン（<a href="#fig-ft-scene" class="quarto-xref">図&nbsp;<span>11.1</span></a>）は512×512の合成画像である：大きな暗い矩形と大きな円が低周波のブロック状構造を提供し、中央部は周期が正確に8 pxの縦縞帯（既知の周波数の高周波成分）、下方にはドットマトリクスの文字「FFT」（テキスト状の詳細）が配置されている。各成分はスペクトル上に識別可能な特徴を残す。</p>
+<p>実験に用いるシーン（<a href="#fig-ft-scene" class="quarto-xref">図&nbsp;<span>11.1</span></a>）は512×512の実撮の半導体ウェハダイ配列画像である（Steger・Ulrich・Wiedemann の著書付属 MVTec HALCON サンプル <code>wafer_dicing/wafer_dies.png</code> <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span> より改変）。縦横に規則正しく並ぶダイシングラインとチップセル自体が強い2次元周期格子を形成し、同時に微細なチップ内部回路パターンも含んでおり、いずれもスペクトル上に明瞭な特徴を残す。</p>
 <div id="fig-ft-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ft-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/fourier/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="図&nbsp;11.1: 512×512の実験シーン：大きな矩形と円（低周波のブロック状構造）、周期8 pxの縦縞帯（既知の高周波）、ドットマトリクス文字「FFT」（詳細成分）。"><img src="figures/fourier/scene.png" class="img-fluid figure-img" style="width:60.0%"></a>
+<a href="figures/fourier/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="図&nbsp;11.1: 512×512の実撮半導体ウェハダイ配列（Steger らの著書付属 HALCON サンプル wafer_dicing/wafer_dies.png [@Steger2018] より改変）：規則的な2次元ダイ配列と微細な内部回路がスペクトル上に格子状のピーク群を形成する。"><img src="figures/fourier/scene.png" class="img-fluid figure-img" style="width:60.0%"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;11.1: 512×512の実験シーン：大きな矩形と円（低周波のブロック状構造）、周期8 pxの縦縞帯（既知の高周波）、ドットマトリクス文字「FFT」（詳細成分）。
+図&nbsp;11.1: 512×512の実撮半導体ウェハダイ配列（Steger らの著書付属 HALCON サンプル <code>wafer_dicing/wafer_dies.png</code> <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span> より改変）：規則的な2次元ダイ配列と微細な内部回路がスペクトル上に格子状のピーク群を形成する。
 </figcaption>
 </figure>
 </div>
@@ -811,23 +811,19 @@ f[n,m] = \frac{1}{WH}\sum_{u=0}^{W-1}\sum_{v=0}^{H-1} F[u,v]\, e^{+j 2\pi \left(
 <div id="fig-ft-spectrum" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ft-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/fourier/spectrum.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="図&nbsp;11.2: 実験シーンの対数振幅スペクトル（DC中心）。中心の輝点は低周波エネルギーであり、水平/垂直の輝いた十字は矩形と縞帯の水平・垂直なエッジに由来し、水平軸上の±64にある対称な点対は8 pxの縦縞の特徴である。"><img src="figures/fourier/spectrum.png" class="img-fluid figure-img" style="width:60.0%"></a>
+<a href="figures/fourier/spectrum.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="図&nbsp;11.2: 実撮ウェハダイ配列の対数振幅スペクトル（DC中心）。中心の輝点は低周波エネルギー、水平・垂直の十字は直交するダイシングラインに由来し、規則的な2次元輝点格子がダイ配列の周期性を表す（主格子ピーク実測位置 \Delta u = -22, \Delta v = 0）。"><img src="figures/fourier/spectrum.png" class="img-fluid figure-img" style="width:60.0%"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;11.2: 実験シーンの対数振幅スペクトル（DC中心）。中心の輝点は低周波エネルギーであり、水平/垂直の輝いた十字は矩形と縞帯の水平・垂直なエッジに由来し、水平軸上の±64にある対称な点対は8 pxの縦縞の特徴である。
+図&nbsp;11.2: 実撮ウェハダイ配列の対数振幅スペクトル（DC中心）。中心の輝点は低周波エネルギー、水平・垂直の十字は直交するダイシングラインに由来し、規則的な2次元輝点格子がダイ配列の周期性を表す（主格子ピーク実測位置 <span class="math inline">\(\Delta u = -22, \Delta v = 0\)</span>）。
 </figcaption>
 </figure>
 </div>
 <ul>
-<li><strong>中心の輝点</strong>：低周波エネルギー。大きな矩形や円のような緩やかに変化するブロック状構造は、エネルギーのほぼすべてを中心付近に集中させる。</li>
-<li><strong>水平方向と垂直方向の輝いた十字</strong>：矩形の水平/垂直エッジと縞帯の水平境界線はすべて「ある方向に沿った急激な変化」であり、周波数領域では急激な変化はエッジに<strong>垂直な方向</strong>に線状に広がる。</li>
-<li><strong>水平軸上の対称な輝点対</strong>：純粋な周期的な縞模様は周波数領域では一対のパルスになる——これが本章で最も重要な対応関係である。</li>
+<li><strong>中心の輝点</strong>：ウェハ全体の背景輝度と緩やかな変化に由来する低周波エネルギー。</li>
+<li><strong>水平方向と垂直方向の輝いた十字</strong>：直交するダイシングラインとチップ境界の急峻なエッジが、エッジに<strong>垂直な方向</strong>へ線状に広がったもの。</li>
+<li><strong>規則的な2次元輝点格子</strong>：周期的に反復するダイ配列が周波数領域で離散的な高調波ピーク対を生む——これが本章で最も重要な対応関係である。</li>
 </ul>
-<p>この輝点対の位置は<strong>予測してから検証する</strong>ことができる。周期が<span class="math inline">\(T\)</span>画素の縞模様は、幅<span class="math inline">\(W\)</span>の画像内でちょうど<span class="math inline">\(W/T\)</span>回繰り返されるため、そのスペクトルピークは水平周波数インデックス</p>
-<p><span class="math display">\[
-u = \frac{W}{T} = \frac{512}{8} = 64
-\]</span></p>
-<p>の位置、つまり中心の両側<span class="math inline">\(\pm 64\)</span>の位置に現れる。実験では中心の低周波領域を除外してスペクトル全体で最大振幅を探索したところ、実測されたピーク位置は<span class="math inline">\((\Delta u, \Delta v) = (-64, 0)\)</span>であり——<strong>予測と完全に一致した</strong>。この「既知の周期→スペクトルピーク位置」の換算は、生産ラインの周期的な干渉をトラブルシューティングする際に直接使用できる武器である：干渉縞の画素周期を測定すれば、スペクトル上のどこを探せばよいかがわかる。</p>
+<p>スペクトルピークの位置は<strong>予測してから検証する</strong>ことができる。周期<span class="math inline">\(T\)</span>画素の構造は幅<span class="math inline">\(W\)</span>の画像内で<span class="math inline">\(W/T\)</span>回反復するため、周波数インデックス <span class="math inline">\(u = W/T\)</span> にピークが現れる。本512×512ウェハ画像では中心低周波を除いて最大ピークを探索すると <span class="math inline">\((\Delta u, \Delta v) = (-22, 0)\)</span>（水平基本周期約 <span class="math inline">\(512/22 \approx 23.3\)</span> px）が得られ、次節で重畳する既知の8 px対角干渉は <span class="math inline">\((\pm 512/8, \pm 512/8) = (\pm 64, \pm 64)\)</span> に正確に現れる。この「既知の周期→ピーク位置」の換算は、生産ラインの周期干渉を解析する実用的な武器となる。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p><strong>共役対称性（conjugate symmetry）</strong>：実数値画像のスペクトルは<span class="math inline">\(F[-u,-v] = F^*[u,v]\)</span>を満たすため、振幅スペクトルは中心に関して対称になる——これがスペクトルピークが常に<strong>対</strong>で現れる理由である。後でノッチフィルタリングを行う際には、各干渉ピークの共役ピークも同時に処理しなければならない。さもなければ逆変換の結果は実数画像ではなくなる。</p>
@@ -871,19 +867,19 @@ f * h \;\longleftrightarrow\; F \cdot H.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-lphp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;11.3: 理想ローパスフィルタとハイパスフィルタの結果。(a) ローパス：8 pxの縞（周波数64 &gt; 30）は全体的に均一な灰色のブロックに平滑化され、「FFT」の文字はぼやけ、<strong>すべてのエッジ付近に波状のリンギングが輪状に現れる</strong>；(b) ハイパス：ブロック状構造の内部は消去されエッジの輪郭のみが残るが、縞帯は周波数が遮断周波数より高いため完全に保存される。
+図&nbsp;11.3: 理想ローパスフィルタとハイパスフィルタの結果（実撮ウェハ画像 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span>）。(a) ローパス：チップ内部の微細回路がぼやけ、強いエッジ周囲に同心円状のリンギングが現れる；(b) ハイパス：緩やかな背景輝度が消去され、ダイ境界・ダイシングライン・微細回路が鮮明に浮かび上がる。
 </figcaption>
 </figure>
 </div>
-<p>ローパスの結果は予測を確認する：縞の周波数64は遮断半径30のはるか外側にあるため、縞帯全体が均一な灰色に平滑化される。しかし矩形、円、文字の周りの同心円状の波紋に注意してほしい——これは<strong>ギブスリンギング（Gibbs ringing）</strong>であり、理想フィルタが払わなければならない代償である。原因は明らかである：周波数領域における矩形の急激な遮断に対応する空間領域の関数はsinc関数であり、sinc関数は無限に続く振動するサイドローブを持つ；畳み込み定理により、周波数領域での乗算は空間領域でこのテールを持つカーネルとの畳み込みに等しいため、すべてのエッジに波紋の列が引きずり出される。<strong>このため理想フィルタは工学的にほとんど使用されない</strong>——代わりにガウシアンまたはバターワース（Butterworth）フィルタが使用される。これらの周波数応答は滑らかに遷移し、空間領域のカーネルは振動しなくなり、代償は遮断エッジがそれほど「鮮鋭」ではなくなることだけである。</p>
+<p>ローパスの結果は予測通りである：遮断半径30を超える微細な回路構造は平滑化され、同時に強いエッジの周囲に同心円状の波紋——<strong>ギブスリンギング（Gibbs ringing）</strong>——が現れる。原因は明らかである：周波数領域における矩形の急激な遮断に対応する空間領域の関数はsinc関数であり、sinc関数は無限に続く振動するサイドローブを持つ；畳み込み定理により、周波数領域での乗算は空間領域でこのテールを持つカーネルとの畳み込みに等しいため、すべてのエッジに波紋の列が引きずり出される。<strong>このため理想フィルタは工学的にほとんど使用されない</strong>——代わりにガウシアンまたはバターワース（Butterworth）フィルタが使用される。これらの周波数応答は滑らかに遷移し、空間領域のカーネルは振動しなくなり、代償は遮断エッジがそれほど「鮮鋭」ではなくなることだけである。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>リンギングの教訓は一文でまとめられる：<strong>周波数領域で急激に遮断するほど、空間領域での引きずりは長くなる</strong>。これは <a href="spatial_filtering.html" class="quarto-xref"><span>チャプター 6</span></a> で述べた「ガウシアンカーネルの周波数応答はサイドローブを持たないため、平滑化の効果はクリーンである」という観察の同じコインの裏側である。</p>
-</div></div><p>ハイパスの結果も同様にスペクトルの言葉で説明できる：半径30以内の低周波をゼロにすると、ブロック状構造はエッジの輪郭（エッジは高周波である）に還元されるが、縞帯はほぼそのまま残る——その周波数64は遮断周波数30より高く、ハイパスの通過帯域内にある。このためハイパスフィルタリングはエッジ強調と背景抑制の手段としてよく使用される。</p>
+</div></div><p>ハイパスの結果も同様にスペクトルの言葉で説明できる：半径30以内の低周波をゼロにすると、背景の緩やかな明暗が消え、ダイシングラインとチップ内部の微細エッジだけが残る。このためハイパスフィルタリングはエッジ強調と背景抑制の手段としてよく使用される。</p>
 </section>
 <section id="sec-ft-notch" class="level2" data-number="11.4">
 <h2 data-number="11.4" class="anchored" data-anchor-id="sec-ft-notch"><span class="header-section-number">11.4</span> 周期ノイズのノッチフィルタリング</h2>
-<p>本章の中心的な実演に移ろう。シーンに対角方向の正弦波干渉<span class="math inline">\(40\sin\!\big(2\pi(r+c)/8\big)\)</span>（対角方向の周期は約5.7 px）を重畳し、電磁干渉や機械振動による周期的な縞模様の汚染をシミュレートする。ノイズのある画像と元の画像のRMSEは<strong>28.13</strong>であり——理論値<span class="math inline">\(40/\sqrt{2} \approx 28.3\)</span>（正弦波のRMS振幅）と一致している。空間領域フィルタリングはこれに対して無力である：干渉の空間周波数はシーン内の有用な8 pxの縞の周波数と非常に近いため、干渉を抑圧するのに十分な強さの平滑化は有用な縞も同時に消し去ってしまう。</p>
+<p>本章の中心的な実演に移ろう。実撮ウェハ画像に対角方向の正弦波干渉 <span class="math inline">\(45\sin\!\big(2\pi(r+c)/8\big)\)</span>（対角方向の周期は約5.7 px）を重畳し、電磁干渉や機械振動による周期的な縞汚染をシミュレートする。ノイズあり画像と元画像のRMSEは <strong>31.46</strong> であり、理論値 <span class="math inline">\(45/\sqrt{2} \approx 31.8\)</span>（正弦波のRMS振幅）と一致する。空間領域フィルタリングでは干渉を消そうとするとチップの微細回路まで一緒にぼやけてしまう。</p>
 <p>しかし周波数領域では、この干渉はたった<strong>2つの点</strong>である。<a href="#fig-ft-notch" class="quarto-xref">図&nbsp;<span>11.4</span></a> に完全な手順を示す。</p>
 <div id="fig-ft-notch" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
@@ -905,10 +901,10 @@ f * h \;\longleftrightarrow\; F \cdot H.
 <div id="fig-ft-notch-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ft-notch-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/fourier/spectrum_noisy.png" class="lightbox" data-gallery="fig-ft-notch" title="図&nbsp;11.4&nbsp;(b): ノイズのある画像のスペクトル"><img src="figures/fourier/spectrum_noisy.png" class="img-fluid figure-img" data-ref-parent="fig-ft-notch"></a>
+<a href="figures/fourier/spectrum_noisy.png" class="lightbox" data-gallery="fig-ft-notch" title="図&nbsp;11.4&nbsp;(b): ノイズあり画像のスペクトル"><img src="figures/fourier/spectrum_noisy.png" class="img-fluid figure-img" data-ref-parent="fig-ft-notch"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ft-notch-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(b) ノイズのある画像のスペクトル
+(b) ノイズあり画像のスペクトル
 </figcaption>
 </figure>
 </div>
@@ -928,18 +924,18 @@ f * h \;\longleftrightarrow\; F \cdot H.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-notch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;11.4: 周期ノイズのノッチによる除去。(a) 画像全体が斜めの細い縞で覆われ、RMSEは28.13；(b) スペクトル上で干渉は対角線上の<span class="math inline">\((\pm 64, \pm 64)\)</span>にある一対の共役な輝点に収縮する；(c) 半径5の小さな円で2つの輝点を切り取って逆変換すると、縞の干渉は消え、RMSEは0.61に低下し、有用な8 pxの縦縞は損傷を受けていない。
+図&nbsp;11.4: 実撮ウェハ画像における周期ノイズのノッチ除去（元画像 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span>）。(a) ウェハ全面が斜めの細かい縞で覆われ、RMSEは31.46；(b) スペクトル上で干渉は対角線上の <span class="math inline">\((\pm 64, \pm 64)\)</span> にある一対の共役輝点に収縮する；(c) 半径5の小さな円で2つの輝点をゼロにして逆変換すると、干渉縞が消失してRMSEは31.46から3.67へ低下し、チップ回路とダイシングラインは鮮明に保持される。
 </figcaption>
 </figure>
 </div>
-<p>まず予測する：干渉は行方向と列方向の両方で周期8 pxであるため、スペクトルピークは<span class="math inline">\((\pm 512/8, \pm 512/8) = (\pm 64, \pm 64)\)</span>に現れるはずである。スペクトルを探索すると<span class="math inline">\((-64, -64)\)</span>とその共役ピーク<span class="math inline">\((+64, +64)\)</span>が得られ——再び完全に一致した。次に4段階の<strong>ノッチフィルタリング（notch filtering）</strong>手順を行う：</p>
+<p>まず予測する：干渉は行方向と列方向の両方で周期8 pxであるため、スペクトルピークは <span class="math inline">\((\pm 512/8, \pm 512/8) = (\pm 64, \pm 64)\)</span> に現れるはずである。軸外領域を探索すると <span class="math inline">\((+64, +64)\)</span> と共役ピーク <span class="math inline">\((-64, -64)\)</span> が正確に検出された。次に4段階の<strong>ノッチフィルタリング（notch filtering）</strong>を行う：</p>
 <ol type="1">
-<li>ノイズのある画像にFFTを施す（DC中心）；</li>
-<li>中心の低周波領域を除外し、最大振幅の干渉ピークを探索する；</li>
-<li>ピーク位置を中心とした半径5 pxの小さな円内の複素スペクトルを<strong>ゼロにし</strong>、共役ピークに対しても同じ処理を行う；</li>
+<li>ノイズあり画像にFFTを施す（DC中心）；</li>
+<li>干渉ピークとその共役ピークを特定する；</li>
+<li>各ピークを中心とした半径5 pxの小さな円内の複素スペクトルを<strong>ゼロにする</strong>；</li>
 <li>逆変換で空間領域に戻し、[0, 255]にクランプする。</li>
 </ol>
-<p>結果（<a href="#fig-ft-notch-c" class="quarto-xref">図&nbsp;<span>11.4 (c)</span></a>）は元の画像とほとんど区別がつかない：RMSEは28.13から<strong>0.61</strong>に低下し、干渉エネルギーの98%以上が除去され、有用な縦縞（ピークは水平軸上の <span class="math inline">\(\pm 64\)</span>、干渉ピークからはるかに離れている）は無傷で残っている。これこそが周波数領域手法を代替不能にする理由である：<strong>2つの成分が空間領域での「速さ」の点で非常に近くても、方向または周期がわずかでも異なれば、それらはスペクトル上で分離された点になる</strong>——空間領域フィルタリングは「速さ」だけで一括して遮断するのに対し、周波数領域のノッチは狙った場所を正確に打ち抜くことができる。残留する0.61の誤差は、切り取られた円内で同時に失われた少量の画像本来のエネルギーに由来する——これはノッチの半径は小さめにするほうが安全であることを示唆している。</p>
+<p>結果（<a href="#fig-ft-notch-c" class="quarto-xref">図&nbsp;<span>11.4 (c)</span></a>）は元のウェハ画像とほとんど見分けがつかない：RMSEは <strong>31.46</strong> から <strong>3.67</strong> へと約9分の1に低下し、ウェハ本来の直交ダイ格子と微細回路は無傷のまま保たれている。これこそが周波数領域手法を代替不能にする理由である：<strong>2つの成分が空間領域での「速さ」の点で近くても、方向または周期がわずかでも異なればスペクトル上で分離された点になる</strong>。残留する3.67の誤差は切り取った小円内の本来の画像エネルギー損失に由来するため、ノッチ半径は小さめにするのが安全である。</p>
 </section>
 <section id="sec-ft-nyquist" class="level2" data-number="11.5">
 <h2 data-number="11.5" class="anchored" data-anchor-id="sec-ft-nyquist"><span class="header-section-number">11.5</span> 標本化定理の再考</h2>
@@ -966,7 +962,7 @@ f * h \;\longleftrightarrow\; F \cdot H.
 <p><code>ApplyFFTGeneric</code>が出力する複素スペクトルは<code>ImageData()</code>と<code>Step()</code>を通じて直接読み書きできる——<span class="math inline">\(r\)</span>行<span class="math inline">\(c\)</span>列の実部と虚部はそれぞれ浮動小数点オフセット<code>r*stride + 2*c</code>と<code>r*stride + 2*c + 1</code>に位置する。<a href="#sec-ft-notch" class="quarto-xref"><span>セクション 11.4</span></a> のノッチフィルタリングはまさにこの方法で、2つの小さな円内の複素数を手動でゼロにすることで実装されている——SDKに既製のノッチインターフェースはないが、必要もない。</p>
 <p>このAPIを使用する際に実験的に確認された3つの落とし穴があるので、そのまま記録する：</p>
 <ul>
-<li><strong>IFFTの8U出力はmin-max正規化される</strong>：直接8ビット出力を要求するとグレースケール値が全体的に伸張され、往復（FFT→IFFT）のRMSEは驚くべき33.62になる——アルゴリズムが壊れているように見えるが、実際には正規化によるものである。<code>SCI_IMAGE_32F</code>を要求して生の浮動小数点結果を取得し、自分でクランプすると、往復のRMSEは<strong>0.0000</strong>になる——変換自体は損失がない。</li>
+<li><strong>IFFTの8U出力はmin-max正規化される</strong>：直接8ビット出力を要求するとグレースケール値が全体的に伸張され、実撮ウェハ画像での往復（FFT→IFFT）のRMSEは <strong>24.37</strong> に達する——アルゴリズムの誤りに見えるが実際には正規化によるものである。<code>SCI_IMAGE_32F</code>を要求して生の浮動小数点結果を取得し自分でクランプすると、往復のRMSEは <strong>0.0000</strong> になる——変換自体は損失がない。</li>
 <li><strong><code>ApplyFFTGeneric</code>に内蔵された振幅画像はほぼ真っ黒である</strong>：その<code>imageMagnitude</code>出力は線形正規化を使用しており、直流成分が支配的で他の周波数はすべて見えない。対数スペクトル<span class="math inline">\(\log(1+|F|)\)</span>は複素数データから自分で計算する必要がある。</li>
 <li><strong><code>RemovePeriodicPatternsByFFT</code>は使用できない</strong>：このインターフェースはヘッダファイルで明示的に「未実装」と記載されている；周期ノイズの除去には本章の手順に従って手動でノッチフィルタリングを行うこと。</li>
 </ul>
@@ -980,9 +976,9 @@ f * h \;\longleftrightarrow\; F \cdot H.
 <h2 data-number="11.7" class="anchored" data-anchor-id="sec-ft-summary"><span class="header-section-number">11.7</span> まとめ</h2>
 <ul>
 <li><strong>周波数領域は「どのくらい速いか」に答え、空間領域は「どこ」に答える</strong>：振幅スペクトルは各周波数成分の存在量を示し、位相スペクトルはそれらの位置を示す；直流成分<span class="math inline">\(F[0,0]\)</span>は全グレースケール値の和であり、対数表示<span class="math inline">\(\log(1+|F|)\)</span>はスペクトルを見るための標準的な方法である。</li>
-<li><strong>スペクトルは読むことができ、さらに予測することもできる</strong>：幅<span class="math inline">\(W\)</span>の画像内の周期<span class="math inline">\(T\)</span>の縞は<span class="math inline">\(u=W/T\)</span>に共役なピーク対を生じる——8 pxの縞は±64と予測され、実測は完全に一致した。</li>
-<li><strong>畳み込み定理<span class="math inline">\(f*h \leftrightarrow F\cdot H\)</span>は2つの領域をつなぐ</strong>：小さなカーネルには空間領域の畳み込みを、大きなカーネルには周波数領域経路を使用する；周波数領域での急激な遮断はギブスリンギング（sincのテール）を引き起こすため、工学的には滑らかに遷移するガウシアン/バターワースフィルタで理想フィルタを代替する。</li>
-<li><strong>ノッチフィルタリングは周期干渉に対する特効薬である</strong>：画像全体の周期的な汚染はスペクトル上では数個の点に過ぎず、小さな円をゼロにして逆変換すればよい——実験ではRMSEは28.13から0.61に低下し、これはどの空間領域フィルタも達成できない。</li>
+<li><strong>スペクトルは読むことができ、さらに予測することもできる</strong>：幅<span class="math inline">\(W\)</span>の画像内の周期<span class="math inline">\(T\)</span>の構造は <span class="math inline">\(u=W/T\)</span> に共役ピーク対を生じる——実撮ウェハは鮮明な2次元格子高調波（主ピーク <span class="math inline">\(\Delta u=-22\)</span>）を示し、重畳した8 px対角干渉は正確に <span class="math inline">\((\pm 64, \pm 64)\)</span> に一致した。</li>
+<li><strong>畳み込み定理 <span class="math inline">\(f*h \leftrightarrow F\cdot H\)</span> は2つの領域をつなぐ</strong>：小さなカーネルには空間領域の畳み込みを、大きなカーネルには周波数領域経路を使用する；周波数領域での急激な遮断はギブスリンギング（sincのテール）を引き起こすため、工学的には滑らかに遷移するガウシアン/バターワースフィルタで理想フィルタを代替する。</li>
+<li><strong>ノッチフィルタリングは周期干渉に対する特効薬である</strong>：画像全体の周期的な汚染はスペクトル上では数個の点に過ぎず、小さな円をゼロにして逆変換すればよい——実撮ウェハ実験ではRMSEが 31.46 から 3.67 へ低下し、これはどの空間領域フィルタも達成できない。</li>
 <li><strong>周波数領域で記述されるナイキスト定理</strong>：信号の最高周波数は標本化周波数の半分を下回らなければならず、さもなければ移動したスペクトルの複製が重なり合ってエイリアシングが生じる——これが間引きによる縮小の前にプレフィルタリングが必須である根本的な理由である。</li>
 </ul>
 <p>FFTを実用可能にした高速アルゴリズムはCooleyとTukeyの1965年の古典的な論文<span class="citation" data-cites="CooleyTukey1965">(<a href="references.html#ref-CooleyTukey1965" role="doc-biblioref">Cooley と Tukey 1965</a>)</span>に由来し、DFTの計算量を<span class="math inline">\(O(N^2)\)</span>から<span class="math inline">\(O(N\log N)\)</span>に削減した；デジタル画像処理におけるフーリエ変換の体系的な解説（周波数領域フィルタリングとノッチフィルタを含む）はGonzalezとWoodsの教科書<span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez と Woods 2018</a>)</span>にある。産業画像処理における周波数領域手法の体系的な解説（最適フィルタと周波数領域特徴を含む）については、Stegerらの著作<span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span>をさらに参照されたい。</p>

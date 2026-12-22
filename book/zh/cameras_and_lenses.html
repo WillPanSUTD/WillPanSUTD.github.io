@@ -838,18 +838,18 @@ S_{\mathrm{grad}} = \frac{1}{NM}\sum_{n,m} \Big( G_x[n,m]^{2} + G_y[n,m]^{2} \Bi
 S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qquad \bar g = \frac{1}{NM}\sum_{n,m} g[n,m].
 \]</span></p>
 <p>模糊是一种平均，会把灰度向均值压拢，方差随之下降——它计算最快，但度量的是<strong>全局对比度</strong>而非细节。两者孰优，让实验说话。</p>
-<p>我们合成一幅 480×360 的测试场景（<a href="#fig-cl-scene" class="quarto-xref">图&nbsp;<span>3.2</span></a>）：上排四组竖条纹，周期分别为 2、4、6、8 px，相当于一块简易分辨率板；中排是 4 px 棋盘格和一块模拟文字纹理的随机噪点块；下排是提供阶跃边缘的暗矩形和一块斜向黑白对角边；另有两条 1 px 宽的细亮线贯穿画面。从最精细的 1 px 结构到最粗的大块明暗，各种空间尺度齐备。</p>
+<p>我们选用一幅 480×360 的实拍工业继电器丝印图像作为正焦测试图（<a href="#fig-cl-scene" class="quarto-xref">图&nbsp;<span>3.2</span></a>；原图源自 Steger、Ulrich 与 Wiedemann 著作配套 MVTec HALCON 样例 <code>print_inspection/relay_01.png</code> <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）：画面同时包含精细的丝印字符与接线图符号、锐利的白色外壳边界以及暗背景与金属卡扣，从单像素级别的细笔画到大面积明暗色块，各类空间尺度齐备。</p>
 <div id="fig-cl-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="图&nbsp;3.2: 合成测试场景（480×360）。上排：周期 2/4/6/8 px 的四组竖条纹；中排：4 px 棋盘格与类文本噪点块；下排：阶跃暗矩形与斜向对角边；横、竖两条 1 px 细亮线贯穿画面。"><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="图&nbsp;3.2: 实拍工业继电器丝印正焦图像（480×360；原图源自 Steger 等人著作配套 HALCON 样例 print_inspection/relay_01.png [@Steger2018]）。画面包含精细丝印字符、电路符号、外壳阶跃边与大面积明暗结构。"><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;3.2: 合成测试场景（480×360）。上排：周期 2/4/6/8 px 的四组竖条纹；中排：4 px 棋盘格与类文本噪点块；下排：阶跃暗矩形与斜向对角边；横、竖两条 1 px 细亮线贯穿画面。
+图&nbsp;3.2: 实拍工业继电器丝印正焦图像（480×360；原图源自 Steger 等人著作配套 HALCON 样例 <code>print_inspection/relay_01.png</code> <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）。画面包含精细丝印字符、电路符号、外壳阶跃边与大面积明暗结构。
 </figcaption>
 </figure>
 </div>
-<p>接着用高斯模糊模拟逐级离焦（真实离焦光斑近似为弥散圆盘，高斯是其平滑的一阶近似；滤波器本身见 <a href="spatial_filtering.html" class="quarto-xref"><span>章节 6</span></a>），<span class="math inline">\(\sigma\)</span> 取 0、0.8、1.6、2.4、3.2、4.8、6.4 共七级，核尺寸按 <span class="math inline">\(K \approx 6\sigma\)</span> 取奇数。<a href="#fig-cl-defocus" class="quarto-xref">图&nbsp;<span>3.3</span></a> 展示了其中两级：<span class="math inline">\(\sigma=2.4\)</span> 时，周期 2 px 和 4 px 的细条组已彻底融成均匀灰块——这些细节永久消失了——而粗条纹、矩形和对角边还在；<span class="math inline">\(\sigma=6.4\)</span> 时全部条纹、棋盘格尽数抹平，画面只剩下大块的明暗。</p>
+<p>接着用高斯模糊模拟逐级离焦（真实离焦光斑近似为弥散圆盘，高斯是其平滑的一阶近似；滤波器本身见 <a href="spatial_filtering.html" class="quarto-xref"><span>章节 6</span></a>），<span class="math inline">\(\sigma\)</span> 取 0、0.8、1.6、2.4、3.2、4.8、6.4 共七级，核尺寸按 <span class="math inline">\(K \approx 6\sigma\)</span> 取奇数。<a href="#fig-cl-defocus" class="quarto-xref">图&nbsp;<span>3.3</span></a> 展示了其中两级：<span class="math inline">\(\sigma=2.4\)</span> 时，细小丝印数字与电路符号线条已明显糊开、难以识读，但外壳轮廓和粗字仍可辨；<span class="math inline">\(\sigma=6.4\)</span> 时全部丝印文字尽数抹平，画面只剩下外壳与背景的大块明暗。</p>
 <div id="fig-cl-defocus" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -881,7 +881,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;3.3: 高斯模糊模拟的两级离焦。(a) <span class="math inline">\(\sigma=2.4\)</span>：周期 2/4 px 的细条组已融成灰块，粗条纹与大块结构尚存；(b) <span class="math inline">\(\sigma=6.4\)</span>：全部细节消失，仅剩大块明暗。
+图&nbsp;3.3: 高斯模糊模拟的两级离焦（实拍继电器丝印图 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）。(a) <span class="math inline">\(\sigma=2.4\)</span>：精细丝印字符与符号线条已明显糊开，外壳轮廓尚存；(b) <span class="math inline">\(\sigma=6.4\)</span>：全部丝印细节消失，仅剩大块明暗。
 </figcaption>
 </figure>
 </div>
@@ -889,7 +889,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="tbl-cl-focus" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-表&nbsp;3.1: 两种清晰度评价函数随模糊程度的归一化得分（<span class="math inline">\(\sigma=0\)</span> 时原始分数：梯度法 66.4361，方差法 33.2610）
+表&nbsp;3.1: 两种清晰度评价函数在实拍继电器图上随模糊程度的归一化得分（<span class="math inline">\(\sigma=0\)</span> 时原始分数：梯度法 48.5345，方差法 44.3317）
 </figcaption>
 <div aria-describedby="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -908,33 +908,33 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 </tr>
 <tr class="even">
 <td style="text-align: center;">0.8</td>
-<td style="text-align: center;">0.7330</td>
-<td style="text-align: center;">0.6693</td>
+<td style="text-align: center;">0.8137</td>
+<td style="text-align: center;">0.9558</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">1.6</td>
-<td style="text-align: center;">0.3441</td>
-<td style="text-align: center;">0.5125</td>
+<td style="text-align: center;">0.5954</td>
+<td style="text-align: center;">0.9028</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">2.4</td>
-<td style="text-align: center;">0.1850</td>
-<td style="text-align: center;">0.4716</td>
+<td style="text-align: center;">0.4635</td>
+<td style="text-align: center;">0.8630</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">3.2</td>
-<td style="text-align: center;">0.1356</td>
-<td style="text-align: center;">0.4552</td>
+<td style="text-align: center;">0.3787</td>
+<td style="text-align: center;">0.8304</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">4.8</td>
-<td style="text-align: center;">0.1145</td>
-<td style="text-align: center;">0.4302</td>
+<td style="text-align: center;">0.2809</td>
+<td style="text-align: center;">0.7807</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">6.4</td>
-<td style="text-align: center;">0.1053</td>
-<td style="text-align: center;">0.4068</td>
+<td style="text-align: center;">0.2258</td>
+<td style="text-align: center;">0.7390</td>
 </tr>
 </tbody>
 </table>
@@ -944,14 +944,14 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;3.4: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 \sigma，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法降至 0.105，方差法在约 0.41 处进入平台。"><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;3.4: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 \sigma，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法一路降至 0.226，方差法在 0.739 附近仍居高不下。"><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;3.4: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 <span class="math inline">\(\sigma\)</span>，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法降至 0.105，方差法在约 0.41 处进入平台。
+图&nbsp;3.4: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 <span class="math inline">\(\sigma\)</span>，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法一路降至 0.226，方差法在 0.739 附近仍居高不下。
 </figcaption>
 </figure>
 </div>
-<p>两条曲线都严格单调下降——作为对焦目标函数都”能用”，但品质差距悬殊。<strong>梯度法的区分度远强于方差法</strong>：从 <span class="math inline">\(\sigma=1.6\)</span> 到 6.4，梯度得分从 0.344 一路降到 0.105（3 倍以上的跨度），而方差得分只从 0.513 缓降到 0.407，早早进入平台。原因回到两个公式的本性：模糊抹掉的是高频细节，而暗矩形、对角边这些大块明暗结构在任何模糊程度下都保持着全局对比度——方差法只看对比度，所以图像糊到只剩色块仍给出四成的分数；梯度法盯着边缘的陡峭程度，对细节丢失的反应灵敏得多。一个区分度差的评价函数，意味着对焦曲线峰区平缓、远焦区几乎平坦，搜索算法既难判断方向也难判定收敛。</p>
+<p>两条曲线都严格单调下降——作为对焦目标函数都”能用”，但品质差距悬殊。<strong>梯度法的区分度远强于方差法</strong>：从正焦到 <span class="math inline">\(\sigma=6.4\)</span>，梯度得分从 1.000 一路降到 0.226（接近 4.5 倍的动态跨度），而方差得分只从 1.000 缓降到 0.739，几乎全程平缓。原因回到两个公式的本性：模糊抹掉的是丝印字符和细线等高频细节，而白色壳体与深色背景之间的大块明暗反差在重度模糊下依然存在——方差法只看全局对比度，所以文字糊到完全不可读时仍给出超过七成的分数；梯度法盯着边缘的陡峭程度，对细节丢失的反应灵敏得多。一个区分度差的评价函数，意味着对焦曲线峰区平缓、远焦区几乎平坦，搜索算法既难判断方向也难判定收敛。</p>
 <p>有了单调的评价曲线，<strong>自动对焦（autofocus）就是在这条曲线上爬山（hill climbing）</strong>：移动对焦电机或 <span class="math inline">\(Z\)</span> 轴，每到一处采图打分，向得分升高的方向继续，直至越过峰顶。实用的搜索策略是<strong>粗到细</strong>两阶段：先用大步长扫过整个行程，把峰值圈定在一个区间里（顺便避开远焦区平台上的噪声假象）；再在区间内用小步长精扫，并对峰顶附近的几个采样点做抛物线拟合，把最佳焦位插值到步长以内。评价函数的区分度越好，粗扫阶段的方向判断越可靠，细扫区间也可以收得越窄。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
@@ -1021,7 +1021,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <li><strong>图像质量的上限在光学侧就已确定</strong>，后续算法无法补救；选型计算从针孔模型出发：<span class="math inline">\(m = h/\mathrm{FOV}\)</span>，<span class="math inline">\(f = m\cdot\mathrm{WD}/(1+m)\)</span>，再核算每像素对应的物面尺寸。</li>
 <li><strong>分辨率按需求算，不按预算买</strong>：最小特征至少覆盖 2 个像素（留余量取 3～4）；同尺寸传感器上像元越小，满阱容量与动态范围越差。<strong>运动工件必须用全局快门</strong>。</li>
 <li><strong>景深 <span class="math inline">\(\propto cN(m+1)/m^2\)</span></strong>：收光圈换景深，高放大率下景深急剧塌缩；普通镜头放大率随物距变化（<span class="math inline">\(\Delta m/m \approx \Delta Z/Z\)</span>），高精度尺寸测量必须用远心镜头，且其口径不小于被测物。</li>
-<li><strong>清晰度可以也应该量化</strong>：梯度能量法度量高频细节，区分度远优于只看全局对比度的灰度方差法（本章实验中 0.105 对 0.407 的尾部差距）；自动对焦即在评价曲线上做粗到细的爬山搜索。</li>
+<li><strong>清晰度可以也应该量化</strong>：梯度能量法度量高频细节，区分度远优于只看全局对比度的灰度方差法（本章实拍继电器实验中 0.226 对 0.739 的尾部差距）；自动对焦即在评价曲线上做粗到细的爬山搜索。</li>
 <li><strong>评价得分是相对量</strong>：只在同一场景、同一 ROI、同一方法下可比；用作验收标准时须固定标准靶，并为浮点抖动留出阈值余量。</li>
 </ul>
 <p>相机、镜头与照明的系统性选型，以及远心成像更完整的光学分析，可进一步阅读 Steger 等人的著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>；针孔模型、薄透镜成像与透视投影的几何推导，可参考 Szeliski 的教材 <span class="citation" data-cites="Szeliski2022">(<a href="references.html#ref-Szeliski2022" role="doc-biblioref">Szeliski 2022</a>)</span>。本章只对比了梯度能量法与灰度方差法两种清晰度评价函数，若要在更大的算子集合中选型，Pertuz 等人 <span class="citation" data-cites="Pertuz2013">(<a href="references.html#ref-Pertuz2013" role="doc-biblioref">Pertuz, Puig, 和 Garcia 2013</a>)</span> 在统一框架下系统评测了三十余种聚焦评价算子对噪声、窗口尺寸与图像内容的鲁棒性，是自动对焦与从聚焦恢复形状（shape-from-focus）时挑选评价函数的实用参考。</p>

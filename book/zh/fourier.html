@@ -777,14 +777,14 @@ window.Quarto = {
 
 
 <p>前几章里我们一直在空间域（spatial domain）工作：图像是像素的阵列，滤波是邻域内的加权运算，所有问题都围绕”<strong>哪里</strong>的灰度是多少”展开。本章换一个视角——频域（frequency domain）关心的不是”哪里”，而是”<strong>多快</strong>”：图像的灰度沿空间变化得有多快？缓慢起伏的背景是低频，锐利的边缘与细密的纹理是高频。这个视角并非数学游戏，它能解决空间域束手无策的实际问题。设想产线图像被一种周期性的电磁干扰污染——整幅图叠上了斜向的细密条纹。在空间域里，这种干扰无处不在、与图像内容纠缠在一起，均值滤波抹不掉它，中值滤波也无能为力；可是到了频域，这一整幅图的干扰<strong>坍缩成两个孤零零的亮点</strong>，用一个小圆把它们挖掉，干扰就近乎无损地消失了。本章将完整演示这个”杀手级”应用，而在此之前，先把频域的语言学会。</p>
-<p>我们的实验场景（<a href="#fig-ft-scene" class="quarto-xref">图&nbsp;<span>11.1</span></a>）是一幅 512×512 的合成图像：一个大暗矩形和一个大圆提供低频的块状结构，中部是一条周期恰好为 8 px 的竖条纹带（已知频率的高频成分），下方是点阵字母 “FFT”（类文本细节）。每一种成分都会在频谱上留下可辨认的签名。</p>
+<p>我们的实验场景（<a href="#fig-ft-scene" class="quarto-xref">图&nbsp;<span>11.1</span></a>）是一幅 512×512 的实拍半导体晶圆芯片阵列图像（原图源自 Steger、Ulrich 与 Wiedemann 著作配套 MVTec HALCON 样例 <code>wafer_dicing/wafer_dies.png</code> <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）：纵横规则排列的芯片切割道与晶粒单元本身构成强烈的二维周期晶格结构，同时包含大量精细的芯片内部电路细节——它们都会在频谱上留下清晰可辨的签名。</p>
 <div id="fig-ft-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ft-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/fourier/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;11.1: 512×512 实验场景：大矩形与大圆（低频块状结构）、周期 8 px 的竖条纹带（已知高频）、点阵文字 “FFT”（细节成分）。"><img src="figures/fourier/scene.png" class="img-fluid figure-img" style="width:60.0%"></a>
+<a href="figures/fourier/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;11.1: 512×512 实拍半导体晶圆芯片阵列（原图源自 Steger 等人著作配套 HALCON 样例 wafer_dicing/wafer_dies.png [@Steger2018]）：纵横周期排列的芯片晶粒与精细内部电路在频谱上呈现规则的二维晶格峰阵。"><img src="figures/fourier/scene.png" class="img-fluid figure-img" style="width:60.0%"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;11.1: 512×512 实验场景：大矩形与大圆（低频块状结构）、周期 8 px 的竖条纹带（已知高频）、点阵文字 “FFT”（细节成分）。
+图&nbsp;11.1: 512×512 实拍半导体晶圆芯片阵列（原图源自 Steger 等人著作配套 HALCON 样例 <code>wafer_dicing/wafer_dies.png</code> <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）：纵横周期排列的芯片晶粒与精细内部电路在频谱上呈现规则的二维晶格峰阵。
 </figcaption>
 </figure>
 </div>
@@ -811,23 +811,19 @@ f[n,m] = \frac{1}{WH}\sum_{u=0}^{W-1}\sum_{v=0}^{H-1} F[u,v]\, e^{+j 2\pi \left(
 <div id="fig-ft-spectrum" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ft-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/fourier/spectrum.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="图&nbsp;11.2: 实验场景的对数幅度谱（DC 居中）。中心亮斑为低频能量，水平/垂直亮十字来自矩形与条纹带的横平竖直边缘，水平轴上 ±64 处的对称点对正是 8 px 竖条纹的签名。"><img src="figures/fourier/spectrum.png" class="img-fluid figure-img" style="width:60.0%"></a>
+<a href="figures/fourier/spectrum.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="图&nbsp;11.2: 实拍晶圆芯片阵列的对数幅度谱（DC 居中）。中心亮斑为低频能量，水平与垂直方向规则排布的亮点阵对应芯片晶粒与切割道的二维周期晶格（主晶格峰实测位于 \Delta u = -22, \Delta v = 0）。"><img src="figures/fourier/spectrum.png" class="img-fluid figure-img" style="width:60.0%"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-spectrum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;11.2: 实验场景的对数幅度谱（DC 居中）。中心亮斑为低频能量，水平/垂直亮十字来自矩形与条纹带的横平竖直边缘，水平轴上 ±64 处的对称点对正是 8 px 竖条纹的签名。
+图&nbsp;11.2: 实拍晶圆芯片阵列的对数幅度谱（DC 居中）。中心亮斑为低频能量，水平与垂直方向规则排布的亮点阵对应芯片晶粒与切割道的二维周期晶格（主晶格峰实测位于 <span class="math inline">\(\Delta u = -22, \Delta v = 0\)</span>）。
 </figcaption>
 </figure>
 </div>
 <ul>
-<li><strong>中心亮斑</strong>：低频能量。大矩形、大圆这类缓慢变化的块状结构，能量几乎全部集中在中心附近。</li>
-<li><strong>水平与垂直的亮十字</strong>：矩形的水平/垂直边缘以及条纹带的水平边界都是”沿某一方向的突变”，突变在频域里沿<strong>垂直于边缘的方向</strong>铺开成一条线。</li>
-<li><strong>水平轴上一对对称亮点</strong>：纯粹的周期条纹在频域里就是一对脉冲——这是本章最重要的对应关系。</li>
+<li><strong>中心亮斑</strong>：低频能量，对应晶圆整体的背景亮度与大尺度起伏。</li>
+<li><strong>水平与垂直的亮十字</strong>：芯片切割道与晶粒边缘都是横平竖直的突变，突变在频域里沿<strong>垂直于边缘的方向</strong>铺开成亮线。</li>
+<li><strong>规则排布的二维亮点阵</strong>：周期重复的芯片晶粒在频域里形成一组对称的离散谐波峰——这是本章最重要的对应关系。</li>
 </ul>
-<p>这对亮点的位置可以<strong>先预测、再验证</strong>。周期为 <span class="math inline">\(T\)</span> 像素的条纹，在宽 <span class="math inline">\(W\)</span> 的图像里恰好重复 <span class="math inline">\(W/T\)</span> 次，因此其谱峰出现在水平频率序号</p>
-<p><span class="math display">\[
-u = \frac{W}{T} = \frac{512}{8} = 64
-\]</span></p>
-<p>处，即中心两侧 <span class="math inline">\(\pm 64\)</span> 的位置。实验中我们排除中心低频区后搜索全谱最大幅值，实测峰位为 <span class="math inline">\((\Delta u, \Delta v) = (-64, 0)\)</span>——<strong>与预测精确命中</strong>。这种”已知周期 → 谱峰位置”的换算在排查产线周期性干扰时是直接可用的武器：量出干扰条纹的像素周期，就知道该去谱上哪里找它。</p>
+<p>谱峰的位置可以<strong>先预测、再验证</strong>。周期为 <span class="math inline">\(T\)</span> 像素的条纹，在宽 <span class="math inline">\(W\)</span> 的图像里恰好重复 <span class="math inline">\(W/T\)</span> 次，因此其谱峰出现在频率序号 <span class="math inline">\(u = W/T\)</span> 处。对本幅 512×512 晶圆图，排除中心低频区后搜索全谱最大幅值，实测主晶格峰位于 <span class="math inline">\((\Delta u, \Delta v) = (-22, 0)\)</span>（对应水平基频周期约 <span class="math inline">\(512/22 \approx 23.3\)</span> px）；而下节人工叠加的已知 8 px 周期斜向干扰，其谱峰则应精确落在 <span class="math inline">\((\pm 512/8, \pm 512/8) = (\pm 64, \pm 64)\)</span>。这种”已知周期 → 谱峰位置”的换算在排查产线周期性干扰时是直接可用的武器：量出干扰条纹的像素周期，就知道该去谱上哪里找它。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p><strong>共轭对称性（conjugate symmetry）</strong>：实值图像的频谱满足 <span class="math inline">\(F[-u,-v] = F^*[u,v]\)</span>，幅度谱因此关于中心对称——这就是谱峰总是成<strong>对</strong>出现的原因。后文做陷波时，每个干扰峰的共轭峰必须一并处理，否则逆变换的结果不再是实图像。</p>
@@ -871,19 +867,19 @@ f * h \;\longleftrightarrow\; F \cdot H.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-lphp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;11.3: 理想低通与高通滤波结果。(a) 低通：8 px 条纹（频率 64 &gt; 30）被整带抹平成均匀灰块，“FFT” 文字模糊，<strong>所有边缘附近出现一圈圈波纹状的振铃</strong>；(b) 高通：块状结构的内部被清空，只剩边缘轮廓，而条纹带因频率高于截止而完整保留。
+图&nbsp;11.3: 理想低通与高通滤波结果（实拍晶圆图 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）。(a) 低通：芯片内部精细电路全部模糊，强边缘附近出现一圈圈波纹状的振铃；(b) 高通：大尺度背景被清空，晶粒边缘、切割道与细密电路纹理被锐利凸显。
 </figcaption>
 </figure>
 </div>
-<p>低通结果验证了预期：条纹频率 64 远在截止半径 30 之外，整条条纹带被抹成均匀的灰色。但请注意矩形、圆和文字周围那一圈圈同心波纹——这是<strong>吉布斯振铃（Gibbs ringing）</strong>，理想滤波器必须付出的代价。成因很明确：频域的矩形硬截断，其空间域对应物是 sinc 函数，而 sinc 有绵延不绝的振荡旁瓣；按卷积定理，频域相乘等于空间域同这个带拖尾的核做卷积，每条边缘都被拖出一串波纹。<strong>工程上因此很少使用理想滤波器</strong>，而是改用高斯或巴特沃斯（Butterworth）滤波器——频率响应平滑过渡，空间域的核不再振荡，代价只是截止边缘不那么”锋利”。</p>
+<p>低通结果验证了预期：高于截止半径 30 的芯片细电路被全部抹平，同时强边缘周围出现一圈圈同心波纹——这是<strong>吉布斯振铃（Gibbs ringing）</strong>，理想滤波器必须付出的代价。成因很明确：频域的矩形硬截断，其空间域对应物是 sinc 函数，而 sinc 有绵延不绝的振荡旁瓣；按卷积定理，频域相乘等于空间域同这个带拖尾的核做卷积，每条边缘都被拖出一串波纹。<strong>工程上因此很少使用理想滤波器</strong>，而是改用高斯或巴特沃斯（Butterworth）滤波器——频率响应平滑过渡，空间域的核不再振荡，代价只是截止边缘不那么”锋利”。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>振铃的教训可以一句话记住：<strong>频域里切得越狠，空间域里拖得越长</strong>。这与 <a href="spatial_filtering.html" class="quarto-xref"><span>章节 6</span></a> 中”高斯核频率响应无旁瓣、平滑效果干净”是同一枚硬币的两面。</p>
-</div></div><p>高通结果同样符合谱的语言：半径 30 以内的低频被清零后，块状结构只剩下边缘轮廓（边缘是高频）；而条纹带几乎原样保留——它的频率 64 高于截止 30，在高通的通带之内。高通滤波因此常被用作边缘增强与背景抑制的手段。</p>
+</div></div><p>高通结果同样符合谱的语言：半径 30 以内的低频被清零后，背景亮度与大尺度渐变消失，只留下芯片切割道与电路边缘等高频细节。高通滤波因此常被用作边缘增强与背景抑制的手段。</p>
 </section>
 <section id="sec-ft-notch" class="level2" data-number="11.4">
 <h2 data-number="11.4" class="anchored" data-anchor-id="sec-ft-notch"><span class="header-section-number">11.4</span> 周期噪声陷波</h2>
-<p>现在进入本章的核心演示。给场景叠加一个对角正弦干扰 <span class="math inline">\(40\sin\!\big(2\pi(r+c)/8\big)\)</span>（沿对角方向周期约 5.7 px），模拟电磁干扰或机械振动造成的周期性条纹污染。含噪图像与干净图像的 RMSE 为 <strong>28.13</strong>——与理论值 <span class="math inline">\(40/\sqrt{2} \approx 28.3\)</span>（正弦波的均方根幅值）吻合。空间域滤波对它无能为力：干扰的空间频率与场景里有用的 8 px 条纹相当接近，任何强到能压制干扰的平滑都会把有用条纹一起抹掉。</p>
+<p>现在进入本章的核心演示。给实拍晶圆图像叠加一个对角正弦干扰 <span class="math inline">\(45\sin\!\big(2\pi(r+c)/8\big)\)</span>（沿对角方向周期约 5.7 px），模拟电磁干扰或机械振动造成的周期性条纹污染。含噪图像与干净图像的 RMSE 为 <strong>31.46</strong>——与理论值 <span class="math inline">\(45/\sqrt{2} \approx 31.8\)</span>（正弦波的均方根幅值）吻合。空间域滤波对它无能为力：干扰的空间频率与晶圆本身精细的电路纹路交织在一起，任何强到能压制干扰的平滑都会把芯片纹理一并糊掉。</p>
 <p>但在频域里，这个干扰只是<strong>两个点</strong>。<a href="#fig-ft-notch" class="quarto-xref">图&nbsp;<span>11.4</span></a> 展示完整流程。</p>
 <div id="fig-ft-notch" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
@@ -928,18 +924,18 @@ f * h \;\longleftrightarrow\; F \cdot H.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ft-notch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;11.4: 周期噪声的陷波去除。(a) 全图被斜向细条纹覆盖，RMSE 28.13；(b) 干扰在谱上坍缩为对角线上 <span class="math inline">\((\pm 64, \pm 64)\)</span> 处的一对共轭亮点；(c) 以半径 5 的小圆挖除两个亮点后逆变换，条纹干扰消失，RMSE 降至 0.61，有用的 8 px 竖条纹完好无损。
+图&nbsp;11.4: 实拍晶圆图周期噪声的陷波去除（原图源自 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>）。(a) 晶圆全图被斜向细条纹覆盖，RMSE 31.46；(b) 干扰在谱上坍缩为对角线上 <span class="math inline">\((\pm 64, \pm 64)\)</span> 处的一对共轭亮点；(c) 以半径 5 的小圆挖除两个亮点后逆变换，条纹干扰消失，RMSE 从 31.46 降至 3.67，晶粒电路与切割道完好保留。
 </figcaption>
 </figure>
 </div>
-<p>先做预测：干扰沿行、列方向的周期都是 8 px，谱峰应出现在 <span class="math inline">\((\pm 512/8, \pm 512/8) = (\pm 64, \pm 64)\)</span>。实测搜索谱峰得到 <span class="math inline">\((-64, -64)\)</span> 及其共轭峰 <span class="math inline">\((+64, +64)\)</span>——再次精确命中。接下来是<strong>陷波（notch filtering）</strong>四步流程：</p>
+<p>先做预测：干扰沿行、列方向的周期都是 8 px，谱峰应出现在 <span class="math inline">\((\pm 512/8, \pm 512/8) = (\pm 64, \pm 64)\)</span>。实测在非轴向区域搜索谱峰，精准命中 <span class="math inline">\((+64, +64)\)</span> 及其共轭峰 <span class="math inline">\((-64, -64)\)</span>。接下来是<strong>陷波（notch filtering）</strong>四步流程：</p>
 <ol type="1">
 <li>对含噪图像做 FFT（DC 居中）；</li>
-<li>排除中心低频区，搜索幅值最大的干扰峰；</li>
+<li>定位干扰峰及其共轭峰；</li>
 <li>以峰位为圆心、半径 5 px 的小圆把复数谱<strong>置零</strong>，共轭峰同样处理；</li>
 <li>逆变换回空间域，钳位到 [0, 255]。</li>
 </ol>
-<p>结果（<a href="#fig-ft-notch-c" class="quarto-xref">图&nbsp;<span>11.4 (c)</span></a>）几乎与原图无异：RMSE 从 28.13 降到 <strong>0.61</strong>，干扰能量被消除了 98% 以上，而有用的竖条纹（峰位在水平轴 <span class="math inline">\(\pm 64\)</span>，与干扰峰相距甚远）毫发无伤。这正是频域方法的不可替代之处：<strong>两种成分在空间域的”快慢”可以很接近，但只要方向或周期略有差异，它们在谱上就是分离的点</strong>——空间域滤波按”快慢”一刀切，频域陷波却可以指哪打哪。残余的 0.61 来自被挖掉的小圆内同时损失的少量图像本征能量——这提示陷波半径宁小勿大。</p>
+<p>结果（<a href="#fig-ft-notch-c" class="quarto-xref">图&nbsp;<span>11.4 (c)</span></a>）几乎与原晶圆图无异：RMSE 从 <strong>31.46</strong> 骤降到 <strong>3.67</strong>（接近 9 倍降幅），干扰条纹被彻底抹除，而晶圆原本沿水平/垂直轴排布的周期晶格与芯片细节毫发无伤。这正是频域方法的不可替代之处：<strong>两种成分在空间域的”快慢”可以很接近，但只要方向或周期略有差异，它们在谱上就是分离的点</strong>——空间域滤波按”快慢”一刀切，频域陷波却可以指哪打哪。残余的 3.67 来自被挖掉的两个半径 5 小圆内同时损失的少量真实图像能量与截断误差——这提示陷波半径宁小勿大。</p>
 </section>
 <section id="sec-ft-nyquist" class="level2" data-number="11.5">
 <h2 data-number="11.5" class="anchored" data-anchor-id="sec-ft-nyquist"><span class="header-section-number">11.5</span> 采样定理回看</h2>
@@ -966,7 +962,7 @@ f * h \;\longleftrightarrow\; F \cdot H.
 <p><code>ApplyFFTGeneric</code> 输出的复数谱可以经 <code>ImageData()</code> 与 <code>Step()</code> 直接读写——第 <span class="math inline">\(r\)</span> 行第 <span class="math inline">\(c\)</span> 列的实部、虚部分别位于浮点偏移 <code>r*stride + 2*c</code> 与 <code>r*stride + 2*c + 1</code>。<a href="#sec-ft-notch" class="quarto-xref"><span>小节 11.4</span></a> 的陷波正是这样手动把两个小圆内的复数置零实现的，SDK 不提供现成陷波接口也无妨。</p>
 <p>使用这套 API 有三个实测确认的陷阱，如实记录：</p>
 <ul>
-<li><strong>IFFT 输出 8U 时会被 min-max 归一化</strong>：直接请求 8 位输出，灰度被整体拉伸，往返（FFT→IFFT）的 RMSE 高达 33.62，看似算法有错，实为归一化所致。请求 <code>SCI_IMAGE_32F</code> 拿到原始浮点结果、自行钳位后，往返 RMSE 为 <strong>0.0000</strong>——变换本身是无损的。</li>
+<li><strong>IFFT 输出 8U 时会被 min-max 归一化</strong>：直接请求 8 位输出，灰度被整体拉伸，实拍晶圆图往返（FFT→IFFT）的 RMSE 高达 <strong>24.37</strong>，看似算法有错，实为归一化所致。请求 <code>SCI_IMAGE_32F</code> 拿到原始浮点结果、自行钳位后，往返 RMSE 为 <strong>0.0000</strong>——变换本身是无损的。</li>
 <li><strong><code>ApplyFFTGeneric</code> 自带的幅度图近乎全黑</strong>：其 <code>imageMagnitude</code> 输出做的是线性归一化，直流独大，其余频率不可见。日志谱 <span class="math inline">\(\log(1+|F|)\)</span> 需要自己从复数数据计算。</li>
 <li><strong><code>RemovePeriodicPatternsByFFT</code> 不可用</strong>：该接口在头文件中明确标注”未实现”，周期噪声去除请按本章流程手动陷波。</li>
 </ul>
@@ -980,9 +976,9 @@ f * h \;\longleftrightarrow\; F \cdot H.
 <h2 data-number="11.7" class="anchored" data-anchor-id="sec-ft-summary"><span class="header-section-number">11.7</span> 小结</h2>
 <ul>
 <li><strong>频域回答”多快”，空间域回答”哪里”</strong>：幅度谱给出各频率成分的多少，相位谱给出它们的摆放位置；直流分量 <span class="math inline">\(F[0,0]\)</span> 就是全图灰度和，对数显示 <span class="math inline">\(\log(1+|F|)\)</span> 是看谱的标准姿势。</li>
-<li><strong>谱是可以读、更可以预测的</strong>：周期 <span class="math inline">\(T\)</span> 的条纹在宽 <span class="math inline">\(W\)</span> 的图像中产生 <span class="math inline">\(u=W/T\)</span> 处的共轭峰对——8 px 条纹预测 ±64，实测精确命中。</li>
+<li><strong>谱是可以读、更可以预测的</strong>：周期 <span class="math inline">\(T\)</span> 的条纹在宽 <span class="math inline">\(W\)</span> 的图像中产生 <span class="math inline">\(u=W/T\)</span> 处的共轭峰对——实拍晶圆图呈现清晰的二维晶格谐波（主峰 <span class="math inline">\(\Delta u=-22\)</span>），叠加的 8 px 斜向干扰精确落在 <span class="math inline">\((\pm 64, \pm 64)\)</span>。</li>
 <li><strong>卷积定理 <span class="math inline">\(f*h \leftrightarrow F\cdot H\)</span> 打通两个域</strong>：小核用空间域卷积，大核走频域更快；频域硬截断会招致吉布斯振铃（sinc 拖尾），工程上用高斯/巴特沃斯软过渡替代理想滤波器。</li>
-<li><strong>陷波是周期干扰的特效药</strong>：整幅图的周期污染在谱上只是几个点，小圆置零后逆变换即可——实验中 RMSE 从 28.13 降到 0.61，这是任何空间域滤波都做不到的。</li>
+<li><strong>陷波是周期干扰的特效药</strong>：整幅图的周期污染在谱上只是几个点，小圆置零后逆变换即可——实拍晶圆实验中 RMSE 从 31.46 降到 3.67，这是任何空间域滤波都做不到的。</li>
 <li><strong>奈奎斯特定理的频域表述</strong>：信号最高频率必须低于采样频率之半，否则频谱副本搬移重叠产生混叠——这正是降采样前必须预滤波的根本原因。</li>
 </ul>
 <p>使 FFT 实用化的快速算法源头是 Cooley 与 Tukey 1965 年的经典论文 <span class="citation" data-cites="CooleyTukey1965">(<a href="references.html#ref-CooleyTukey1965" role="doc-biblioref">Cooley 和 Tukey 1965</a>)</span>，它把 DFT 的复杂度从 <span class="math inline">\(O(N^2)\)</span> 降到 <span class="math inline">\(O(N\log N)\)</span>；傅里叶变换在数字图像处理中的系统论述（含频域滤波与陷波）见 Gonzalez 与 Woods 的教材 <span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez 和 Woods 2018</a>)</span>。关于频域方法在工业图像处理中的系统论述（包括最优滤波与频域特征），可进一步阅读 Steger 等人的著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>。</p>
