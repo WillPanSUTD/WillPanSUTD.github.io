@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">マシンビジョンアルゴリズム——原理と産業実践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="ダークモードの切り替え"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-cl-scivision" id="toc-sec-cl-scivision" class="nav-link" data-scroll-target="#sec-cl-scivision"><span class="header-section-number">3.5</span> SciVision 実装</a></li>
   <li><a href="#sec-cl-summary" id="toc-sec-cl-summary" class="nav-link" data-scroll-target="#sec-cl-summary"><span class="header-section-number">3.6</span> まとめ</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -776,6 +777,16 @@ window.Quarto = {
 
 <p>マシンビジョンシステムのアルゴリズムがどれほど精巧であっても、処理するのはカメラから渡される画像に過ぎない。アルゴリズムチェーンの最上流には光学が存在する：光がレンズを通りセンサーに到達した瞬間、画像の品質の上限はすでに決定されている——コントラスト不足、細部のにじみ、動きによるブレ、透視歪み、これらの欠陥はいかなる後続のアルゴリズムでも真に補修することはできない。適切なカメラとレンズを選ぶために資金と労力を費やすことは、事後的にソフトウェアで画像を「強調する」よりも通常ははるかに費用対効果が高い。</p>
 <p>本章では3つの事柄を扱う。まずピンホール結像モデルを構築し、焦点距離、ワーキングディスタンス、視野間の選定計算を導出する。次にセンサーとレンズ側の重要な工学概念——画素、シャッター、被写界深度、テレセントリック——について議論する。最後に生産ラインで日々問われる質問に答える：<strong>「鮮明さ」を数値に変えることはできるか？</strong> 2種類の鮮明度評価関数を提示し、実験によりそれらの優劣を比較し、オートフォーカスがこの曲線上をどのように「山登り」するかを説明する。</p>
+<div id="fig-cl-workstation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cl-workstation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/cameras_and_lenses/workstation_real.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="図&nbsp;3.1: 実際の産業用ビジョン検査ステーション：3Dカメラ／プロジェクタユニットがワークの上方に垂直に設置され、下方の対象物に照明を投影して撮像している。"><img src="figures/cameras_and_lenses/workstation_real.jpg" class="img-fluid figure-img" style="width:62.0%"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-workstation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;3.1: 実際の産業用ビジョン検査ステーション：3Dカメラ／プロジェクタユニットがワークの上方に垂直に設置され、下方の対象物に照明を投影して撮像している。
+</figcaption>
+</figure>
+</div>
 <section id="sec-cl-pinhole" class="level2 page-columns page-full" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sec-cl-pinhole"><span class="header-section-number">3.1</span> ピンホールモデルと結像幾何学</h2>
 <p>最も単純で最も有用なカメラモデルは<strong>ピンホールモデル</strong>である：すべての光線が理想的な小さな開口を通り、その後方距離 <span class="math inline">\(f\)</span> の像平面上に倒立像を形成する。空間内の点のカメラ座標系における座標を <span class="math inline">\((X, Y, Z)\)</span>（<span class="math inline">\(Z\)</span> は光軸に沿った距離）とすると、その像点の座標は</p>
@@ -827,18 +838,18 @@ S_{\mathrm{grad}} = \frac{1}{NM}\sum_{n,m} \Big( G_x[n,m]^{2} + G_y[n,m]^{2} \Bi
 S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qquad \bar g = \frac{1}{NM}\sum_{n,m} g[n,m].
 \]</span></p>
 <p>ボケは一種の平均化であり、グレースケール値を平均値に向けて押し縮めるため、分散はそれに伴って低下する——計算は最も速いが、測定しているのは細部ではなく<strong>大域コントラスト</strong>である。両者の優劣は実験が語る。</p>
-<p>480×360 のテストシーンを合成する（<a href="#fig-cl-scene" class="quarto-xref">図&nbsp;<span>3.1</span></a>）：上段には周期がそれぞれ 2、4、6、8 px の4組の縞模様があり、簡易的な解像度チャートに相当する；中段には 4 px の市松模様とテキスト状のテクスチャを模したランダムスペックルブロックがある；下段にはステップエッジを提供する暗い矩形と斜めの白黒対角エッジがある；さらに幅 1 px の明るい線2本が画面全体を横切っている。最も微細な 1 px の構造から最も粗大な明暗の大きなブロックまで、あらゆる空間スケールが揃っている。</p>
+<p>480×360 のテストシーンを合成する（<a href="#fig-cl-scene" class="quarto-xref">図&nbsp;<span>3.2</span></a>）：上段には周期がそれぞれ 2、4、6、8 px の4組の縞模様があり、簡易的な解像度チャートに相当する；中段には 4 px の市松模様とテキスト状のテクスチャを模したランダムスペックルブロックがある；下段にはステップエッジを提供する暗い矩形と斜めの白黒対角エッジがある；さらに幅 1 px の明るい線2本が画面全体を横切っている。最も微細な 1 px の構造から最も粗大な明暗の大きなブロックまで、あらゆる空間スケールが揃っている。</p>
 <div id="fig-cl-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="図&nbsp;3.1: 合成テストシーン（480×360）。上段：周期 2/4/6/8 px の4組の縞模様；中段：4 px の市松模様とテキスト状スペックルブロック；下段：ステップエッジの暗い矩形と斜め対角エッジ；横方向および縦方向に幅 1 px の明るい細線が画面全体を横切る。"><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="図&nbsp;3.2: 合成テストシーン（480×360）。上段：周期 2/4/6/8 px の4組の縞模様；中段：4 px の市松模様とテキスト状スペックルブロック；下段：ステップエッジの暗い矩形と斜め対角エッジ；横方向および縦方向に幅 1 px の明るい細線が画面全体を横切る。"><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;3.1: 合成テストシーン（480×360）。上段：周期 2/4/6/8 px の4組の縞模様；中段：4 px の市松模様とテキスト状スペックルブロック；下段：ステップエッジの暗い矩形と斜め対角エッジ；横方向および縦方向に幅 1 px の明るい細線が画面全体を横切る。
+図&nbsp;3.2: 合成テストシーン（480×360）。上段：周期 2/4/6/8 px の4組の縞模様；中段：4 px の市松模様とテキスト状スペックルブロック；下段：ステップエッジの暗い矩形と斜め対角エッジ；横方向および縦方向に幅 1 px の明るい細線が画面全体を横切る。
 </figcaption>
 </figure>
 </div>
-<p>次にガウシアンブラーで段階的なボケをシミュレートする（実際のボケスポットは近似的に均一な錯乱円盤であり、ガウシアンはその平滑な一次近似である——フィルタ自体については <a href="spatial_filtering.html" class="quarto-xref"><span>チャプター 6</span></a> を参照）。<span class="math inline">\(\sigma\)</span> は 0、0.8、1.6、2.4、3.2、4.8、6.4 の7段階とし、カーネルサイズは <span class="math inline">\(K \approx 6\sigma\)</span> に近い奇数を選択する。<a href="#fig-cl-defocus" class="quarto-xref">図&nbsp;<span>3.2</span></a> はそのうちの2段階を示している：<span class="math inline">\(\sigma=2.4\)</span> では周期 2 px および 4 px の細かい縞模様のグループは完全に均一な灰色のブロックに融け込んでおり——これらの細部は永久に失われている——太い縞模様、矩形、対角エッジは残存している；<span class="math inline">\(\sigma=6.4\)</span> ではすべての縞模様と市松模様が消し去られ、大きな明暗の領域だけが残っている。</p>
+<p>次にガウシアンブラーで段階的なボケをシミュレートする（実際のボケスポットは近似的に均一な錯乱円盤であり、ガウシアンはその平滑な一次近似である——フィルタ自体については <a href="spatial_filtering.html" class="quarto-xref"><span>チャプター 6</span></a> を参照）。<span class="math inline">\(\sigma\)</span> は 0、0.8、1.6、2.4、3.2、4.8、6.4 の7段階とし、カーネルサイズは <span class="math inline">\(K \approx 6\sigma\)</span> に近い奇数を選択する。<a href="#fig-cl-defocus" class="quarto-xref">図&nbsp;<span>3.3</span></a> はそのうちの2段階を示している：<span class="math inline">\(\sigma=2.4\)</span> では周期 2 px および 4 px の細かい縞模様のグループは完全に均一な灰色のブロックに融け込んでおり——これらの細部は永久に失われている——太い縞模様、矩形、対角エッジは残存している；<span class="math inline">\(\sigma=6.4\)</span> ではすべての縞模様と市松模様が消し去られ、大きな明暗の領域だけが残っている。</p>
 <div id="fig-cl-defocus" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -847,7 +858,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-defocus-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cl-defocus-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/defocus_mid.png" class="lightbox" data-gallery="fig-cl-defocus" title="図&nbsp;3.2&nbsp;(a): 中程度のボケ（\sigma=2.4）"><img src="figures/cameras_and_lenses/defocus_mid.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
+<a href="figures/cameras_and_lenses/defocus_mid.png" class="lightbox" data-gallery="fig-cl-defocus" title="図&nbsp;3.3&nbsp;(a): 中程度のボケ（\sigma=2.4）"><img src="figures/cameras_and_lenses/defocus_mid.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cl-defocus-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) 中程度のボケ（<span class="math inline">\(\sigma=2.4\)</span>）
@@ -859,7 +870,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-defocus-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cl-defocus-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/defocus_heavy.png" class="lightbox" data-gallery="fig-cl-defocus" title="図&nbsp;3.2&nbsp;(b): 重度のボケ（\sigma=6.4）"><img src="figures/cameras_and_lenses/defocus_heavy.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
+<a href="figures/cameras_and_lenses/defocus_heavy.png" class="lightbox" data-gallery="fig-cl-defocus" title="図&nbsp;3.3&nbsp;(b): 重度のボケ（\sigma=6.4）"><img src="figures/cameras_and_lenses/defocus_heavy.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cl-defocus-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) 重度のボケ（<span class="math inline">\(\sigma=6.4\)</span>）
@@ -870,11 +881,11 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;3.2: ガウシアンブラーでシミュレートした2段階のボケ。(a) <span class="math inline">\(\sigma=2.4\)</span>：周期 2/4 px の細かい縞模様のグループは灰色のブロックに融け込み、太い縞模様と大きな構造は残存；(b) <span class="math inline">\(\sigma=6.4\)</span>：すべての細部が失われ、大きな明暗の領域のみが残る。
+図&nbsp;3.3: ガウシアンブラーでシミュレートした2段階のボケ。(a) <span class="math inline">\(\sigma=2.4\)</span>：周期 2/4 px の細かい縞模様のグループは灰色のブロックに融け込み、太い縞模様と大きな構造は残存；(b) <span class="math inline">\(\sigma=6.4\)</span>：すべての細部が失われ、大きな明暗の領域のみが残る。
 </figcaption>
 </figure>
 </div>
-<p>各ボケ段階について2つのスコアをそれぞれ計算し、<span class="math inline">\(\sigma=0\)</span> で 1 になるように正規化した結果を <a href="#tbl-cl-focus" class="quarto-xref">表&nbsp;<span>3.1</span></a> と <a href="#fig-cl-curve" class="quarto-xref">図&nbsp;<span>3.3</span></a> に示す。</p>
+<p>各ボケ段階について2つのスコアをそれぞれ計算し、<span class="math inline">\(\sigma=0\)</span> で 1 になるように正規化した結果を <a href="#tbl-cl-focus" class="quarto-xref">表&nbsp;<span>3.1</span></a> と <a href="#fig-cl-curve" class="quarto-xref">図&nbsp;<span>3.4</span></a> に示す。</p>
 <div id="tbl-cl-focus" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -933,10 +944,10 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="図&nbsp;3.3: 2つの鮮明度評価関数のボケ応答曲線（横軸：ボケ \sigma、縦軸：正規化スコア；黒：勾配法、灰色：分散法）。両曲線とも厳密に単調減少するが、勾配法は 0.105 まで低下するのに対し、分散法は約 0.41 でプラトーに達する。"><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="図&nbsp;3.4: 2つの鮮明度評価関数のボケ応答曲線（横軸：ボケ \sigma、縦軸：正規化スコア；黒：勾配法、灰色：分散法）。両曲線とも厳密に単調減少するが、勾配法は 0.105 まで低下するのに対し、分散法は約 0.41 でプラトーに達する。"><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;3.3: 2つの鮮明度評価関数のボケ応答曲線（横軸：ボケ <span class="math inline">\(\sigma\)</span>、縦軸：正規化スコア；黒：勾配法、灰色：分散法）。両曲線とも厳密に単調減少するが、勾配法は 0.105 まで低下するのに対し、分散法は約 0.41 でプラトーに達する。
+図&nbsp;3.4: 2つの鮮明度評価関数のボケ応答曲線（横軸：ボケ <span class="math inline">\(\sigma\)</span>、縦軸：正規化スコア；黒：勾配法、灰色：分散法）。両曲線とも厳密に単調減少するが、勾配法は 0.105 まで低下するのに対し、分散法は約 0.41 でプラトーに達する。
 </figcaption>
 </figure>
 </div>
@@ -1460,7 +1471,7 @@ Szeliski, Richard. 2022. <em>Computer Vision: Algorithms and Applications</em>. 
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

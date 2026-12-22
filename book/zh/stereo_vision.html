@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-sv-scivision" id="toc-sec-sv-scivision" class="nav-link" data-scroll-target="#sec-sv-scivision"><span class="header-section-number">31.6</span> SciVision 实现</a></li>
   <li><a href="#sec-sv-summary" id="toc-sec-sv-summary" class="nav-link" data-scroll-target="#sec-sv-summary"><span class="header-section-number">31.7</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -811,6 +812,16 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
+<div id="fig-sv-real-speckle" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sv-real-speckle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/stereo_vision/real_speckle_rgbd.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="图&nbsp;31.2: 真实工业主动散斑双目相机实拍数据。左上/右上：向原本缺乏纹理的桌面与包装盒表面投射红外随机散斑后得到的左右目原图；左下：对应彩色场景；右下：经立体匹配得到的伪彩色深度图（红近蓝远，黑色为遮挡或暗区导致的无效视差）。后文为定量验证视差误差，仍采用已知真值的合成双目对展开受控实验。"><img src="figures/stereo_vision/real_speckle_rgbd.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-real-speckle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;31.2: 真实工业主动散斑双目相机实拍数据。左上/右上：向原本缺乏纹理的桌面与包装盒表面投射红外随机散斑后得到的左右目原图；左下：对应彩色场景；右下：经立体匹配得到的伪彩色深度图（红近蓝远，黑色为遮挡或暗区导致的无效视差）。后文为定量验证视差误差，仍采用已知真值的合成双目对展开受控实验。
+</figcaption>
+</figure>
+</div>
 <section id="sec-sv-epipolar" class="level2 page-columns page-full" data-number="31.1">
 <h2 data-number="31.1" class="anchored" data-anchor-id="sec-sv-epipolar"><span class="header-section-number">31.1</span> 对极几何与视差</h2>
 <p>两台相机看同一个点，几何上并非毫无约束。空间点、两个相机光心共同确定一个平面，它与两个像面相交得到一对<strong>对极线（epipolar line）</strong>——这就是<strong>对极几何（epipolar geometry）</strong>的核心结论：左图某像素在右图中的对应点，必定落在它对应的那条对极线上，而不会满图乱跑。这把二维搜索降成了一维搜索。工程上更进一步，通过<strong>校正（rectification）</strong>对两幅图做一次投影变换，使所有对极线都与图像行严格平行、且行号一一对齐。校正之后，左图第 <span class="math inline">\(y\)</span> 行某像素的对应点，必在右图同一行 <span class="math inline">\(y\)</span> 上，只在 <span class="math inline">\(x\)</span> 方向上有偏移。这正是本章立体对的状态：寻找对应退化为沿同一行的一维滑动。</p>
@@ -827,14 +838,14 @@ Z = \frac{fB}{d}.
 \Delta Z = \frac{Z^2}{fB}.
 \tag{31.2}\]</span></span></p>
 <p>它随 <span class="math inline">\(Z^2\)</span> 增长——这就是”双目远处更不准”的数学本质。本例在 <span class="math inline">\(Z=1000\)</span> mm 处，每 1 px 视差对应 <strong>27.8 mm</strong> 深度；而到了 <span class="math inline">\(Z=800\)</span> mm 处只有 17.8 mm，<span class="math inline">\(Z=700\)</span> mm 处更降到 13.6 mm。同样的视差测量误差，在远处被放大成数倍的深度误差。这条公式也指明了提升精度的两个方向：增大 <span class="math inline">\(fB\)</span>（更长焦或更长基线），或者把视差测准到亚像素——后者是 <a href="#sec-sv-refinement" class="quarto-xref"><span>小节 31.4</span></a> 的主题。</p>
-<p><a href="#fig-sv-gt" class="quarto-xref">图&nbsp;<span>31.2</span></a> 是本场景的真值视差场（由已知深度逐像素经 <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> 反算得到），后续所有匹配结果都将以它为标尺。注意方盒与球冠（近物）整体偏亮（视差大），背景偏暗（视差小），斜坡从近到远呈连续渐变——这正是 <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> 反比关系的图像化呈现，也是块匹配理应逼近的目标。</p>
+<p><a href="#fig-sv-gt" class="quarto-xref">图&nbsp;<span>31.3</span></a> 是本场景的真值视差场（由已知深度逐像素经 <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> 反算得到），后续所有匹配结果都将以它为标尺。注意方盒与球冠（近物）整体偏亮（视差大），背景偏暗（视差小），斜坡从近到远呈连续渐变——这正是 <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> 反比关系的图像化呈现，也是块匹配理应逼近的目标。</p>
 <div id="fig-sv-gt" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-gt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/gt_disparity.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="图&nbsp;31.2: 由已知深度反算的真值视差场（亮 = 视差大 = 近）。它是评估后续所有匹配结果的标尺：方盒/球冠亮、背景暗，斜坡连续渐变。"><img src="figures/stereo_vision/gt_disparity.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/gt_disparity.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="图&nbsp;31.3: 由已知深度反算的真值视差场（亮 = 视差大 = 近）。它是评估后续所有匹配结果的标尺：方盒/球冠亮、背景暗，斜坡连续渐变。"><img src="figures/stereo_vision/gt_disparity.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-gt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;31.2: 由已知深度反算的真值视差场（亮 = 视差大 = 近）。它是评估后续所有匹配结果的标尺：方盒/球冠亮、背景暗，斜坡连续渐变。
+图&nbsp;31.3: 由已知深度反算的真值视差场（亮 = 视差大 = 近）。它是评估后续所有匹配结果的标尺：方盒/球冠亮、背景暗，斜坡连续渐变。
 </figcaption>
 </figure>
 </div>
@@ -845,14 +856,14 @@ Z = \frac{fB}{d}.
 <section id="sec-sv-matching" class="level2" data-number="31.2">
 <h2 data-number="31.2" class="anchored" data-anchor-id="sec-sv-matching"><span class="header-section-number">31.2</span> 块匹配</h2>
 <p>校正之后，求视差就是：对左图每个像素，沿右图同一行滑动，找到最相似的位置。“相似”需要一个代价函数。最朴素的是<strong>绝对差之和（sum of absolute differences，SAD）</strong>——取以像素为中心的一个小窗口，逐点算左右灰度差的绝对值再求和，代价越小越像；这与 <a href="template_matching.html" class="quarto-xref"><span>章节 16</span></a> 的模板匹配同源，只是模板换成了”左图的局部窗口”、搜索范围被对极几何约束在一行之内。对光照变化更稳健的是<strong>归一化互相关（NCC）</strong>，但计算更重。本例用 SAD，并把搜索限制在视差区间 <span class="math inline">\([30, 56]\)</span> px（由场景已知深度范围加余量得到）。</p>
-<p>对每个像素、每个候选视差都算一遍窗口代价，结果是一个三维的<strong>代价体（cost volume）</strong> <span class="math inline">\(C(x,y,d)\)</span>。沿 <span class="math inline">\(d\)</span> 维取代价最小的位置，就得到该像素的整数视差——这一步称为”赢家通吃”。<a href="#fig-sv-raw" class="quarto-xref">图&nbsp;<span>31.3</span></a> 是 11×11 窗口的原始整数视差结果：方盒、斜坡、球冠的形状都正确浮现，近物亮（视差大）、背景暗（视差小）。但仔细看斜坡和球冠，会发现明显的<strong>量化条带</strong>——本该平滑过渡的深度被切成了一级级台阶，这正是整数视差的离散化痕迹：真值视差是连续的分数，而赢家通吃只能输出整数。</p>
+<p>对每个像素、每个候选视差都算一遍窗口代价，结果是一个三维的<strong>代价体（cost volume）</strong> <span class="math inline">\(C(x,y,d)\)</span>。沿 <span class="math inline">\(d\)</span> 维取代价最小的位置，就得到该像素的整数视差——这一步称为”赢家通吃”。<a href="#fig-sv-raw" class="quarto-xref">图&nbsp;<span>31.4</span></a> 是 11×11 窗口的原始整数视差结果：方盒、斜坡、球冠的形状都正确浮现，近物亮（视差大）、背景暗（视差小）。但仔细看斜坡和球冠，会发现明显的<strong>量化条带</strong>——本该平滑过渡的深度被切成了一级级台阶，这正是整数视差的离散化痕迹：真值视差是连续的分数，而赢家通吃只能输出整数。</p>
 <div id="fig-sv-raw" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-raw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_raw.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="图&nbsp;31.3: 11×11 SAD 块匹配的原始整数视差（近物亮、远处暗）。斜坡与球冠上可见阶梯状量化条带，是整数视差离散化的直接后果；右下无纹理块呈现杂乱的随机视差。"><img src="figures/stereo_vision/disp_raw.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/disp_raw.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;31.4: 11×11 SAD 块匹配的原始整数视差（近物亮、远处暗）。斜坡与球冠上可见阶梯状量化条带，是整数视差离散化的直接后果；右下无纹理块呈现杂乱的随机视差。"><img src="figures/stereo_vision/disp_raw.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-raw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;31.3: 11×11 SAD 块匹配的原始整数视差（近物亮、远处暗）。斜坡与球冠上可见阶梯状量化条带，是整数视差离散化的直接后果；右下无纹理块呈现杂乱的随机视差。
+图&nbsp;31.4: 11×11 SAD 块匹配的原始整数视差（近物亮、远处暗）。斜坡与球冠上可见阶梯状量化条带，是整数视差离散化的直接后果；右下无纹理块呈现杂乱的随机视差。
 </figcaption>
 </figure>
 </div>
@@ -861,25 +872,25 @@ Z = \frac{fB}{d}.
 <section id="sec-sv-reliability" class="level2 page-columns page-full" data-number="31.3">
 <h2 data-number="31.3" class="anchored" data-anchor-id="sec-sv-reliability"><span class="header-section-number">31.3</span> 失效与可靠性</h2>
 <p>赢家通吃永远会给出一个”最佳”视差，哪怕那块区域根本没有可靠对应。一个朴素而有效的甄别手段是<strong>左右一致性检查（left-right consistency check）</strong>：以左图为参考求一次视差图 <span class="math inline">\(d_L\)</span>，再以右图为参考求一次 <span class="math inline">\(d_R\)</span>，然后核对——若左图像素 <span class="math inline">\(x\)</span> 的视差为 <span class="math inline">\(d_L(x)\)</span>，它在右图的对应点是 <span class="math inline">\(x-d_L\)</span>，那么 <span class="math inline">\(d_R(x-d_L)\)</span> 应当与 <span class="math inline">\(d_L(x)\)</span> 几乎相等。两者不一致（本例阈值取 1 px）的像素被判为不可靠并剔除。遮挡区会被这一检查自然捕获：被遮挡像素的”对应点”其实属于前景，左右两次匹配各说各话，必然对不上。</p>
-<p><a href="#fig-sv-checked" class="quarto-xref">图&nbsp;<span>31.4</span></a> 是校验后的视差图：遮挡带（近物左缘）和无纹理块的大部分已被剔为黑色（无效），保留下来的视差更干净。代价是全图有效率从 91.8% 降到 88.6%，但保留像素的质量大幅提升——MAE 从 0.362 px 改善到 0.134 px、坏点率从 3.93% 压到 1.26%。可靠性检查不创造精度，它只是诚实地把”我不知道”的地方标出来，这在工业上往往比一个看似稠密、实则掺假的视差图有用得多。</p>
+<p><a href="#fig-sv-checked" class="quarto-xref">图&nbsp;<span>31.5</span></a> 是校验后的视差图：遮挡带（近物左缘）和无纹理块的大部分已被剔为黑色（无效），保留下来的视差更干净。代价是全图有效率从 91.8% 降到 88.6%，但保留像素的质量大幅提升——MAE 从 0.362 px 改善到 0.134 px、坏点率从 3.93% 压到 1.26%。可靠性检查不创造精度，它只是诚实地把”我不知道”的地方标出来，这在工业上往往比一个看似稠密、实则掺假的视差图有用得多。</p>
 <div id="fig-sv-checked" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-checked-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_checked.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;31.4: 左右一致性检查后的视差图。遮挡带与无纹理块被剔为黑色（无效）；保留像素的 MAE 从 0.362 px 降到 0.134 px。把”无法可靠测量”的区域如实标出，是立体视觉走向工程可用的关键一步。"><img src="figures/stereo_vision/disp_checked.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/disp_checked.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="图&nbsp;31.5: 左右一致性检查后的视差图。遮挡带与无纹理块被剔为黑色（无效）；保留像素的 MAE 从 0.362 px 降到 0.134 px。把”无法可靠测量”的区域如实标出，是立体视觉走向工程可用的关键一步。"><img src="figures/stereo_vision/disp_checked.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-checked-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;31.4: 左右一致性检查后的视差图。遮挡带与无纹理块被剔为黑色（无效）；保留像素的 MAE 从 0.362 px 降到 0.134 px。把”无法可靠测量”的区域如实标出，是立体视觉走向工程可用的关键一步。
+图&nbsp;31.5: 左右一致性检查后的视差图。遮挡带与无纹理块被剔为黑色（无效）；保留像素的 MAE 从 0.362 px 降到 0.134 px。把”无法可靠测量”的区域如实标出，是立体视觉走向工程可用的关键一步。
 </figcaption>
 </figure>
 </div>
-<p>最能说明问题的是右下角那块 90×90 px 的<strong>无纹理块</strong>——它是刻意设计的失效区。<a href="#fig-sv-raw" class="quarto-xref">图&nbsp;<span>31.3</span></a> 中它呈现一片杂乱的随机视差，而原始统计显示：这块区域原始有效率高达 100%、却有 82.2% 是坏点。原因很简单：均匀灰块上每个位置长得都一样，SAD 代价曲线在整个搜索范围内近乎平坦，赢家通吃挑出的”最小值”纯粹由传感噪声决定，是个彻头彻尾的随机解。更值得玩味的是左右检查之后：无纹理块仅 43.3% 的像素存活，而存活者中仍有 82.5% 是坏点。也就是说，即便两次随机匹配”碰巧”对上了，对上的也仍是错的——<strong>无纹理，无立体</strong>。</p>
+<p>最能说明问题的是右下角那块 90×90 px 的<strong>无纹理块</strong>——它是刻意设计的失效区。<a href="#fig-sv-raw" class="quarto-xref">图&nbsp;<span>31.4</span></a> 中它呈现一片杂乱的随机视差，而原始统计显示：这块区域原始有效率高达 100%、却有 82.2% 是坏点。原因很简单：均匀灰块上每个位置长得都一样，SAD 代价曲线在整个搜索范围内近乎平坦，赢家通吃挑出的”最小值”纯粹由传感噪声决定，是个彻头彻尾的随机解。更值得玩味的是左右检查之后：无纹理块仅 43.3% 的像素存活，而存活者中仍有 82.5% 是坏点。也就是说，即便两次随机匹配”碰巧”对上了，对上的也仍是错的——<strong>无纹理，无立体</strong>。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>无纹理块的教训直接解释了 <a href="structured_light.html" class="quarto-xref"><span>章节 32</span></a> 主动投纹理的动机：既然被动双目在无纹理表面无能为力，那就主动往场景上投射一片人造的随机散斑或编码条纹，人为制造出可供匹配的纹理。这也是”主动双目”传感器的核心思路——双目的几何框架不变，只是用投影仪补上了纹理这一前提。</p>
 </div></div></section>
 <section id="sec-sv-refinement" class="level2" data-number="31.4">
 <h2 data-number="31.4" class="anchored" data-anchor-id="sec-sv-refinement"><span class="header-section-number">31.4</span> 亚像素与窗口</h2>
-<p>整数视差的量化条带（<a href="#fig-sv-raw" class="quarto-xref">图&nbsp;<span>31.3</span></a>）来自赢家通吃只能取整。补救办法与 <a href="geometric_primitives.html" class="quarto-xref"><span>章节 14</span></a>、<a href="caliper_measurement.html" class="quarto-xref"><span>章节 20</span></a> 中的亚像素边缘定位如出一辙：在代价最小的整数视差 <span class="math inline">\(d_0\)</span> 处，取它与左右邻 <span class="math inline">\(d_0\pm1\)</span> 的三个代价值 <span class="math inline">\(C_{-1},C_0,C_{+1}\)</span> 做<strong>抛物线插值</strong>，抛物线顶点相对 <span class="math inline">\(d_0\)</span> 的偏移为</p>
+<p>整数视差的量化条带（<a href="#fig-sv-raw" class="quarto-xref">图&nbsp;<span>31.4</span></a>）来自赢家通吃只能取整。补救办法与 <a href="geometric_primitives.html" class="quarto-xref"><span>章节 14</span></a>、<a href="caliper_measurement.html" class="quarto-xref"><span>章节 20</span></a> 中的亚像素边缘定位如出一辙：在代价最小的整数视差 <span class="math inline">\(d_0\)</span> 处，取它与左右邻 <span class="math inline">\(d_0\pm1\)</span> 的三个代价值 <span class="math inline">\(C_{-1},C_0,C_{+1}\)</span> 做<strong>抛物线插值</strong>，抛物线顶点相对 <span class="math inline">\(d_0\)</span> 的偏移为</p>
 <p><span id="eq-sv-subpix"><span class="math display">\[
 \delta = \frac{C_{-1}-C_{+1}}{2\,(C_{-1}-2C_0+C_{+1})},
 \tag{31.3}\]</span></span></p>
@@ -928,7 +939,7 @@ Z = \frac{fB}{d}.
 </div>
 </figure>
 </div>
-<p>读这张表要分区域看。整体 MAE 随窗口增大而下降（0.336 → 0.251），因为大窗压噪更狠；可<strong>边缘环</strong>（方盒边界两侧各 12 px）的坏点率却反向恶化（3.95% → 5.17%）——这就是<strong>边缘流血（edge bleeding）</strong>：大窗在前景边缘外侧把背景像素也算了进来，于是边缘被前景”撑胖”。<a href="#fig-sv-window" class="quarto-xref">图&nbsp;<span>31.5</span></a> 对比 5×5 与 21×21 两个极端：win5 噪点多、边缘锐利，win21 平滑干净但方盒、斜坡的轮廓明显膨胀。有意思的是无纹理坏点率从 win5 的 90.5% 降到 65.5%——大窗把外部相邻的纹理也借了进来，给原本无解的灰块凑出了一点可匹配的内容，但这是借来的、不可信的。</p>
+<p>读这张表要分区域看。整体 MAE 随窗口增大而下降（0.336 → 0.251），因为大窗压噪更狠；可<strong>边缘环</strong>（方盒边界两侧各 12 px）的坏点率却反向恶化（3.95% → 5.17%）——这就是<strong>边缘流血（edge bleeding）</strong>：大窗在前景边缘外侧把背景像素也算了进来，于是边缘被前景”撑胖”。<a href="#fig-sv-window" class="quarto-xref">图&nbsp;<span>31.6</span></a> 对比 5×5 与 21×21 两个极端：win5 噪点多、边缘锐利，win21 平滑干净但方盒、斜坡的轮廓明显膨胀。有意思的是无纹理坏点率从 win5 的 90.5% 降到 65.5%——大窗把外部相邻的纹理也借了进来，给原本无解的灰块凑出了一点可匹配的内容，但这是借来的、不可信的。</p>
 <div id="fig-sv-window" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-window-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -937,7 +948,7 @@ Z = \frac{fB}{d}.
 <div id="fig-sv-window-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-sv-window-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_win5.png" class="lightbox" data-gallery="fig-sv-window" title="图&nbsp;31.5&nbsp;(a): 5×5 窗口（噪点多、边缘锐利）"><img src="figures/stereo_vision/disp_win5.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
+<a href="figures/stereo_vision/disp_win5.png" class="lightbox" data-gallery="fig-sv-window" title="图&nbsp;31.6&nbsp;(a): 5×5 窗口（噪点多、边缘锐利）"><img src="figures/stereo_vision/disp_win5.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-sv-window-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) 5×5 窗口（噪点多、边缘锐利）
@@ -949,7 +960,7 @@ Z = \frac{fB}{d}.
 <div id="fig-sv-window-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-sv-window-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_win21.png" class="lightbox" data-gallery="fig-sv-window" title="图&nbsp;31.5&nbsp;(b): 21×21 窗口（平滑、但前景增胖）"><img src="figures/stereo_vision/disp_win21.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
+<a href="figures/stereo_vision/disp_win21.png" class="lightbox" data-gallery="fig-sv-window" title="图&nbsp;31.6&nbsp;(b): 21×21 窗口（平滑、但前景增胖）"><img src="figures/stereo_vision/disp_win21.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-sv-window-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) 21×21 窗口（平滑、但前景增胖）
@@ -960,7 +971,7 @@ Z = \frac{fB}{d}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-window-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;31.5: 窗口尺寸的两难。小窗保边缘但抗噪差；大窗平滑但边缘流血，方盒与斜坡轮廓可见膨胀。窗口尺寸没有万能值，需按”测量精度 vs 边缘保真”按场景折中。
+图&nbsp;31.6: 窗口尺寸的两难。小窗保边缘但抗噪差；大窗平滑但边缘流血，方盒与斜坡轮廓可见膨胀。窗口尺寸没有万能值，需按”测量精度 vs 边缘保真”按场景折中。
 </figcaption>
 </figure>
 </div>
@@ -968,14 +979,14 @@ Z = \frac{fB}{d}.
 </section>
 <section id="sec-sv-depth" class="level2" data-number="31.5">
 <h2 data-number="31.5" class="anchored" data-anchor-id="sec-sv-depth"><span class="header-section-number">31.5</span> 深度重建</h2>
-<p>有了可靠的视差图，套用 <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> 逐像素 <span class="math inline">\(Z=fB/d\)</span> 即得深度图（<a href="#fig-sv-depth" class="quarto-xref">图&nbsp;<span>31.6</span></a>）。这张图的本质是一幅 <strong>2.5D 距离图</strong>——它记录的是从相机看出去每个像素方向上最近表面的距离，而非完整的三维模型（背面、被遮挡处没有数据），与 <a href="3d_imaging_overview.html" class="quarto-xref"><span>章节 30</span></a> 对 2.5D 的界定一致。要进一步得到度量三维点，还需用相机内参把每个 <span class="math inline">\((x,y,Z)\)</span> 反投影成 <span class="math inline">\((X,Y,Z)\)</span>，那就进入了 <a href="point_cloud_basics.html" class="quarto-xref"><span>章节 37</span></a> 的点云领域。</p>
+<p>有了可靠的视差图，套用 <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> 逐像素 <span class="math inline">\(Z=fB/d\)</span> 即得深度图（<a href="#fig-sv-depth" class="quarto-xref">图&nbsp;<span>31.7</span></a>）。这张图的本质是一幅 <strong>2.5D 距离图</strong>——它记录的是从相机看出去每个像素方向上最近表面的距离，而非完整的三维模型（背面、被遮挡处没有数据），与 <a href="3d_imaging_overview.html" class="quarto-xref"><span>章节 30</span></a> 对 2.5D 的界定一致。要进一步得到度量三维点，还需用相机内参把每个 <span class="math inline">\((x,y,Z)\)</span> 反投影成 <span class="math inline">\((X,Y,Z)\)</span>，那就进入了 <a href="point_cloud_basics.html" class="quarto-xref"><span>章节 37</span></a> 的点云领域。</p>
 <div id="fig-sv-depth" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/depth.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="图&nbsp;31.6: 由视差图经 Z=fB/d 转换的深度图（近亮远暗）。这是一幅 2.5D 距离图：只记录每个视线方向上最近表面的距离。方盒重建高度 200.1 mm（真值 200）。"><img src="figures/stereo_vision/depth.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/depth.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="图&nbsp;31.7: 由视差图经 Z=fB/d 转换的深度图（近亮远暗）。这是一幅 2.5D 距离图：只记录每个视线方向上最近表面的距离。方盒重建高度 200.1 mm（真值 200）。"><img src="figures/stereo_vision/depth.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;31.6: 由视差图经 <span class="math inline">\(Z=fB/d\)</span> 转换的深度图（近亮远暗）。这是一幅 2.5D 距离图：只记录每个视线方向上最近表面的距离。方盒重建高度 200.1 mm（真值 200）。
+图&nbsp;31.7: 由视差图经 <span class="math inline">\(Z=fB/d\)</span> 转换的深度图（近亮远暗）。这是一幅 2.5D 距离图：只记录每个视线方向上最近表面的距离。方盒重建高度 200.1 mm（真值 200）。
 </figcaption>
 </figure>
 </div>
@@ -1472,7 +1483,7 @@ Steger, Carsten, Markus Ulrich, 和 Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

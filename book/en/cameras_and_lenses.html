@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Machine Vision Algorithms: Principles and Industrial Practice</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-cl-scivision" id="toc-sec-cl-scivision" class="nav-link" data-scroll-target="#sec-cl-scivision"><span class="header-section-number">3.5</span> SciVision Implementation</a></li>
   <li><a href="#sec-cl-summary" id="toc-sec-cl-summary" class="nav-link" data-scroll-target="#sec-cl-summary"><span class="header-section-number">3.6</span> Summary</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -776,6 +777,16 @@ window.Quarto = {
 
 <p>However ingenious the algorithms in a machine vision system may be, they only ever process the image the camera hands over. At the very top of the algorithmic chain sits the optics: the moment light passes through the lens and lands on the sensor, the upper bound on image quality is already fixed — insufficient contrast, smeared detail, motion blur, perspective distortion: none of these defects can be truly repaired by any downstream algorithm. Spending money and thought on choosing the right camera and lens is usually a far better deal than “enhancing” the image in software after the fact.</p>
 <p>This chapter does three things. First, we establish the pinhole imaging model and derive the selection calculations that link focal length, working distance, and field of view. Next, we discuss the key engineering concepts on the sensor and lens side — pixels, shutters, depth of field, and telecentricity. Finally, we answer a question that gets asked on the production line every single day: <strong>can “sharp” be turned into a number?</strong> We will present two families of focus measures, compare their merits with a set of real experiments, and explain how autofocus “climbs the hill” along the resulting curve.</p>
+<div id="fig-cl-workstation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cl-workstation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/cameras_and_lenses/workstation_real.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;3.1: A real industrial vision inspection station: a 3D camera/projector unit mounted vertically above the workpiece, projecting structured illumination onto the part below."><img src="figures/cameras_and_lenses/workstation_real.jpg" class="img-fluid figure-img" style="width:62.0%"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-workstation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3.1: A real industrial vision inspection station: a 3D camera/projector unit mounted vertically above the workpiece, projecting structured illumination onto the part below.
+</figcaption>
+</figure>
+</div>
 <section id="sec-cl-pinhole" class="level2 page-columns page-full" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sec-cl-pinhole"><span class="header-section-number">3.1</span> The Pinhole Model and Imaging Geometry</h2>
 <p>The simplest and most useful camera model is the <strong>pinhole model</strong>: all rays pass through an ideal small aperture and form an inverted image on an image plane at distance <span class="math inline">\(f\)</span> behind it. Let a point in space have coordinates <span class="math inline">\((X, Y, Z)\)</span> in the camera frame (<span class="math inline">\(Z\)</span> being the distance along the optical axis); its image-point coordinates are</p>
@@ -827,18 +838,18 @@ S_{\mathrm{grad}} = \frac{1}{NM}\sum_{n,m} \Big( G_x[n,m]^{2} + G_y[n,m]^{2} \Bi
 S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qquad \bar g = \frac{1}{NM}\sum_{n,m} g[n,m].
 \]</span></p>
 <p>Blur is a form of averaging: it squeezes gray values toward the mean, and the variance drops accordingly — it is the fastest to compute, but what it measures is <strong>global contrast</strong>, not detail. Which of the two is better? Let the experiments speak.</p>
-<p>We synthesize a 480×360 test scene (<a href="#fig-cl-scene" class="quarto-xref">Figure&nbsp;<span>3.1</span></a>): the top row holds four groups of vertical stripes with periods of 2, 4, 6, and 8 px, the equivalent of a simple resolution chart; the middle row holds a 4 px checkerboard and a block of random speckle simulating text-like texture; the bottom row holds a dark rectangle providing step edges and a diagonal black-and-white edge; in addition, two bright lines 1 px wide run across the frame. From the finest 1 px structures to the coarsest large light-and-dark blocks, every spatial scale is represented.</p>
+<p>We synthesize a 480×360 test scene (<a href="#fig-cl-scene" class="quarto-xref">Figure&nbsp;<span>3.2</span></a>): the top row holds four groups of vertical stripes with periods of 2, 4, 6, and 8 px, the equivalent of a simple resolution chart; the middle row holds a 4 px checkerboard and a block of random speckle simulating text-like texture; the bottom row holds a dark rectangle providing step edges and a diagonal black-and-white edge; in addition, two bright lines 1 px wide run across the frame. From the finest 1 px structures to the coarsest large light-and-dark blocks, every spatial scale is represented.</p>
 <div id="fig-cl-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;3.1: Synthetic test scene (480×360). Top row: four groups of vertical stripes with periods of 2/4/6/8 px; middle row: a 4 px checkerboard and a text-like speckle block; bottom row: a step-edge dark rectangle and a diagonal edge; one horizontal and one vertical 1 px bright line run across the frame."><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;3.2: Synthetic test scene (480×360). Top row: four groups of vertical stripes with periods of 2/4/6/8 px; middle row: a 4 px checkerboard and a text-like speckle block; bottom row: a step-edge dark rectangle and a diagonal edge; one horizontal and one vertical 1 px bright line run across the frame."><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3.1: Synthetic test scene (480×360). Top row: four groups of vertical stripes with periods of 2/4/6/8 px; middle row: a 4 px checkerboard and a text-like speckle block; bottom row: a step-edge dark rectangle and a diagonal edge; one horizontal and one vertical 1 px bright line run across the frame.
+Figure&nbsp;3.2: Synthetic test scene (480×360). Top row: four groups of vertical stripes with periods of 2/4/6/8 px; middle row: a 4 px checkerboard and a text-like speckle block; bottom row: a step-edge dark rectangle and a diagonal edge; one horizontal and one vertical 1 px bright line run across the frame.
 </figcaption>
 </figure>
 </div>
-<p>We then simulate progressive defocus with Gaussian blur (a real defocus spot is approximately a uniform disk of confusion; the Gaussian is its smooth first-order approximation — see <a href="spatial_filtering.html" class="quarto-xref"><span>Chapter 6</span></a> for the filter itself), with <span class="math inline">\(\sigma\)</span> taking the seven levels 0, 0.8, 1.6, 2.4, 3.2, 4.8, 6.4, and the kernel size chosen as the odd number near <span class="math inline">\(K \approx 6\sigma\)</span>. <a href="#fig-cl-defocus" class="quarto-xref">Figure&nbsp;<span>3.2</span></a> shows two of the levels: at <span class="math inline">\(\sigma=2.4\)</span>, the fine stripe groups with periods of 2 px and 4 px have completely melted into uniform gray blocks — that detail is gone for good — while the coarse stripes, the rectangle, and the diagonal edge survive; at <span class="math inline">\(\sigma=6.4\)</span>, all stripes and the checkerboard are wiped flat, and only large patches of light and dark remain.</p>
+<p>We then simulate progressive defocus with Gaussian blur (a real defocus spot is approximately a uniform disk of confusion; the Gaussian is its smooth first-order approximation — see <a href="spatial_filtering.html" class="quarto-xref"><span>Chapter 6</span></a> for the filter itself), with <span class="math inline">\(\sigma\)</span> taking the seven levels 0, 0.8, 1.6, 2.4, 3.2, 4.8, 6.4, and the kernel size chosen as the odd number near <span class="math inline">\(K \approx 6\sigma\)</span>. <a href="#fig-cl-defocus" class="quarto-xref">Figure&nbsp;<span>3.3</span></a> shows two of the levels: at <span class="math inline">\(\sigma=2.4\)</span>, the fine stripe groups with periods of 2 px and 4 px have completely melted into uniform gray blocks — that detail is gone for good — while the coarse stripes, the rectangle, and the diagonal edge survive; at <span class="math inline">\(\sigma=6.4\)</span>, all stripes and the checkerboard are wiped flat, and only large patches of light and dark remain.</p>
 <div id="fig-cl-defocus" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -847,7 +858,7 @@ Figure&nbsp;3.1: Synthetic test scene (480×360). Top row: four groups of vertic
 <div id="fig-cl-defocus-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cl-defocus-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/defocus_mid.png" class="lightbox" data-gallery="fig-cl-defocus" title="Figure&nbsp;3.2&nbsp;(a): Moderate defocus (\sigma=2.4)"><img src="figures/cameras_and_lenses/defocus_mid.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
+<a href="figures/cameras_and_lenses/defocus_mid.png" class="lightbox" data-gallery="fig-cl-defocus" title="Figure&nbsp;3.3&nbsp;(a): Moderate defocus (\sigma=2.4)"><img src="figures/cameras_and_lenses/defocus_mid.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cl-defocus-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) Moderate defocus (<span class="math inline">\(\sigma=2.4\)</span>)
@@ -859,7 +870,7 @@ Figure&nbsp;3.1: Synthetic test scene (480×360). Top row: four groups of vertic
 <div id="fig-cl-defocus-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cl-defocus-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/defocus_heavy.png" class="lightbox" data-gallery="fig-cl-defocus" title="Figure&nbsp;3.2&nbsp;(b): Heavy defocus (\sigma=6.4)"><img src="figures/cameras_and_lenses/defocus_heavy.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
+<a href="figures/cameras_and_lenses/defocus_heavy.png" class="lightbox" data-gallery="fig-cl-defocus" title="Figure&nbsp;3.3&nbsp;(b): Heavy defocus (\sigma=6.4)"><img src="figures/cameras_and_lenses/defocus_heavy.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cl-defocus-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) Heavy defocus (<span class="math inline">\(\sigma=6.4\)</span>)
@@ -870,11 +881,11 @@ Figure&nbsp;3.1: Synthetic test scene (480×360). Top row: four groups of vertic
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3.2: Two defocus levels simulated by Gaussian blur. (a) <span class="math inline">\(\sigma=2.4\)</span>: the 2/4 px fine stripe groups have melted into gray blocks, while the coarse stripes and large structures remain; (b) <span class="math inline">\(\sigma=6.4\)</span>: all detail is gone, leaving only large patches of light and dark.
+Figure&nbsp;3.3: Two defocus levels simulated by Gaussian blur. (a) <span class="math inline">\(\sigma=2.4\)</span>: the 2/4 px fine stripe groups have melted into gray blocks, while the coarse stripes and large structures remain; (b) <span class="math inline">\(\sigma=6.4\)</span>: all detail is gone, leaving only large patches of light and dark.
 </figcaption>
 </figure>
 </div>
-<p>For each blur level we compute both scores and normalize them to 1 at <span class="math inline">\(\sigma=0\)</span>; the results are given in <a href="#tbl-cl-focus" class="quarto-xref">Table&nbsp;<span>3.1</span></a> and <a href="#fig-cl-curve" class="quarto-xref">Figure&nbsp;<span>3.3</span></a>.</p>
+<p>For each blur level we compute both scores and normalize them to 1 at <span class="math inline">\(\sigma=0\)</span>; the results are given in <a href="#tbl-cl-focus" class="quarto-xref">Table&nbsp;<span>3.1</span></a> and <a href="#fig-cl-curve" class="quarto-xref">Figure&nbsp;<span>3.4</span></a>.</p>
 <div id="tbl-cl-focus" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -933,10 +944,10 @@ Table&nbsp;3.1: Normalized scores of the two focus measures versus blur level (r
 <div id="fig-cl-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;3.3: Defocus response curves of the two focus measures (horizontal axis: blur \sigma; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method falls to 0.105 while the variance method plateaus at about 0.41."><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;3.4: Defocus response curves of the two focus measures (horizontal axis: blur \sigma; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method falls to 0.105 while the variance method plateaus at about 0.41."><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3.3: Defocus response curves of the two focus measures (horizontal axis: blur <span class="math inline">\(\sigma\)</span>; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method falls to 0.105 while the variance method plateaus at about 0.41.
+Figure&nbsp;3.4: Defocus response curves of the two focus measures (horizontal axis: blur <span class="math inline">\(\sigma\)</span>; vertical axis: normalized score; black: gradient method, gray: variance method). Both curves decrease strictly monotonically, but the gradient method falls to 0.105 while the variance method plateaus at about 0.41.
 </figcaption>
 </figure>
 </div>
@@ -1460,7 +1471,7 @@ Szeliski, Richard. 2022. <em>Computer Vision: Algorithms and Applications</em>. 
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

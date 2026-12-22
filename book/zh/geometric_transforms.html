@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-geo-scivision" id="toc-sec-geo-scivision" class="nav-link" data-scroll-target="#sec-geo-scivision"><span class="header-section-number">10.6</span> SciVision 实现</a></li>
   <li><a href="#sec-geo-summary" id="toc-sec-geo-summary" class="nav-link" data-scroll-target="#sec-geo-summary"><span class="header-section-number">10.7</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -776,14 +777,14 @@ window.Quarto = {
 
 
 <p>产线上的工件不会每次都以同样的位置、同样的角度出现在视野里：振动盘送料有姿态散布，托盘定位有机械间隙，贴片机的吸嘴还会带来旋转偏差。定位补正要把图像”转正”再测量，多相机拼接要把几幅图像对齐到同一坐标系，模板匹配前常常要把图像缩放到合适的分辨率——这些任务的共同内核都是<strong>几何变换（geometric transformation）</strong>：把图像从一个坐标系搬到另一个坐标系。这件事看似只是”挪一挪、转一转”，实则隐藏着两个必须分开回答的问题：<strong>坐标怎么映射</strong>——这是矩阵的事；<strong>新像素值从哪来</strong>——这是插值的事。答错任何一个，图像就会出现空洞、锯齿或不知不觉的模糊，而模糊正是测量精度的天敌。</p>
-<p>本章的实验使用 <a href="#fig-geo-scene" class="quarto-xref">图&nbsp;<span>10.1</span></a> 所示的 480×360 合成场景。它的每一种结构都是故意”难为”几何变换的：左上角的类文本小块考验细节保持，三根 1 px 亮横线与三根 1 px 暗竖线考验细线存活，一条 1 px 对角线考验斜向结构，中央 80×80 的 2 px 棋盘格是对重采样最敏感的高频图案，右上的圆环则用来观察边缘的光滑程度。</p>
+<p>本章的实验使用 <a href="#fig-geo-scene" class="quarto-xref">图&nbsp;<span>10.1</span></a> 所示的 480×360 真实工业采集样图（<code>sample/metal_dpm.png</code>）：机加工金属壳体表面带有激光镭雕 DataMatrix 二维码、斜槽、螺孔与精密倒角。它的每一种真实工业结构都在直接考验几何变换：DataMatrix 密集黑白码元类似高频率棋盘格，对插值与重采样极其敏感；金属喷砂质感与倒角弧线则直观暴露锯齿、糊化与混叠。</p>
 <div id="fig-geo-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-geo-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/geometric_transforms/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;10.1: 本章测试场景（480×360）：类文本块、1 px 细线三联（横/竖）、1 px 对角线、中央 2 px 棋盘格与圆环，全部是对插值与重采样敏感的细结构。"><img src="figures/geometric_transforms/scene.png" class="img-fluid figure-img"></a>
+<a href="figures/geometric_transforms/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;10.1: 本章测试场景（sample/metal_dpm.png，480×360 实拍灰度）：机加工金属壳体上的激光镭雕 DataMatrix 二维码、斜槽、螺孔与倒角边，全部是对插值与重采样敏感的真实工业细结构。"><img src="figures/geometric_transforms/scene.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-geo-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;10.1: 本章测试场景（480×360）：类文本块、1 px 细线三联（横/竖）、1 px 对角线、中央 2 px 棋盘格与圆环，全部是对插值与重采样敏感的细结构。
+图&nbsp;10.1: 本章测试场景（<code>sample/metal_dpm.png</code>，480×360 实拍灰度）：机加工金属壳体上的激光镭雕 DataMatrix 二维码、斜槽、螺孔与倒角边，全部是对插值与重采样敏感的真实工业细结构。
 </figcaption>
 </figure>
 </div>
@@ -816,7 +817,7 @@ A=\begin{bmatrix}a_{11}&amp;a_{12}&amp;t_x\\ a_{21}&amp;a_{22}&amp;t_y\\ 0&amp;0
 f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 \]</span></p>
 <p>其中 <span class="math inline">\(f_{00},f_{10},f_{01},f_{11}\)</span> 是左上、右上、左下、右下四个邻居。它输出连续过渡的灰度，本质上是一次轻微的局部平滑。</p>
-<p>两者差多少？我们把测试场景分别用手写逆映射的最近邻与双线性各旋转 17°（两套代码除采样方式外完全相同），结果见 <a href="#fig-geo-rot17" class="quarto-xref">图&nbsp;<span>10.2</span></a>；再把中央棋盘格区域裁出并放大 4 倍逐像素观看，见 <a href="#fig-geo-zoom" class="quarto-xref">图&nbsp;<span>10.3</span></a>。</p>
+<p>两者差多少？我们把测试场景分别用手写逆映射的最近邻与双线性各旋转 17°（两套代码除采样方式外完全相同），结果见 <a href="#fig-geo-rot17" class="quarto-xref">图&nbsp;<span>10.2</span></a>；再把旋转后的 DataMatrix 细格区域裁出并放大 4 倍逐像素观看，见 <a href="#fig-geo-zoom" class="quarto-xref">图&nbsp;<span>10.3</span></a>。</p>
 <div id="fig-geo-rot17" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-geo-rot17-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -883,11 +884,11 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-geo-zoom-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;10.3: 中央棋盘格区域裁剪后放大 4 倍。最近邻结果锯齿明显，2 px 棋盘格的黑白格被位置量化打得错乱不堪；双线性结果边缘平滑，棋盘格过渡成规则的灰调。
+图&nbsp;10.3: 旋转后的 DataMatrix 二维码区域裁剪并放大 4 倍。最近邻结果锯齿明显，码元边缘被位置量化打成阶梯状碎块；双线性结果边缘过渡平滑，码元几何形状更规整。
 </figcaption>
 </figure>
 </div>
-<p>差别一目了然：最近邻的旋转结果布满锯齿，2 px 棋盘格因为每个输出像素”跳”到最近的源像素，黑白格错乱成不规则的碎块；双线性的结果边缘平滑、几何形状规整，代价是引入了原图中不存在的中间灰度，细结构略微变软。</p>
+<p>差别一目了然：最近邻的旋转结果布满锯齿，DataMatrix 码元边缘因为每个输出像素”跳”到最近的源像素而呈阶梯状错位；双线性的结果边缘平滑、几何形状规整，代价是引入了原图中不存在的中间灰度，细结构略微变软。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p><strong>插值方式的选择法则</strong>：测量任务（边缘定位、卡尺、配准）用双线性或更高阶插值，避免最近邻的位置量化伤害亚像素精度；<strong>二值掩膜、标签图必须用最近邻</strong>——双线性会在 0 与 255 之间插出大量中间灰度值，掩膜就不再是掩膜了。</p>
@@ -926,14 +927,14 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-geo-accum-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;10.4: 累积重采样实验。(a) 36 次 10° 双线性旋转后”回到原位”的图像：2 px 棋盘格糊成一块均匀的灰斑，1 px 细线几乎消失，文本块只剩圆润的影子，四角则被旋转裁剪成黑色；(b) 差值图：中央结构处差异清晰可见，四角的大片亮区来自画幅裁剪。
+图&nbsp;10.4: 累积重采样实验。(a) 36 次 10° 双线性旋转后”回到原位”的图像：DataMatrix 码元糊成一团难以解码的灰斑，金属喷砂纹理与倒角锐边全部失焦，四角则被旋转裁剪成黑色；(b) 差值图：中央高频纹理与码元处差异显著，四角的大片亮区来自画幅裁剪。
 </figcaption>
 </figure>
 </div>
-<p>位置确实回去了，图像却面目全非：2 px 棋盘格彻底糊成一块均匀的灰色，1 px 细线只剩若有若无的痕迹，文本块的棱角全部圆掉。定量地看，在中央半径 170 px 的圆盘内（避开角部裁剪区），36 次旋转后的图像与原图的平均绝对差 MAD 高达 <strong>10.78</strong> 个灰度级；作为对照，<strong>单步旋转 360°</strong>（数学上的恒等变换）的 MAD 是 <strong>0.0000</strong>——圆盘内一个字节都没变。用 SDK 的旋转接口链式调用 36 次得到 10.77，与手写实现吻合，说明这不是某个实现的缺陷，而是重采样本身的性质：<strong>每一次重采样都是一次不可逆的信息损失</strong>。</p>
+<p>位置确实回去了，图像却面目全非：DataMatrix 二维码彻底糊成一片无法解码的灰斑，金属壳体的喷砂颗粒与锐利倒角全部被磨圆。定量地看，在中央半径 170 px 的圆盘内（避开角部裁剪区），36 次旋转后的图像与原图的平均绝对差 MAD 高达 <strong>18.74</strong> 个灰度级；作为对照，<strong>单步旋转 360°</strong>（数学上的恒等变换）在圆盘内的 MAD 是 <strong>0.0000</strong>——圆盘内一个字节都没变。用 SDK 的旋转接口链式调用 36 次得到 <strong>18.75</strong>，与手写实现几乎完全一致，说明这不是某个实现的缺陷，而是重采样本身的性质：<strong>每一次重采样都是一次不可逆的信息损失</strong>。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
-<p>全幅 MAD 是 78.57，远大于圆盘内的 10.78——它被角部裁剪主导：<code>isChangeSize=false</code> 时画幅不变，每次旋转都把四角转出画幅、用填充色补上，36 次之后中央只剩一个内切圆盘。统计误差时务必把这部分剔除，否则量到的是裁剪而不是插值。</p>
+<p>全幅 MAD 是 43.32，远大于圆盘内的 18.74——它被角部裁剪主导：<code>isChangeSize=false</code> 时画幅不变，每次旋转都把四角转出画幅、用填充色补上，36 次之后中央只剩一个内切圆盘。统计误差时务必把这部分剔除，否则量到的是裁剪而不是插值。</p>
 </div></div><p>由此得到本章最重要的一条工程纪律：<strong>变换矩阵在数学上随便结合，图像上绝不要分步执行</strong>。需要”先平移、再旋转、再缩放”时，把三个矩阵在代码里乘成一个，再做<strong>唯一一次</strong>逆映射重采样——结果与分三步在数学上等价，在图像质量上却天差地别。</p>
 <p>角部裁剪本身也是个要注意的语义问题：旋转接口的 <code>isChangeSize</code> 参数决定输出画幅是否扩大以容纳旋转后的整个外接矩形。取 <code>false</code> 时画幅与原图相同，四角内容被截掉、空出的区域用指定颜色填充；取 <code>true</code> 时内容无损但画幅变大、后续 ROI 坐标全部失效。补正类应用通常取 <code>false</code> 并确保被测区域落在安全圆盘内。</p>
 </section>
@@ -972,11 +973,11 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-geo-down4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;10.5: 降采样 ×4 对比。(a) 直接抽取：2 px 棋盘格混叠成一块纯暗色块，三根 1 px 亮线只随机”活”下来一根，圆环与对角线断成虚线；(b) 盒式预滤波后抽取：棋盘格正确地平均为中灰，三根细线全部保住——只是变淡了，这正是细线能量摊薄后的真实样子。
+图&nbsp;10.5: 降采样 ×4 对比。(a) 直接抽取：高频喷砂纹理与 DataMatrix 码元剧烈混叠，画面充满刺眼的虚假椒盐颗粒与断裂边缘；(b) 盒式预滤波后抽取：高频细节被诚实地平均成平滑灰度，码元轮廓与金属壳体结构清晰稳定、无伪影。
 </figcaption>
 </figure>
 </div>
-<p>直接抽取的结果触目惊心：2 px 棋盘格混叠成一块<strong>纯暗色块</strong>——抽样恰好每次都落在暗格上，高频图案伪装成了一个根本不存在的低频结构；三根一模一样的 1 px 亮线只”活”下来一根，另外两根恰好被抽样跳过，存亡完全取决于它们与抽样网格的相对位置；圆环和对角线断成虚线。预滤波后的结果则把所有结构都保了下来：棋盘格平均成中灰（这是它在低分辨率下唯一诚实的表示），三根细线全部可见，只是因能量摊薄而变淡。<strong>降采样必须预滤波</strong>——细线状缺陷的漏检，很多时候就源于缩略图流程里一次”省事”的直接抽取。</p>
+<p>直接抽取的结果触目惊心：金属表面的细密喷砂纹理和 DataMatrix 码元因为未经预滤波而产生严重混叠——抽样点随机落在亮斑或暗谷上，高频纹理伪装成了大幅闪烁的虚假粗颗粒，窄边与孔缘断成锯齿。预滤波后的结果则诚实得多：每个 4×4 区域的平均灰度稳定保留了壳体结构、斜槽与二维码整体反差，没有任何虚假高频噪点。<strong>降采样必须预滤波</strong>——缩略图匹配失败或细线状缺陷漏检，很多时候就源于流程里一次”省事”的直接抽取。</p>
 <p><code>Sampling</code> 提供 6 种插值模式，适用场景如下表。</p>
 <table class="caption-top table">
 <colgroup>
@@ -1027,7 +1028,7 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 </section>
 <section id="sec-geo-utility" class="level2" data-number="10.5">
 <h2 data-number="10.5" class="anchored" data-anchor-id="sec-geo-utility"><span class="header-section-number">10.5</span> 镜像、裁剪与拼接</h2>
-<p>还有几个常用的”整数级”几何操作，不涉及插值，按字节搬运像素，无信息损失。<strong>镜像（mirror）</strong>做水平（左右）、垂直（上下）翻转，常用于统一来自对称工位或经棱镜反射的图像方向。<strong>裁剪（cropping）</strong>把 ROI 区域抠成独立小图，用于减小后续处理的数据量。这里有一个必须记住的工程事实：SciVision 的 <code>GenRect1</code> 矩形 ROI 的右下角是<strong>排他</strong>端点——传入 (305,35)–(434,164) 得到的是 <strong>129×129</strong> 而非 130×130 的输出（<a href="#fig-geo-util" class="quarto-xref">图&nbsp;<span>10.6</span></a>）。按”包含两端”的直觉写代码，会系统性地丢掉最后一行一列。<strong>拼接（stitching）</strong>把多相机或多视场图像合成大图，SDK 用户手册 5.12 节提供了相应接口，本书不展开。</p>
+<p>还有几个常用的”整数级”几何操作，不涉及插值，按字节搬运像素，无信息损失。<strong>镜像（mirror）</strong>做水平（左右）、垂直（上下）翻转，常用于统一来自对称工位或经棱镜反射的图像方向。<strong>裁剪（cropping）</strong>把 ROI 区域抠成独立小图，用于减小后续处理的数据量。这里有一个必须记住的工程事实：SciVision 的 <code>GenRect1</code> 矩形 ROI 的右下角是<strong>排他</strong>端点——传入 (140,150)–(269,279) 裁剪 DataMatrix 区域，得到的是 <strong>129×129</strong> 而非 130×130 的输出（<a href="#fig-geo-util" class="quarto-xref">图&nbsp;<span>10.6</span></a>）。按”包含两端”的直觉写代码，会系统性地丢掉最后一行一列。<strong>拼接（stitching）</strong>把多相机或多视场图像合成大图，SDK 用户手册 5.12 节提供了相应接口，本书不展开。</p>
 <div id="fig-geo-util" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-geo-util-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1059,7 +1060,7 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-geo-util-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;10.6: 整数级几何操作。(a) 水平镜像：左右翻转，逐字节搬运、无插值；(b) 用排他端点 (305,35)–(434,164) 裁出的圆环区域，实际输出 129×129。
+图&nbsp;10.6: 整数级几何操作。(a) 水平镜像：左右翻转，逐字节搬运、无插值；(b) 用排他端点 (140,150)–(269,279) 裁出的 DataMatrix 区域，实际输出 129×129。
 </figcaption>
 </figure>
 </div>
@@ -1073,7 +1074,7 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">// 绕图像中心旋转 17°，画幅不变，平移量 (0,0)</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="dt">long</span> rc <span class="op">=</span> rot<span class="op">.</span>RotateShiftImage<span class="op">(</span>src<span class="op">,</span> fill<span class="op">,</span> <span class="fl">17.0</span><span class="bu">f</span><span class="op">,</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                               <span class="co">/*isChangeSize=*/</span><span class="kw">false</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="op">&amp;</span>dst<span class="op">);</span></span></code><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>参数依次为：输入图像、填充色、旋转角（度）、<code>isChangeSize</code>（是否扩大画幅容纳整幅旋转结果，语义见 <a href="#sec-geo-resample" class="quarto-xref"><span>小节 10.3</span></a>）、x/y 方向平移量、输出图像。有两个实测事实必须知道。其一，<strong>该接口不暴露插值方式参数</strong>。我们把 SDK 传 +17° 的旋转结果与手写实现的 <strong>−17°</strong> 旋转对比（SDK 的正角方向与教科书约定相反，见其二；取负角才是同一几何变换；统计范围为中央半径 170 圆盘内）：与手写双线性 −17° 的 MAD 为 <strong>1.05</strong>，与手写最近邻 −17° 的 MAD 为 <strong>3.90</strong>——证明其内部是双线性一类的平滑插值，可放心用于测量链路；也因此，本章的最近邻/双线性对比实验是用手写逆映射实现的（SDK 不暴露最近邻模式）。其二，<strong>正角的旋转方向与常见的逆时针约定相反</strong>：同一个 +17° 传给 SDK 与传给按教科书约定实现的代码，转出来的方向相反。从 OpenCV 等库迁移代码时务必先用一幅非对称图像核对方向，再确定角度的符号。</p>
+<p>参数依次为：输入图像、填充色、旋转角（度）、<code>isChangeSize</code>（是否扩大画幅容纳整幅旋转结果，语义见 <a href="#sec-geo-resample" class="quarto-xref"><span>小节 10.3</span></a>）、x/y 方向平移量、输出图像。有两个实测事实必须知道。其一，<strong>该接口不暴露插值方式参数</strong>。我们把 SDK 传 +17° 的旋转结果与手写实现的 <strong>−17°</strong> 旋转对比（SDK 的正角方向与教科书约定相反，见其二；取负角才是同一几何变换；统计范围为中央半径 170 圆盘内）：与手写双线性 −17° 的 MAD 为 <strong>10.46</strong>，明显小于手写最近邻 −17° 的 <strong>13.62</strong>（而与 +17° 对比高达 58.25，印证方向相反）——证明其内部是平滑插值类实现，可放心用于测量链路；也因此，本章的最近邻/双线性对比实验是用手写逆映射实现的（SDK 不暴露最近邻模式）。其二，<strong>正角的旋转方向与常见的逆时针约定相反</strong>：同一个 +17° 传给 SDK 与传给按教科书约定实现的代码，转出来的方向相反。从 OpenCV 等库迁移代码时务必先用一幅非对称图像核对方向，再确定角度的符号。</p>
 <p>缩放、镜像与裁剪的调用如下：</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvSampling smp<span class="op">;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>SciImage down<span class="op">;</span></span>
@@ -1082,11 +1083,11 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvMirror mir<span class="op">;</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>SciImage flipped<span class="op">;</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>mir<span class="op">.</span>Mirror<span class="op">(</span>src<span class="op">,</span> SCI_MIRROR_HOR<span class="op">,</span> <span class="op">&amp;</span>flipped<span class="op">);</span>   <span class="co">// 水平镜像（左右翻转）</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>mir<span class="op">.</span>Mirror<span class="op">(</span>src<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="op">&amp;</span>flipped<span class="op">);</span>                <span class="co">// 1 = SCI_MIRROR_HOR 水平镜像（左右翻转）</span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvImageCropping cropper<span class="op">;</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>SciROI roi<span class="op">;</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>SciPoint tl<span class="op">(</span><span class="dv">305</span><span class="op">,</span> <span class="dv">35</span><span class="op">),</span> br<span class="op">(</span><span class="dv">434</span><span class="op">,</span> <span class="dv">164</span><span class="op">);</span>          <span class="co">// 右下角为排他端点</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>SciPoint tl<span class="op">(</span><span class="dv">140</span><span class="op">,</span> <span class="dv">150</span><span class="op">),</span> br<span class="op">(</span><span class="dv">269</span><span class="op">,</span> <span class="dv">279</span><span class="op">);</span>         <span class="co">// 右下角为排他端点</span></span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>roi<span class="op">.</span>GenRect1<span class="op">(</span>tl<span class="op">,</span> br<span class="op">);</span></span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>SciImage patch<span class="op">;</span></span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>cropper<span class="op">.</span>ImageCrop<span class="op">(</span>src<span class="op">,</span> roi<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="op">&amp;</span>patch<span class="op">);</span>   <span class="co">// 输出 129×129</span></span></code><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></pre></div>
@@ -1101,9 +1102,9 @@ f(s_x,s_y)\approx(1-a)(1-b)\,f_{00}+a(1-b)\,f_{10}+(1-a)\,b\,f_{01}+ab\,f_{11},
 <ul>
 <li><strong>几何变换 = 矩阵 + 插值</strong>：齐次坐标把平移、旋转、缩放、仿射统一成 <span class="math inline">\(3\times 3\)</span> 矩阵；生成图像必须用逆映射——每个输出像素回源图采样，正向映射会留下空洞。</li>
 <li><strong>插值方式按任务选</strong>：测量任务用双线性或更高阶，二值掩膜与标签图必须用最近邻（不引入新灰度值）。</li>
-<li><strong>每次重采样都是一次信息损失</strong>：36 次 10° 旋转回到原位后 MAD 达 10.78，而单步等价变换为 0.0000。变换链要先乘成一个矩阵、只重采样一次；能用带姿态的 ROI 就不要动图像。</li>
-<li><strong>降采样必须预滤波</strong>：直接抽取会让高频结构混叠（棋盘格变色块、细线随机消失），应使用 AREA 等自带预滤波的模式。</li>
-<li><strong>核对工程语义</strong>：<code>RotateShiftImage</code> 不暴露插值参数（实测为双线性类）且正角方向与常见约定相反；<code>GenRect1</code> 的右下角是排他端点，(305,35)–(434,164) 裁出的是 129×129。</li>
+<li><strong>每次重采样都是一次信息损失</strong>：36 次 10° 旋转回到原位后圆盘内 MAD 达 18.74，而单步等价变换为 0.0000。变换链要先乘成一个矩阵、只重采样一次；能用带姿态的 ROI 就不要动图像。</li>
+<li><strong>降采样必须预滤波</strong>：直接抽取会让高频结构混叠（表面纹理与码元爆出虚假粗颗粒），应使用 AREA 等自带预滤波的模式。</li>
+<li><strong>核对工程语义</strong>：<code>RotateShiftImage</code> 不暴露插值参数（实测为平滑插值类）且正角方向与常见约定相反；<code>GenRect1</code> 的右下角是排他端点，(140,150)–(269,279) 裁出的是 129×129。</li>
 </ul>
 <p>几何变换与重采样插值的标准论述见 Gonzalez 与 Woods 的教材 <span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez 和 Woods 2018</a>)</span>；介于双线性与样条之间、被广泛采用的三次卷积插值，其原始构造出自 Keys 的论文 <span class="citation" data-cites="Keys1981">(<a href="references.html#ref-Keys1981" role="doc-biblioref">Keys 1981</a>)</span>。关于几何变换与插值在测量系统中更系统的论述（包括投影变换与亚像素精度的关系），可进一步阅读 Steger 等人的著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>。</p>
 
@@ -1547,7 +1548,7 @@ Steger, Carsten, Markus Ulrich, 和 Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

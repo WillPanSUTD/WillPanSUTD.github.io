@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-sf-scivision" id="toc-sec-sf-scivision" class="nav-link" data-scroll-target="#sec-sf-scivision"><span class="header-section-number">6.5</span> SciVision 实现</a></li>
   <li><a href="#sec-sf-summary" id="toc-sec-sf-summary" class="nav-link" data-scroll-target="#sec-sf-summary"><span class="header-section-number">6.6</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -775,7 +776,7 @@ window.Quarto = {
 
 
 <p>如果你把工业相机对准一块静止的、被均匀照亮的灰板，连续采集两帧图像并相减，你会发现差值并不是零：每个像素都在一个小范围内随机跳动。这就是图像噪声（image noise）。它来自传感器的暗电流与读出电路、来自为弥补照度不足而调高的模拟增益、来自电源纹波引起的照明波动，有时还来自镜头或保护玻璃上的灰尘。在实验室里这些扰动也许无伤大雅，但在产线上，噪声会直接撼动后续算法的根基：边缘定位会在噪声处产生虚假响应，阈值分割会冒出成片的碎斑，亚像素测量的重复精度会随之恶化。因此，<strong>空间滤波（spatial filtering）几乎总是定位与测量之前的第一道工序</strong>——在像素邻域内做一次恰当的”平均”，把随机扰动压下去，同时尽量保住我们真正关心的结构。</p>
-<p>本章使用一幅合成的测试场景来贯穿所有实验：均匀的亮背景上有一个暗矩形（提供阶跃边缘），上方还有一条仅 2 个像素宽的细亮线（模拟细小结构，例如一道划痕或一根引线）。<a href="#fig-sf-noise" class="quarto-xref">图&nbsp;<span>6.1</span></a> 展示了原始场景，以及叠加两种典型噪声后的样子。</p>
+<p>本章使用一幅真实采集的工业散料盘样图（<code>sample/tray_parts.png</code>，480×360 灰度）贯穿所有实验：深色料盘中散放着金属螺栓、六角扳手、垫圈与塑料件，既有强对比阶跃边缘，又有细密的螺纹、盘沿高光细线等精细结构。<a href="#fig-sf-noise" class="quarto-xref">图&nbsp;<span>6.1</span></a> 展示了原始实拍场景，以及叠加两种典型噪声后的样子。</p>
 <div id="fig-sf-noise" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sf-noise-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -819,7 +820,7 @@ window.Quarto = {
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sf-noise-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;6.1: 合成测试场景及两种典型噪声。(a) 干净场景：亮背景、暗矩形与一条 2 px 宽的细亮线；(b) 叠加标准差 <span class="math inline">\(\sigma=18\)</span> 的高斯噪声，整幅图像呈现细密的颗粒感；(c) 叠加 4% 的椒盐噪声，散布着孤立的纯黑与纯白坏点，其余像素完好。
+图&nbsp;6.1: 真实工业散料盘样图及两种典型噪声。(a) 实拍原图：包含金属螺栓螺纹、亮白塑件阶跃边缘与盘沿高光细线；(b) 叠加标准差 <span class="math inline">\(\sigma=18\)</span> 的高斯噪声，整幅图像呈现细密的颗粒感；(c) 叠加 4% 的椒盐噪声，散布着孤立的纯黑与纯白坏点，其余像素完好。
 </figcaption>
 </figure>
 </div>
@@ -938,11 +939,11 @@ g[\mathbf p] = \frac{1}{W_{\mathbf p}} \sum_{\mathbf q \in S} G_{\sigma_s}\!\big
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sf-gnoise-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;6.2: 高斯噪声图像经四种滤波器处理的结果。均值与高斯滤波有效压噪但边缘和细线均被钝化；中值滤波保住了矩形边缘，细亮线却几乎消失；双边滤波在压噪的同时把阶跃边缘和细亮线都保得最好。
+图&nbsp;6.2: 高斯噪声图像经四种滤波器处理的结果。均值与高斯滤波有效压噪但零件轮廓与螺栓螺纹均被钝化；中值滤波保住了零件主边缘，细密螺纹与盘沿高光细纹却被明显抹平；双边滤波在压噪的同时把零件阶跃边缘和精细纹理保得最好。
 </figcaption>
 </figure>
 </div>
-<p>均值与高斯滤波都明显压低了颗粒感，验证了”平均抵消独立误差”的原理；代价同样明显——矩形边缘被拖出一圈灰色过渡带，那条 2 px 的细亮线也变暗、变粗了，因为它的亮度被摊给了周围的背景像素。两者相比，相同尺寸下高斯滤波的边缘退化稍轻，这是其权重向中心集中的结果。中值滤波把矩形边缘保持得相当锐利，但请注意细亮线：它几乎被抹掉了——这个现象我们马上单独讨论。表现最均衡的是双边滤波：背景噪声被抚平，矩形边缘干脆利落，细亮线也完好保留，因为线与背景的灰度差（约 70 个灰度级）远超 <span class="math inline">\(\sigma_r=30\)</span> 的”自己人”门槛，线上像素只与线上像素平均。<strong>对高斯噪声而言，双边滤波是保边去噪的最佳选择。</strong></p>
+<p>均值与高斯滤波都明显压低了颗粒感，验证了”平均抵消独立误差”的原理；代价同样明显——零件轮廓被拖出一圈灰色过渡带，螺栓上的细密螺纹和盘沿的窄高光线也变淡、发糊，因为它们的亮度被摊给了周围像素。两者相比，相同尺寸下高斯滤波的边缘退化稍轻，这是其权重向中心集中的结果。中值滤波把大块零件边缘保持得相当锐利，但请仔细看细密螺纹与窄高光边：它们被明显抹平或削断——这个现象我们马上单独讨论。表现最均衡的是双边滤波：暗背景和塑料件表面的噪声被抚平，零件阶跃边缘干脆利落，高对比的螺纹与高光线也得到较好保留，因为边缘两侧的灰度差远超 <span class="math inline">\(\sigma_r=30\)</span> 的”自己人”门槛，边缘像素主要与同侧像素平均。<strong>对高斯噪声而言，双边滤波是保边去噪的最佳选择。</strong></p>
 <p>换成椒盐噪声（<a href="#fig-sf-noise-c" class="quarto-xref">图&nbsp;<span>6.1 (c)</span></a>），结论几乎完全反转，见 <a href="#fig-sf-spnoise" class="quarto-xref">图&nbsp;<span>6.3</span></a>。</p>
 <div id="fig-sf-spnoise" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
@@ -1001,13 +1002,13 @@ g[\mathbf p] = \frac{1}{W_{\mathbf p}} \sum_{\mathbf q \in S} G_{\sigma_s}\!\big
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sf-spnoise-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;6.3: 椒盐噪声图像经四种滤波器处理的结果。均值与高斯滤波把脉冲”抹开”成灰斑；中值滤波几乎完全清除了椒盐噪声、边缘依旧锐利，但细亮线也被一并清除；双边滤波对椒盐噪声几乎无效，孤立坏点被当作”边缘”保护了下来。
+图&nbsp;6.3: 椒盐噪声图像经四种滤波器处理的结果。均值与高斯滤波把脉冲”抹开”成灰斑；中值滤波几乎完全清除了椒盐噪声、大轮廓依旧锐利，但细密螺纹与窄高光细纹也被一并抹弱；双边滤波对椒盐噪声几乎无效，孤立坏点被当作”边缘”保护了下来。
 </figcaption>
 </figure>
 </div>
-<p>均值与高斯滤波的结果令人失望：脉冲没有消失，而是被”抹开”了——每个 0 或 255 的坏点把自己的极端值分摊给整个窗口，变成一个个直径约 5 px 的浅色或深色软斑，整幅图像反而显得脏兮兮的。中值滤波则展现出压倒性优势：黑白坏点被悉数剔除，背景恢复均匀，矩形边缘依旧锐利，结果干净得近乎原图。这正是 <a href="#sec-sf-noise-models" class="quarto-xref"><span>小节 6.1</span></a> 末尾论断的直观印证——对离群值，要剔除，不要平均。</p>
-<p>最值得记住的是双边滤波的表现：<strong>它对椒盐噪声几乎无效</strong>。对照 <a href="#fig-sf-spnoise-d" class="quarto-xref">图&nbsp;<span>6.3 (d)</span></a> 与 <a href="#fig-sf-noise-c" class="quarto-xref">图&nbsp;<span>6.1 (c)</span></a>，坏点几乎原封不动地留在原地。原因并不神秘，却常被误解：一个值为 255 的盐点与周围灰度约 180 的背景相差 75 个灰度级，远超 <span class="math inline">\(\sigma_r=30\)</span> 的相似性门槛——于是在双边滤波眼里，这个坏点是一块”与众不同的小结构”，邻居们都不是它的”自己人”，它只与自己平均，自然保持原值。<strong>双边滤波的保边机制恰好成了脉冲噪声的保护伞。</strong>遇到椒盐噪声，请直接选中值滤波。</p>
-<p>不过中值滤波也有自己的账单。再仔细对照 <a href="#fig-sf-noise-a" class="quarto-xref">图&nbsp;<span>6.1 (a)</span></a> 的原图看 <a href="#fig-sf-spnoise-c" class="quarto-xref">图&nbsp;<span>6.3 (c)</span></a> 和 <a href="#fig-sf-gnoise-c" class="quarto-xref">图&nbsp;<span>6.2 (c)</span></a>：那条 2 px 宽的细亮线在两幅中值结果里都消失了。道理与坏点被剔除一模一样——在 5×5 的窗口里，细线最多贡献 <span class="math inline">\(2\times 5=10\)</span> 个像素，不足 25 个像素的半数，排序后永远占不到中位，于是被当成”较大的噪声”清除了。<strong>中值滤波保边，但不保细结构</strong>：凡是宽度小于窗口半宽的线状或点状结构，无论是噪声还是真实目标，一律被抹除。由此得出一条硬性约束：<strong>中值核的尺寸必须小于需要保留的最小结构宽度（的两倍）</strong>——若细线宽 2 px，3×3 的中值核尚可保它一命，5×5 就会把它连同噪声一起带走。滤波器不认识”缺陷”与”噪声”，它只认识尺寸。</p>
+<p>均值与高斯滤波的结果令人失望：脉冲没有消失，而是被”抹开”了——每个 0 或 255 的坏点把自己的极端值分摊给整个窗口，变成一个个直径约 5 px 的浅色或深色软斑，整幅图像反而显得脏兮兮的。中值滤波则展现出压倒性优势：黑白坏点被悉数剔除，料盘暗背景恢复均匀，零件主边缘依旧锐利，结果干净得近乎原图。这正是 <a href="#sec-sf-noise-models" class="quarto-xref"><span>小节 6.1</span></a> 末尾论断的直观印证——对离群值，要剔除，不要平均。</p>
+<p>最值得记住的是双边滤波的表现：<strong>它对椒盐噪声几乎无效</strong>。对照 <a href="#fig-sf-spnoise-d" class="quarto-xref">图&nbsp;<span>6.3 (d)</span></a> 与 <a href="#fig-sf-noise-c" class="quarto-xref">图&nbsp;<span>6.1 (c)</span></a>，坏点几乎原封不动地留在原地。原因并不神秘，却常被误解：暗背景上一个值为 255 的盐点（或亮塑件上一个值为 0 的椒点）与周围像素相差往往超过 150 个灰度级，远超 <span class="math inline">\(\sigma_r=30\)</span> 的相似性门槛——于是在双边滤波眼里，这个坏点是一块”与众不同的小结构”，邻居们都不是它的”自己人”，它只与自己平均，自然保持原值。<strong>双边滤波的保边机制恰好成了脉冲噪声的保护伞。</strong>遇到椒盐噪声，请直接选中值滤波。</p>
+<p>不过中值滤波也有自己的账单。再仔细对照 <a href="#fig-sf-noise-a" class="quarto-xref">图&nbsp;<span>6.1 (a)</span></a> 的原图看 <a href="#fig-sf-spnoise-c" class="quarto-xref">图&nbsp;<span>6.3 (c)</span></a> 和 <a href="#fig-sf-gnoise-c" class="quarto-xref">图&nbsp;<span>6.2 (c)</span></a>：螺栓上的细密螺纹和料盘边缘宽度仅 1～2 px 的高光细线在两幅中值结果里都明显被抹平或削断。道理与坏点被剔除一模一样——在 5×5 的窗口里，一条 2 px 宽的细纹最多贡献 <span class="math inline">\(2\times 5=10\)</span> 个像素，不足 25 个像素的半数，排序后永远占不到中位，于是被当成”较大的噪声”清除了。<strong>中值滤波保边，但不保细结构</strong>：凡是宽度小于窗口半宽的线状或点状结构，无论是噪声还是真实目标，一律被抹除。由此得出一条硬性约束：<strong>中值核的尺寸必须小于需要保留的最小结构宽度（的两倍）</strong>——若细线宽 2 px，3×3 的中值核尚可保它一命，5×5 就会把它连同噪声一起带走。滤波器不认识”缺陷”与”噪声”，它只认识尺寸。</p>
 </section>
 <section id="sec-sf-scivision" class="level2" data-number="6.5">
 <h2 data-number="6.5" class="anchored" data-anchor-id="sec-sf-scivision"><span class="header-section-number">6.5</span> SciVision 实现</h2>
@@ -1486,7 +1487,7 @@ Tomasi, Carlo, 和 Roberto Manduchi. 1998. <span>《Bilateral Filtering for Gray
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

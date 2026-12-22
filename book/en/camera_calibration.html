@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Machine Vision Algorithms: Principles and Industrial Practice</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-cc-scivision" id="toc-sec-cc-scivision" class="nav-link" data-scroll-target="#sec-cc-scivision"><span class="header-section-number">5.6</span> SciVision Implementation</a></li>
   <li><a href="#sec-cc-summary" id="toc-sec-cc-summary" class="nav-link" data-scroll-target="#sec-cc-summary"><span class="header-section-number">5.7</span> Summary</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -868,7 +869,17 @@ Figure&nbsp;5.2: The effect of radial distortion on a regular grid. (b) Barrel: 
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>Why must the calibration target be tilted at multiple angles? Imagine the target always facing the camera squarely: pull the camera twice as far away and double the focal length, and the resulting image is exactly the same — a fronto-parallel pose <strong>cannot distinguish <span class="math inline">\(f\)</span> from the distance <span class="math inline">\(Z\)</span></strong>; there is no information along the focal-length direction. A tilted pose breaks this degeneracy: the amount of perspective foreshortening between the near and far ends of the target is determined jointly by <span class="math inline">\(f\)</span> and the tilt angle, and only then does the focal length become observable. This is the plainest example of the <strong>observability</strong> intuition: whether a parameter can be calibrated accurately depends on whether the data contains information about it, not on how good the optimizer is.</p>
-</div></div></section>
+</div></div><div id="fig-cc-real-boards" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cc-real-boards-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/camera_calibration/real_calib_boards.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;5.3: Real industrial calibration target captures. Top row: fronto-parallel high-resolution camera views of a dot-grid target (left) and a checkerboard target (right); bottom row: tilted multi-pose views (dot grid and checkerboard) required by Zhang’s calibration method to provide independent perspective constraints for intrinsics and distortion."><img src="figures/camera_calibration/real_calib_boards.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cc-real-boards-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5.3: Real industrial calibration target captures. Top row: fronto-parallel high-resolution camera views of a dot-grid target (left) and a checkerboard target (right); bottom row: tilted multi-pose views (dot grid and checkerboard) required by Zhang’s calibration method to provide independent perspective constraints for intrinsics and distortion.
+</figcaption>
+</figure>
+</div>
+</section>
 <section id="sec-cc-experiment" class="level2 page-columns page-full" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="sec-cc-experiment"><span class="header-section-number">5.3</span> A Gold-Standard Experiment: Synthetic Calibration with Known Ground Truth</h2>
 <p>Real calibration suffers from a fundamental embarrassment: <strong>you never know the ground truth</strong>. The calibration reports <span class="math inline">\(f_x=1226.3\)</span> — how far is that from the true focal length? Nobody can answer: a camera’s “true intrinsics” are simply nowhere to look up. The gold standard for validating a calibration algorithm is therefore a synthetic experiment: build a virtual camera with known parameters by hand, let it “photograph” the calibration target, feed the calibration algorithm as a black box, and reconcile its output against the truth item by item. This device validates not only the algorithm but also whether your understanding of the interface is correct — both engineering findings of <a href="#sec-cc-scivision" class="quarto-xref"><span>Section 5.6</span></a> in this chapter were caught exactly this way.</p>
@@ -939,8 +950,8 @@ Table&nbsp;5.1: Parameter recovery of the 4-pose synthetic calibration (63 point
 <section id="sec-cc-undistort" class="level2" data-number="5.4">
 <h2 data-number="5.4" class="anchored" data-anchor-id="sec-cc-undistort"><span class="header-section-number">5.4</span> Distortion Correction</h2>
 <p>With the parameters in hand, the next step is to remove the distortion from the image. The correct way to rectify an image is <strong>inverse mapping</strong>: for every pixel <span class="math inline">\((u,v)\)</span> of the output (undistorted) image, use the forward distortion model to compute its source location <span class="math inline">\(F(u,v)\)</span> in the original distorted image, then fetch the gray value by the bilinear interpolation introduced in <a href="math_preliminaries.html" class="quarto-xref"><span>Chapter 2</span></a>. The direction must not be reversed — if input pixels were “scattered” forward into the output, their landing points would not sit on the integer grid and the output image would be left with holes. Inverse mapping guarantees that every output pixel is assigned exactly once, at the cost of one model evaluation plus one interpolation per pixel — which can perfectly well be precomputed into a lookup table.</p>
-<p>We first validate the implementation with the pure model: applying a hand-written inverse-mapping + bilinear-interpolation correction to the barrel-distorted grid image, the orthogonal deviation of the top grid line drops from max 4.678 px to <strong>0.000000 px</strong> (analytic sample points, no noise — zero to machine precision), proving that the inverse mapping and the interpolation are implemented strictly correctly. <a href="#fig-cc-corrected-a" class="quarto-xref">Figure&nbsp;<span>5.3 (a)</span></a> is the corrected image, with the bent grid lines pulled straight again.</p>
-<p>SciVision takes the engineering route. Calling the single-plane distortion calibration <code>DistortionCalibrate</code> on the 63 point pairs of the fronto-parallel pose returns Rms = 0.1493; the calibration matrix it outputs then serves two purposes. The first is point correction: using <code>PointProject</code> to transform distorted pixel coordinates into corrected pixel coordinates, the collinearity deviation of the 9 points in the target’s top row drops from <strong>1.635 px</strong> before correction to <strong>0.121 px</strong> — already close to the 0.1 px point-extraction noise level, with the systematic bending of the distortion essentially rooted out; fitting an affine transform from all 63 corrected points to the world grid leaves a residual RMSE of only <strong>0.0329 mm</strong> and a maximum of <strong>0.0782 mm</strong>, showing that the corrected image plane differs from the target plane by nothing more than a linear transform — from here on, pixels can be converted to millimeters by simple scaling. The second is image correction: <code>DistortionCorrection</code> directly outputs the undistorted image (<a href="#fig-cc-corrected-b" class="quarto-xref">Figure&nbsp;<span>5.3 (b)</span></a>), visually consistent with the hand-written implementation’s result.</p>
+<p>We first validate the implementation with the pure model: applying a hand-written inverse-mapping + bilinear-interpolation correction to the barrel-distorted grid image, the orthogonal deviation of the top grid line drops from max 4.678 px to <strong>0.000000 px</strong> (analytic sample points, no noise — zero to machine precision), proving that the inverse mapping and the interpolation are implemented strictly correctly. <a href="#fig-cc-corrected-a" class="quarto-xref">Figure&nbsp;<span>5.4 (a)</span></a> is the corrected image, with the bent grid lines pulled straight again.</p>
+<p>SciVision takes the engineering route. Calling the single-plane distortion calibration <code>DistortionCalibrate</code> on the 63 point pairs of the fronto-parallel pose returns Rms = 0.1493; the calibration matrix it outputs then serves two purposes. The first is point correction: using <code>PointProject</code> to transform distorted pixel coordinates into corrected pixel coordinates, the collinearity deviation of the 9 points in the target’s top row drops from <strong>1.635 px</strong> before correction to <strong>0.121 px</strong> — already close to the 0.1 px point-extraction noise level, with the systematic bending of the distortion essentially rooted out; fitting an affine transform from all 63 corrected points to the world grid leaves a residual RMSE of only <strong>0.0329 mm</strong> and a maximum of <strong>0.0782 mm</strong>, showing that the corrected image plane differs from the target plane by nothing more than a linear transform — from here on, pixels can be converted to millimeters by simple scaling. The second is image correction: <code>DistortionCorrection</code> directly outputs the undistorted image (<a href="#fig-cc-corrected-b" class="quarto-xref">Figure&nbsp;<span>5.4 (b)</span></a>), visually consistent with the hand-written implementation’s result.</p>
 <div id="fig-cc-corrected" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cc-corrected-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -949,7 +960,7 @@ Table&nbsp;5.1: Parameter recovery of the 4-pose synthetic calibration (63 point
 <div id="fig-cc-corrected-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cc-corrected-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/camera_calibration/grid_corrected_manual.png" class="lightbox" data-gallery="fig-cc-corrected" title="Figure&nbsp;5.3&nbsp;(a): Hand-written inverse mapping + bilinear interpolation"><img src="figures/camera_calibration/grid_corrected_manual.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
+<a href="figures/camera_calibration/grid_corrected_manual.png" class="lightbox" data-gallery="fig-cc-corrected" title="Figure&nbsp;5.4&nbsp;(a): Hand-written inverse mapping + bilinear interpolation"><img src="figures/camera_calibration/grid_corrected_manual.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cc-corrected-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) Hand-written inverse mapping + bilinear interpolation
@@ -961,7 +972,7 @@ Table&nbsp;5.1: Parameter recovery of the 4-pose synthetic calibration (63 point
 <div id="fig-cc-corrected-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cc-corrected-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/camera_calibration/grid_corrected_sdk.png" class="lightbox" data-gallery="fig-cc-corrected" title="Figure&nbsp;5.3&nbsp;(b): SDK DistortionCorrection output"><img src="figures/camera_calibration/grid_corrected_sdk.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
+<a href="figures/camera_calibration/grid_corrected_sdk.png" class="lightbox" data-gallery="fig-cc-corrected" title="Figure&nbsp;5.4&nbsp;(b): SDK DistortionCorrection output"><img src="figures/camera_calibration/grid_corrected_sdk.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cc-corrected-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) SDK DistortionCorrection output
@@ -972,7 +983,7 @@ Table&nbsp;5.1: Parameter recovery of the 4-pose synthetic calibration (63 point
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cc-corrected-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;5.3: Two corrections of the barrel-distorted grid. (a) Hand-written correction using the ground-truth parameters; the straightness of the grid lines is restored to machine precision. (b) SDK correction driven by the <code>DistortionCalibrate</code> result, with consistent output. The slight nibbling at the edges comes from the distorted image having no data beyond its borders.
+Figure&nbsp;5.4: Two corrections of the barrel-distorted grid. (a) Hand-written correction using the ground-truth parameters; the straightness of the grid lines is restored to machine precision. (b) SDK correction driven by the <code>DistortionCalibrate</code> result, with consistent output. The slight nibbling at the edges comes from the distorted image having no data beyond its borders.
 </figcaption>
 </figure>
 </div>
@@ -980,7 +991,7 @@ Figure&nbsp;5.3: Two corrections of the barrel-distorted grid. (a) Hand-written 
 <section id="sec-cc-ninepoint" class="level2 page-columns page-full" data-number="5.5">
 <h2 data-number="5.5" class="anchored" data-anchor-id="sec-cc-ninepoint"><span class="header-section-number">5.5</span> A Real Calibration Board: Nine-Point Coordinate Calibration</h2>
 <p>The previous four sections used a virtual camera with known ground truth for intrinsic and distortion calibration — deliberately so: a real camera’s intrinsics are nowhere to look up, and only a synthetic ground truth allows item-by-item reconciliation (<a href="#sec-cc-experiment" class="quarto-xref"><span>Section 5.3</span></a>). But the chapter’s opening “pixels-to-millimeters” bridge has another, more direct realization that can be run end-to-end on a <strong>real calibration board</strong> — <strong>nine-point coordinate calibration</strong>. It does not estimate intrinsics; instead it uses a handful of known points on a planar target to fit the planar transform from “pixel coordinates” to “the target coordinate frame”, the form of calibration most commonly used in robot hand-eye alignment (SDK manual 4.2).</p>
-<p>The sample image of this section is taken from the “nine-point calibration” example solution bundled with Smart3: a 3×3 dark-dot target on a <span class="math inline">\(1571\times1053\)</span> grayscale image (<a href="#fig-cc-realboard" class="quarto-xref">Figure&nbsp;<span>5.4</span></a>). The workflow has two steps. <strong>Extraction</strong>: we first try the SDK’s circle-board auto-detection <code>FindImageCorners</code>(gridType=1), but on such a sparse target of only 9 points it returns 122101001 (detection failure) — auto-detection is designed for dense checkerboard/circle arrays and degrades when points are too few; so we switch to deterministic connected-component centroids of the dark blobs, stably obtaining 9 circle centers with an average grid spacing of 236.2 px (rows 236.19, columns 236.23, indicating the target is nearly fronto-parallel with virtually no perspective). <strong>Calibration</strong>: feeding the 9 pixel centroids together with the target’s unit-grid coordinates <span class="math inline">\((-1,1)\dots(1,-1)\)</span> (each cell is 1 world unit) to <code>PointCalibrate</code> yields the <span class="math inline">\(3\times3\)</span> planar calibration matrix</p>
+<p>The sample image of this section is taken from the “nine-point calibration” example solution bundled with Smart3: a 3×3 dark-dot target on a <span class="math inline">\(1571\times1053\)</span> grayscale image (<a href="#fig-cc-realboard" class="quarto-xref">Figure&nbsp;<span>5.5</span></a>). The workflow has two steps. <strong>Extraction</strong>: we first try the SDK’s circle-board auto-detection <code>FindImageCorners</code>(gridType=1), but on such a sparse target of only 9 points it returns 122101001 (detection failure) — auto-detection is designed for dense checkerboard/circle arrays and degrades when points are too few; so we switch to deterministic connected-component centroids of the dark blobs, stably obtaining 9 circle centers with an average grid spacing of 236.2 px (rows 236.19, columns 236.23, indicating the target is nearly fronto-parallel with virtually no perspective). <strong>Calibration</strong>: feeding the 9 pixel centroids together with the target’s unit-grid coordinates <span class="math inline">\((-1,1)\dots(1,-1)\)</span> (each cell is 1 world unit) to <code>PointCalibrate</code> yields the <span class="math inline">\(3\times3\)</span> planar calibration matrix</p>
 <p><span class="math display">\[
 M=\begin{bmatrix}0.004233 &amp; \approx\!0 &amp; -3.0255\\[2pt] \approx\!0 &amp; -0.004234 &amp; 2.3963\\[2pt] 0 &amp; 0 &amp; 1\end{bmatrix},
 \]</span></p>
@@ -989,10 +1000,10 @@ M=\begin{bmatrix}0.004233 &amp; \approx\!0 &amp; -3.0255\\[2pt] \approx\!0 &amp;
 <div id="fig-cc-realboard" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cc-realboard-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/camera_calibration/ninepoint_board.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figure&nbsp;5.4: The real 3×3 dot target from Smart3’s “nine-point calibration” example solution (CalibImage/0.bmp). Gray crosses mark the 9 circle centers from hand-written centroid extraction; these 9 points fit the planar transform from pixels to the target coordinate frame via PointCalibrate, reproducing the SDK interface’s calibration result bundled with the example."><img src="figures/camera_calibration/ninepoint_board.png" class="img-fluid figure-img"></a>
+<a href="figures/camera_calibration/ninepoint_board.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;5.5: The real 3×3 dot target from Smart3’s “nine-point calibration” example solution (CalibImage/0.bmp). Gray crosses mark the 9 circle centers from hand-written centroid extraction; these 9 points fit the planar transform from pixels to the target coordinate frame via PointCalibrate, reproducing the SDK interface’s calibration result bundled with the example."><img src="figures/camera_calibration/ninepoint_board.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cc-realboard-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;5.4: The real 3×3 dot target from Smart3’s “nine-point calibration” example solution (<code>CalibImage/0.bmp</code>). Gray crosses mark the 9 circle centers from hand-written centroid extraction; these 9 points fit the planar transform from pixels to the target coordinate frame via <code>PointCalibrate</code>, reproducing the SDK interface’s calibration result bundled with the example.
+Figure&nbsp;5.5: The real 3×3 dot target from Smart3’s “nine-point calibration” example solution (<code>CalibImage/0.bmp</code>). Gray crosses mark the 9 circle centers from hand-written centroid extraction; these 9 points fit the planar transform from pixels to the target coordinate frame via <code>PointCalibrate</code>, reproducing the SDK interface’s calibration result bundled with the example.
 </figcaption>
 </figure>
 </div>
@@ -1484,7 +1495,7 @@ Zhang, Zhengyou. 2000. <span>“A Flexible New Technique for Camera Calibration.
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

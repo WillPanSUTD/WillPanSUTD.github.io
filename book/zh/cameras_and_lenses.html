@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-cl-scivision" id="toc-sec-cl-scivision" class="nav-link" data-scroll-target="#sec-cl-scivision"><span class="header-section-number">3.5</span> SciVision 实现</a></li>
   <li><a href="#sec-cl-summary" id="toc-sec-cl-summary" class="nav-link" data-scroll-target="#sec-cl-summary"><span class="header-section-number">3.6</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -776,6 +777,16 @@ window.Quarto = {
 
 <p>一套机器视觉系统的算法再精妙，处理的也只是相机交出来的那幅图像。算法链条的最上游是光学：光线穿过镜头、落在传感器上的那一刻，图像的质量上限就已经确定了——对比度不足、细节糊掉、运动拖影、透视变形，这些缺陷没有任何后续算法能真正补救。把钱和心思花在选对相机与镜头上，往往比事后在软件里”增强”划算得多。</p>
 <p>本章做三件事：先建立针孔成像模型，给出焦距、工作距离、视场之间的选型计算；再讨论传感器与镜头侧的关键工程概念——像元、快门、景深与远心；最后回答一个产线上每天都要回答的问题：<strong>“清楚”能不能变成一个数？</strong>我们将给出两类清晰度评价函数，用一组真实实验比较它们的优劣，并说明自动对焦如何在这条曲线上”爬山”。</p>
+<div id="fig-cl-workstation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cl-workstation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/cameras_and_lenses/workstation_real.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;3.1: 典型工业视觉检测工位实景：3D 视觉相机/投影模块垂直架设于工装上方，对下方被测件投射照明并成像。"><img src="figures/cameras_and_lenses/workstation_real.jpg" class="img-fluid figure-img" style="width:62.0%"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-workstation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;3.1: 典型工业视觉检测工位实景：3D 视觉相机/投影模块垂直架设于工装上方，对下方被测件投射照明并成像。
+</figcaption>
+</figure>
+</div>
 <section id="sec-cl-pinhole" class="level2 page-columns page-full" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sec-cl-pinhole"><span class="header-section-number">3.1</span> 针孔模型与成像几何</h2>
 <p>最简单也最有用的相机模型是<strong>针孔模型（pinhole model）</strong>：所有光线穿过一个理想小孔，在小孔后方距离 <span class="math inline">\(f\)</span> 处的像平面上成倒像。设空间点在相机坐标系下的坐标为 <span class="math inline">\((X, Y, Z)\)</span>（<span class="math inline">\(Z\)</span> 为沿光轴的距离），其像点坐标为</p>
@@ -827,18 +838,18 @@ S_{\mathrm{grad}} = \frac{1}{NM}\sum_{n,m} \Big( G_x[n,m]^{2} + G_y[n,m]^{2} \Bi
 S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qquad \bar g = \frac{1}{NM}\sum_{n,m} g[n,m].
 \]</span></p>
 <p>模糊是一种平均，会把灰度向均值压拢，方差随之下降——它计算最快，但度量的是<strong>全局对比度</strong>而非细节。两者孰优，让实验说话。</p>
-<p>我们合成一幅 480×360 的测试场景（<a href="#fig-cl-scene" class="quarto-xref">图&nbsp;<span>3.1</span></a>）：上排四组竖条纹，周期分别为 2、4、6、8 px，相当于一块简易分辨率板；中排是 4 px 棋盘格和一块模拟文字纹理的随机噪点块；下排是提供阶跃边缘的暗矩形和一块斜向黑白对角边；另有两条 1 px 宽的细亮线贯穿画面。从最精细的 1 px 结构到最粗的大块明暗，各种空间尺度齐备。</p>
+<p>我们合成一幅 480×360 的测试场景（<a href="#fig-cl-scene" class="quarto-xref">图&nbsp;<span>3.2</span></a>）：上排四组竖条纹，周期分别为 2、4、6、8 px，相当于一块简易分辨率板；中排是 4 px 棋盘格和一块模拟文字纹理的随机噪点块；下排是提供阶跃边缘的暗矩形和一块斜向黑白对角边；另有两条 1 px 宽的细亮线贯穿画面。从最精细的 1 px 结构到最粗的大块明暗，各种空间尺度齐备。</p>
 <div id="fig-cl-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;3.1: 合成测试场景（480×360）。上排：周期 2/4/6/8 px 的四组竖条纹；中排：4 px 棋盘格与类文本噪点块；下排：阶跃暗矩形与斜向对角边；横、竖两条 1 px 细亮线贯穿画面。"><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/scene_sharp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="图&nbsp;3.2: 合成测试场景（480×360）。上排：周期 2/4/6/8 px 的四组竖条纹；中排：4 px 棋盘格与类文本噪点块；下排：阶跃暗矩形与斜向对角边；横、竖两条 1 px 细亮线贯穿画面。"><img src="figures/cameras_and_lenses/scene_sharp.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;3.1: 合成测试场景（480×360）。上排：周期 2/4/6/8 px 的四组竖条纹；中排：4 px 棋盘格与类文本噪点块；下排：阶跃暗矩形与斜向对角边；横、竖两条 1 px 细亮线贯穿画面。
+图&nbsp;3.2: 合成测试场景（480×360）。上排：周期 2/4/6/8 px 的四组竖条纹；中排：4 px 棋盘格与类文本噪点块；下排：阶跃暗矩形与斜向对角边；横、竖两条 1 px 细亮线贯穿画面。
 </figcaption>
 </figure>
 </div>
-<p>接着用高斯模糊模拟逐级离焦（真实离焦光斑近似为弥散圆盘，高斯是其平滑的一阶近似；滤波器本身见 <a href="spatial_filtering.html" class="quarto-xref"><span>章节 6</span></a>），<span class="math inline">\(\sigma\)</span> 取 0、0.8、1.6、2.4、3.2、4.8、6.4 共七级，核尺寸按 <span class="math inline">\(K \approx 6\sigma\)</span> 取奇数。<a href="#fig-cl-defocus" class="quarto-xref">图&nbsp;<span>3.2</span></a> 展示了其中两级：<span class="math inline">\(\sigma=2.4\)</span> 时，周期 2 px 和 4 px 的细条组已彻底融成均匀灰块——这些细节永久消失了——而粗条纹、矩形和对角边还在；<span class="math inline">\(\sigma=6.4\)</span> 时全部条纹、棋盘格尽数抹平，画面只剩下大块的明暗。</p>
+<p>接着用高斯模糊模拟逐级离焦（真实离焦光斑近似为弥散圆盘，高斯是其平滑的一阶近似；滤波器本身见 <a href="spatial_filtering.html" class="quarto-xref"><span>章节 6</span></a>），<span class="math inline">\(\sigma\)</span> 取 0、0.8、1.6、2.4、3.2、4.8、6.4 共七级，核尺寸按 <span class="math inline">\(K \approx 6\sigma\)</span> 取奇数。<a href="#fig-cl-defocus" class="quarto-xref">图&nbsp;<span>3.3</span></a> 展示了其中两级：<span class="math inline">\(\sigma=2.4\)</span> 时，周期 2 px 和 4 px 的细条组已彻底融成均匀灰块——这些细节永久消失了——而粗条纹、矩形和对角边还在；<span class="math inline">\(\sigma=6.4\)</span> 时全部条纹、棋盘格尽数抹平，画面只剩下大块的明暗。</p>
 <div id="fig-cl-defocus" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -847,7 +858,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-defocus-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cl-defocus-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/defocus_mid.png" class="lightbox" data-gallery="fig-cl-defocus" title="图&nbsp;3.2&nbsp;(a): 中度离焦（\sigma=2.4）"><img src="figures/cameras_and_lenses/defocus_mid.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
+<a href="figures/cameras_and_lenses/defocus_mid.png" class="lightbox" data-gallery="fig-cl-defocus" title="图&nbsp;3.3&nbsp;(a): 中度离焦（\sigma=2.4）"><img src="figures/cameras_and_lenses/defocus_mid.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cl-defocus-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) 中度离焦（<span class="math inline">\(\sigma=2.4\)</span>）
@@ -859,7 +870,7 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-defocus-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cl-defocus-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/defocus_heavy.png" class="lightbox" data-gallery="fig-cl-defocus" title="图&nbsp;3.2&nbsp;(b): 重度离焦（\sigma=6.4）"><img src="figures/cameras_and_lenses/defocus_heavy.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
+<a href="figures/cameras_and_lenses/defocus_heavy.png" class="lightbox" data-gallery="fig-cl-defocus" title="图&nbsp;3.3&nbsp;(b): 重度离焦（\sigma=6.4）"><img src="figures/cameras_and_lenses/defocus_heavy.png" class="img-fluid figure-img" data-ref-parent="fig-cl-defocus"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cl-defocus-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) 重度离焦（<span class="math inline">\(\sigma=6.4\)</span>）
@@ -870,11 +881,11 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-defocus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;3.2: 高斯模糊模拟的两级离焦。(a) <span class="math inline">\(\sigma=2.4\)</span>：周期 2/4 px 的细条组已融成灰块，粗条纹与大块结构尚存；(b) <span class="math inline">\(\sigma=6.4\)</span>：全部细节消失，仅剩大块明暗。
+图&nbsp;3.3: 高斯模糊模拟的两级离焦。(a) <span class="math inline">\(\sigma=2.4\)</span>：周期 2/4 px 的细条组已融成灰块，粗条纹与大块结构尚存；(b) <span class="math inline">\(\sigma=6.4\)</span>：全部细节消失，仅剩大块明暗。
 </figcaption>
 </figure>
 </div>
-<p>对每一级模糊分别计算两种得分，归一化到 <span class="math inline">\(\sigma=0\)</span> 时为 1，结果见 <a href="#tbl-cl-focus" class="quarto-xref">表&nbsp;<span>3.1</span></a> 与 <a href="#fig-cl-curve" class="quarto-xref">图&nbsp;<span>3.3</span></a>。</p>
+<p>对每一级模糊分别计算两种得分，归一化到 <span class="math inline">\(\sigma=0\)</span> 时为 1，结果见 <a href="#tbl-cl-focus" class="quarto-xref">表&nbsp;<span>3.1</span></a> 与 <a href="#fig-cl-curve" class="quarto-xref">图&nbsp;<span>3.4</span></a>。</p>
 <div id="tbl-cl-focus" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cl-focus-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -933,10 +944,10 @@ S_{\mathrm{var}} = \frac{1}{NM}\sum_{n,m} \big( g[n,m] - \bar g \big)^{2}, \qqua
 <div id="fig-cl-curve" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="图&nbsp;3.3: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 \sigma，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法降至 0.105，方差法在约 0.41 处进入平台。"><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
+<a href="figures/cameras_and_lenses/focus_curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;3.4: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 \sigma，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法降至 0.105，方差法在约 0.41 处进入平台。"><img src="figures/cameras_and_lenses/focus_curve.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cl-curve-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;3.3: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 <span class="math inline">\(\sigma\)</span>，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法降至 0.105，方差法在约 0.41 处进入平台。
+图&nbsp;3.4: 两种清晰度评价函数的离焦响应曲线（横轴为模糊 <span class="math inline">\(\sigma\)</span>，纵轴为归一化得分；黑色为梯度法，灰色为方差法）。两条曲线均严格单调下降，但梯度法降至 0.105，方差法在约 0.41 处进入平台。
 </figcaption>
 </figure>
 </div>
@@ -1455,7 +1466,7 @@ Szeliski, Richard. 2022. <em>Computer Vision: Algorithms and Applications</em>. 
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

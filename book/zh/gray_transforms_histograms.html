@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-gt-scivision" id="toc-sec-gt-scivision" class="nav-link" data-scroll-target="#sec-gt-scivision"><span class="header-section-number">9.5</span> SciVision 实现</a></li>
   <li><a href="#sec-gt-summary" id="toc-sec-gt-summary" class="nav-link" data-scroll-target="#sec-gt-summary"><span class="header-section-number">9.6</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -778,7 +779,7 @@ window.Quarto = {
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>LUT 的工程价值在于把”任意复杂的灰度映射”统一成每像素一次 <span class="math inline">\(O(1)\)</span> 的查表：先对 256 个灰度级各算一次 <span class="math inline">\(T(r)\)</span>，再扫一遍图像。无论 <span class="math inline">\(T\)</span> 是分段线性、幂函数还是 CDF，运行成本完全相同。</p>
-</div></div><p>本章沿用一幅合成的低对比场景（480×360）贯穿全部实验：正弦纹理背景上放置一块恒定灰度的平坦板、一个暗矩形、一个亮圆、两条 2 px 细线和一组分辨率条纹，另有两个锚块把灰度区间精确钉在 90 与 150——整幅图像的灰度只占据 <span class="math inline">\([90,150]\)</span>，仅用了 8 位动态范围的不到四分之一。<a href="#fig-gt-scene" class="quarto-xref">图&nbsp;<span>9.1</span></a> 给出了场景和它的直方图。</p>
+</div></div><p>本章使用一幅真实低照度采集的金属冲压盖件凹陷样图（<code>sample/metal_dent_lowcontrast.png</code>，480×360 灰度）贯穿全部实验：暗背景围绕着一块表面带微凹陷的金属圆形盖件，整幅图像的灰度自然落在 <span class="math inline">\([3, 92]\)</span>，仅使用了 8 位动态范围的约三分之一。<a href="#fig-gt-scene" class="quarto-xref">图&nbsp;<span>9.1</span></a> 给出了原始实拍图和它的直方图。</p>
 <div id="fig-gt-scene" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gt-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -810,22 +811,22 @@ window.Quarto = {
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;9.1: 低对比测试场景及其直方图。(a) 全部灰度被压缩在 <span class="math inline">\([90,150]\)</span> 内，目标与背景肉眼难辨；(b) 直方图证实了这一点：所有计数挤在横轴中段一个窄带里，左右两侧大片灰度级完全空置。
+图&nbsp;9.1: 真实低对比工业样图及其直方图。(a) 全部灰度自然落在 <span class="math inline">\([3, 92]\)</span> 内，盖件表面的细微凹陷与拉丝纹理暗淡难辨；(b) 直方图证实了这一点：所有计数集中在横轴左三分之一区间（暗背景在 4 附近形成尖峰，金属盖件分布在 50～90），右侧超过三分之二的灰度级完全空置。
 </figcaption>
 </figure>
 </div>
 <section id="sec-gt-histogram" class="level2" data-number="9.1">
 <h2 data-number="9.1" class="anchored" data-anchor-id="sec-gt-histogram"><span class="header-section-number">9.1</span> 直方图：图像的灰度账本</h2>
 <p><strong>直方图（histogram）</strong>是对图像灰度分布的统计：第 <span class="math inline">\(k\)</span> 个 bin 的计数 <span class="math inline">\(h(k)\)</span> 等于灰度值为 <span class="math inline">\(k\)</span> 的像素个数。把计数除以总像素数 <span class="math inline">\(N\)</span>，得到归一化直方图 <span class="math inline">\(p(k)=h(k)/N\)</span>——它正是 <a href="math_preliminaries.html" class="quarto-xref"><span>章节 2</span></a> 中”经验分布”的具体实例：若把”随机抽取一个像素的灰度”看作随机变量，<span class="math inline">\(p(k)\)</span> 就是这个随机变量分布的经验估计。直方图丢弃了一切空间信息（把图像打乱重排，直方图不变），却把曝光与对比度的全部信息浓缩在一条曲线里。</p>
-<p>读直方图是一项基本功。计数堆在左端贴着 0，说明欠曝（暗部被裁剪）；堆在右端贴着 255，说明过曝（高光饱和，被裁掉的信息任何软件都救不回来——这要回到 <a href="illumination.html" class="quarto-xref"><span>章节 4</span></a> 的照明设计去解决）；而像 <a href="#fig-gt-scene-b" class="quarto-xref">图&nbsp;<span>9.1 (b)</span></a> 这样挤在中段窄带里，则是典型的<strong>低对比</strong>：曝光没问题，但场景本身反差小或镜头眩光抬高了暗部。对本章场景，用 SDK 统计得到：均值 114.78，灰度标准差 12.55，范围恰为 <span class="math inline">\([90,150]\)</span>。标准差只有 12.55——对一幅 8 位图像来说，这就是”灰成一团”的定量说法。</p>
+<p>读直方图是一项基本功。计数堆在左端贴着 0，说明欠曝（暗部被裁剪）；堆在右端贴着 255，说明过曝（高光饱和，被裁掉的信息任何软件都救不回来——这要回到 <a href="illumination.html" class="quarto-xref"><span>章节 4</span></a> 的照明设计去解决）；而像 <a href="#fig-gt-scene-b" class="quarto-xref">图&nbsp;<span>9.1 (b)</span></a> 这样全部缩在左端三分之一窄带里、右侧大片空白，则是典型的<strong>低对比 / 曝光不足</strong>。对本章实拍样图，用 SDK 统计得到：均值 32.17，灰度标准差 31.64，范围恰为 <span class="math inline">\([3, 92]\)</span>，最大灰度还不到满量程的 36%。</p>
 </section>
 <section id="sec-gt-stretch" class="level2" data-number="9.2">
 <h2 data-number="9.2" class="anchored" data-anchor-id="sec-gt-stretch"><span class="header-section-number">9.2</span> 线性拉伸</h2>
-<p>既然灰度只占 <span class="math inline">\([r_{\min}, r_{\max}]=[90,150]\)</span>，最直接的修法就是把这个区间线性地撑满 <span class="math inline">\([0,255]\)</span>：</p>
+<p>既然灰度只占 <span class="math inline">\([r_{\min}, r_{\max}]=[3, 92]\)</span>，最直接的修法就是把这个区间线性地撑满 <span class="math inline">\([0,255]\)</span>：</p>
 <p><span class="math display">\[
 s = (r - r_{\min}) \cdot \frac{255}{r_{\max} - r_{\min}}.
 \]</span></p>
-<p>这是一条斜率为 <span class="math inline">\(255/60 = 4.25\)</span> 的直线——每个像素的灰度（连同噪声）被放大 4.25 倍。<a href="#fig-gt-stretch" class="quarto-xref">图&nbsp;<span>9.2</span></a> 是拉伸结果：纹理、细线、条纹组全部清晰可辨，统计上均值 105.30、标准差从 12.55 跃升到 53.34，范围占满 <span class="math inline">\([0,255]\)</span>。</p>
+<p>这是一条斜率为 <span class="math inline">\(255/89 \approx 2.87\)</span> 的直线——每个像素的灰度（连同噪声）被放大约 2.87 倍。<a href="#fig-gt-stretch" class="quarto-xref">图&nbsp;<span>9.2</span></a> 是拉伸结果：金属盖件上的微凹陷环、外沿轮廓和拉丝细节立刻清晰可辨，统计上均值 83.66、标准差从 31.64 跃升到 90.61，范围占满 <span class="math inline">\([0,255]\)</span>。</p>
 <div id="fig-gt-stretch" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gt-stretch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -857,11 +858,11 @@ s = (r - r_{\min}) \cdot \frac{255}{r_{\max} - r_{\min}}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-stretch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;9.2: 线性拉伸把 <span class="math inline">\([90,150]\)</span> 映射到 <span class="math inline">\([0,255]\)</span>。(a) 对比度大幅改善，所有结构清晰可见；(b) 直方图被拉开成<strong>梳状（comb）</strong>——柱与柱之间留有规律的空隙。
+图&nbsp;9.2: 线性拉伸把 <span class="math inline">\([3, 92]\)</span> 映射到 <span class="math inline">\([0,255]\)</span>。(a) 对比度大幅改善，金属盖件上的微凹陷与划纹清晰可见；(b) 直方图被拉开成<strong>梳状（comb）</strong>——柱与柱之间留有规律的空隙。
 </figcaption>
 </figure>
 </div>
-<p>拉伸后的直方图（<a href="#fig-gt-stretch-b" class="quarto-xref">图&nbsp;<span>9.2 (b)</span></a>）呈现教科书式的<strong>梳状伪影</strong>：输入只有 61 个离散灰度级，整数 LUT 把它们映射到 <span class="math inline">\([0,255]\)</span> 中至多 61 个输出级——其余近 200 个 bin 注定为空。拉伸<strong>没有创造任何新信息</strong>，只是把原有的 61 级灰度在数轴上摊开；可分辨的灰度级数一个也没有增加。这也提醒我们：看到梳状直方图，基本可以断定这张图被做过数字拉伸。</p>
+<p>拉伸后的直方图（<a href="#fig-gt-stretch-b" class="quarto-xref">图&nbsp;<span>9.2 (b)</span></a>）呈现教科书式的<strong>梳状伪影</strong>：输入只有 90 个离散灰度级，整数 LUT 把它们映射到 <span class="math inline">\([0,255]\)</span> 中至多 90 个输出级——其余超过 160 个 bin 注定为空。拉伸<strong>没有创造任何新信息</strong>，只是把原有的 90 级灰度在数轴上摊开；可分辨的灰度级数一个也没有增加。这也提醒我们：看到梳状直方图，基本可以断定这张图被做过数字拉伸。</p>
 <p>实践中直接取全图最小/最大值做拉伸并不鲁棒——单个坏点就能把 <span class="math inline">\(r_{\min}\)</span> 或 <span class="math inline">\(r_{\max}\)</span> 拽到极端值，使拉伸失效。工程上常用<strong>截断百分位拉伸</strong>：丢弃最暗与最亮各 <span class="math inline">\(p\%\)</span>（如 1%）的像素后再取区间端点，以牺牲极少数像素的代价换取对离群值的免疫。</p>
 </section>
 <section id="sec-gt-gamma" class="level2 page-columns page-full" data-number="9.3">
@@ -902,11 +903,11 @@ s = 255 \cdot \left(\frac{r}{255}\right)^{\gamma}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-gamma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;9.3: 在拉伸图（<a href="#fig-gt-stretch-a" class="quarto-xref">图&nbsp;<span>9.2 (a)</span></a>）上施加两种伽马。(a) <span class="math inline">\(\gamma=0.5\)</span> 整体提亮，暗矩形内部细节浮现；(b) <span class="math inline">\(\gamma=2.0\)</span> 整体压暗，暗矩形近乎全黑，亮部层次反而展开。
+图&nbsp;9.3: 在拉伸图（<a href="#fig-gt-stretch-a" class="quarto-xref">图&nbsp;<span>9.2 (a)</span></a>）上施加两种伽马。(a) <span class="math inline">\(\gamma=0.5\)</span> 整体提亮，外圈暗沿与暗背景中的微弱杂散反光浮现；(b) <span class="math inline">\(\gamma=2.0\)</span> 压暗暗部，亮区金属表面凹陷的明暗层次反而更突出。
 </figcaption>
 </figure>
 </div>
-<p>在拉伸图上实测（<a href="#fig-gt-gamma" class="quarto-xref">图&nbsp;<span>9.3</span></a>）：暗矩形内部（拉伸后均值 21.4）经 <span class="math inline">\(\gamma=0.5\)</span> 提到 71.8，经 <span class="math inline">\(\gamma=2.0\)</span> 则压到只剩 2.3；亮圆内部（245.6）经 <span class="math inline">\(\gamma=0.5\)</span> 仅微升到 250.0、经 <span class="math inline">\(\gamma=2.0\)</span> 微降到 236.8。数字印证了曲线形状：伽马的”力气”几乎全花在远离两端的那一侧——<span class="math inline">\(\gamma&lt;1\)</span> 大幅搬动暗部、几乎不动高光，<span class="math inline">\(\gamma&gt;1\)</span> 反之。</p>
+<p>在拉伸图上实测（<a href="#fig-gt-gamma" class="quarto-xref">图&nbsp;<span>9.3</span></a>）：偏暗金属边沿区（拉伸后均值 168.2）经 <span class="math inline">\(\gamma=0.5\)</span> 提到 203.3，经 <span class="math inline">\(\gamma=2.0\)</span> 则压低到 119.1；亮金属曲面区（206.6）经 <span class="math inline">\(\gamma=0.5\)</span> 升到 229.2、经 <span class="math inline">\(\gamma=2.0\)</span> 降到 169.2；而极暗的外部背景（均值 3.3）在 <span class="math inline">\(\gamma=0.5\)</span> 下立刻被抬升出大片暗灰颗粒，在 <span class="math inline">\(\gamma=2.0\)</span> 下则彻底压黑。数字与画面共同印证了曲线形状：<span class="math inline">\(\gamma&lt;1\)</span> 强力拉开暗部、压缩高光，<span class="math inline">\(\gamma&gt;1\)</span> 则压缩暗部、把动态范围让给亮区。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>“伽马”一词源于显示链路：传统显示器的亮度响应近似 <span class="math inline">\(V^{2.2}\)</span>，所以消费图像（sRGB）在存储时预先做了 <span class="math inline">\(\gamma\approx 1/2.2\)</span> 的反向编码。而工业相机默认输出<strong>线性</strong>灰度——像素值正比于光通量，这正是测量算法想要的。在测量流水线中引入伽马意味着破坏线性光度关系，应当慎之又慎；它的正当用途是显示与人工目视检查。</p>
@@ -917,7 +918,7 @@ s = 255 \cdot \left(\frac{r}{255}\right)^{\gamma}.
 <p><span class="math display">\[
 s = T(r) = 255 \cdot \mathrm{CDF}(r),
 \]</span></p>
-<p>则 <span class="math inline">\(T\)</span> 单调不减（不会颠倒灰度次序），且其局部斜率正比于该处的直方图密度 <span class="math inline">\(p(r)\)</span>——像素扎堆的地方斜率最陡、被拉得最开。对本章场景做均衡化，结果见 <a href="#fig-gt-equalize" class="quarto-xref">图&nbsp;<span>9.4</span></a>：标准差进一步升到 74.28（均值 131.30），对比度甚至超过线性拉伸。</p>
+<p>则 <span class="math inline">\(T\)</span> 单调不减（不会颠倒灰度次序），且其局部斜率正比于该处的直方图密度 <span class="math inline">\(p(r)\)</span>——像素扎堆的地方斜率最陡、被拉得最开。对本章实拍样图做均衡化，结果见 <a href="#fig-gt-equalize" class="quarto-xref">图&nbsp;<span>9.4</span></a>：整图均值被大幅推高到 145.62（标准差 54.91），金属凹陷区被拉成高对比灰白，但大片原本漆黑的背景瞬间变成满屏灰斑。</p>
 <div id="fig-gt-equalize" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gt-equalize-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -949,12 +950,12 @@ s = T(r) = 255 \cdot \mathrm{CDF}(r),
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-equalize-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;9.4: 直方图均衡化。(a) 对比度最大化，但平坦板与背景出现明显的颗粒感；(b) 直方图在整个灰度轴上铺开（离散图像无法做到严格平坦，呈现高低不一的稀疏柱）。
+图&nbsp;9.4: 直方图均衡化。(a) 金属表面凹陷对比拉满，但四周原本漆黑平坦的背景被推成亮灰并布满明显噪点；(b) 直方图在灰度轴上被强行拉开（离散图像无法做到严格平坦，暗背景尖峰被直接搬移到中灰段）。
 </figcaption>
 </figure>
 </div>
-<p>但请仔细看 <a href="#fig-gt-equalize-a" class="quarto-xref">图&nbsp;<span>9.4 (a)</span></a> 中右上角那块”平坦板”：它在原图中是恒定灰度 122 加 <span class="math inline">\(\sigma=2\)</span> 的噪声，如今布满了颗粒。定量测量这块板内部的标准差给出本章最重要的一组数字：原图 2.02，线性拉伸后 8.46（4.19 倍，恰约等于 LUT 的常数增益 <span class="math inline">\(255/60\)</span>），而均衡化后达到 <strong>18.02——放大 8.93 倍</strong>，是线性拉伸的两倍还多。原因正在 CDF 的斜率里：平坦板的几千个像素全部挤在 122 附近的两三个 bin 中，那里的 <span class="math inline">\(p(r)\)</span> 极高，<span class="math inline">\(T\)</span> 的局部斜率因而最陡——<strong>均衡化在哪里像素最密集，就在哪里把灰度差（连同噪声）放大得最凶</strong>，而平坦区恰恰是像素最密集的地方。</p>
-<p>这决定了均衡化的工程定位：它是”展示给人看”的工具——目视检查、报告配图、人工复核界面都很合适；但在测量与缺陷检测流水线中应当慎用。<a href="thresholding.html" class="quarto-xref"><span>章节 7</span></a> 的自动阈值方法建立在”前景/背景各自灰度集中”的统计前提上，均衡化恰好系统性地破坏这一前提：平坦区噪声被放大近 9 倍后，原本干净的背景会冒出大量越过阈值的伪响应。</p>
+<p>请仔细看 <a href="#fig-gt-equalize-a" class="quarto-xref">图&nbsp;<span>9.4 (a)</span></a> 中左上角那片原本均匀漆黑的平坦背景：它在原图中均值只有 4.1、标准差仅 0.34，如今被推成均值 92.7 的灰底并布满颗粒。定量测量这片平坦背景内部的标准差给出本章最重要的一组数字：原图 <strong>0.34</strong>，线性拉伸后 <strong>1.03</strong>（2.98 倍，恰约等于 LUT 的常数增益 <span class="math inline">\(255/89\)</span>），而均衡化后飙升到 <strong>7.83——放大 22.75 倍</strong>，是线性拉伸的七倍多。原因正在 CDF 的斜率里：暗背景占了全图很大比例的像素，全都挤在灰度 3～5 这两三个 bin 中，那里的 <span class="math inline">\(p(r)\)</span> 极高，<span class="math inline">\(T\)</span> 的局部斜率因而最陡——<strong>均衡化在哪里像素最密集，就在哪里把灰度差（连同噪声）放大得最凶</strong>，而大面积平坦背景恰恰是像素最密集的地方。</p>
+<p>这决定了均衡化的工程定位：它是”展示给人看”的工具——目视检查、报告配图、人工复核界面都很合适；但在测量与缺陷检测流水线中应当慎用。<a href="thresholding.html" class="quarto-xref"><span>章节 7</span></a> 的自动阈值方法建立在”前景/背景各自灰度集中”的统计前提上，均衡化恰好系统性地破坏这一前提：平坦背景噪声被放大二十余倍后，原本干净的背景会冒出大量越过阈值的伪响应。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>均衡化的局部增益 <span class="math inline">\(T'(r) \propto p(r)\)</span> 还解释了一个看似矛盾的现象：它对<strong>真实结构对比</strong>的提升与对<strong>平坦区噪声</strong>的放大来自同一机制，不可能只要前者不要后者。自适应变体（如 CLAHE 的 clip limit）正是通过限制密集 bin 的斜率来缓解这一矛盾。</p>
@@ -972,29 +973,30 @@ s = T(r) = 255 \cdot \mathrm{CDF}(r),
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvHistEqualize eq<span class="op">;</span></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>SciImage stretched<span class="op">,</span> equalized<span class="op">;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">// method=1 截断式线性拉伸；lowPct/highPct=0 即按 [minGray,maxGray]=[90,150] 拉满 [0,255]</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>LineStretchHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="dv">90</span><span class="op">,</span> <span class="dv">150</span><span class="op">,</span> <span class="op">&amp;</span>stretched<span class="op">);</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co">// rangeValue=255 全范围均衡化；minStrength=0 / maxStrength=255 为默认强度区间</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>EqualizeHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="op">&amp;</span>equalized<span class="op">);</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvBrightness bright<span class="op">;</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>SciImage dst<span class="op">;</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>bright<span class="op">.</span>AdjustGamma<span class="op">(</span>img<span class="op">,</span> roi<span class="op">,</span> <span class="fl">0.5</span><span class="bu">f</span><span class="op">,</span> <span class="op">&amp;</span>dst<span class="op">);</span>   <span class="co">// s = 255*(r/255)^gamma</span></span></code><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p><code>CaculateHist</code> 一次调用同时返回直方图数组与一组统计量，但有一个必须知道的坑：<strong>输出参数 <code>stdValue</code> 是 256 个 bin 计数的标准差，而不是像素灰度的标准差</strong>——对本章原图它返回 157.61，已超出 8 位灰度标准差的理论上限 127.5，显然不是灰度统计。本章正文引用的 12.55/53.34/74.28 均为从直方图自行计算的灰度标准差。<code>LineStretchHist</code> 的 <code>method=0</code>（按全图 min-max 自动拉伸）实测对本图不做任何变换，疑似 SDK 缺陷，故采用 <code>method=1</code> 并显式给定 <code>[minGray, maxGray]</code>。另外，全图 ROI 不要用 <code>GenRect1((0,0),(W-1,H-1))</code> 构造——该矩形按半开区间处理，最后一行一列共 839 个像素不被统计；用默认构造的 UNDEF ROI 表示整图即可。最后一个细节：SDK 拉伸与按公式手写的 LUT 逐像素对比最大差仅为 1（来自截断与四舍五入的取整差异），证实 <code>LineStretchHist</code> 内部正是一次查找表点运算。</p>
-<p>完整可运行工程位于 <code>code/gray_transforms_histograms/</code>，固定随机种子保证可复现。</p>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">// method=1 截断式线性拉伸；lowPct/highPct=0 即按 [minGray,maxGray]=[3,92] 拉满 [0,255]</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>LineStretchHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="dv">92</span><span class="op">,</span> <span class="op">&amp;</span>stretched<span class="op">);</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>stretched <span class="op">=</span> stretched<span class="op">.</span>DeepCopy<span class="op">();</span> <span class="co">// 同实例后续调用可能复用内部缓冲，保留结果须深拷贝</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">// rangeValue=255 全范围均衡化；minStrength=0 / maxStrength=255 为默认强度区间</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>EqualizeHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="op">&amp;</span>equalized<span class="op">);</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvBrightness bright<span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>SciImage dst<span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>bright<span class="op">.</span>AdjustGamma<span class="op">(</span>img<span class="op">,</span> roi<span class="op">,</span> <span class="fl">0.5</span><span class="bu">f</span><span class="op">,</span> <span class="op">&amp;</span>dst<span class="op">);</span>   <span class="co">// s = 255*(r/255)^gamma</span></span></code><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>CaculateHist</code> 一次调用同时返回直方图数组与一组统计量，但有一个必须知道的坑：<strong>输出参数 <code>stdValue</code> 是 256 个 bin 计数的标准差，而不是像素灰度的标准差</strong>——对本章原图它返回 1001.35，远超 8 位灰度标准差的理论上限 127.5，显然不是灰度统计。本章正文引用的 31.64/90.61/54.91 均为从直方图自行计算的灰度标准差。<code>LineStretchHist</code> 的 <code>method=0</code>（按全图 min-max 自动拉伸）实测对低对比图不做有效变换，故采用 <code>method=1</code> 并显式给定 <code>[minGray, maxGray]</code>。此外，同一算子实例（如 <code>SciSvHistEqualize</code>、<code>SciSvBrightness</code>）连续调用两次时可能复用内部输出缓冲，如需同时保留前后两幅输出，须在下次调用前对结果调用 <code>DeepCopy()</code>。全图 ROI 不要用 <code>GenRect1((0,0),(W-1,H-1))</code> 构造——该矩形按半开区间处理，最后一行一列不被统计；用默认构造的 UNDEF ROI 表示整图即可。最后一个细节：SDK 拉伸与按公式手写的 LUT 逐像素对比最大差为 0，证实 <code>LineStretchHist</code> 内部正是一次精确的查找表点运算。</p>
+<p>完整可运行工程与实拍样图位于 <code>code/gray_transforms_histograms/</code>。</p>
 <div class="industry-case">
 <p><span class="case-title">工业案例：“图像太暗”的两种修法</span></p>
-<p>某产线反馈检测图像偏暗、对比度低，软件组先用直方图均衡化”修”了一版——画面立刻通透好看。两周后缺陷误报率翻倍：背景平坦区的传感器噪声被均衡化放大数倍（正是本章 2.02→18.02 的现场翻版），大量噪点越过缺陷判定阈值被报为伪缺陷。复盘后的正确做法分两步：第一步回到硬件链路——检查曝光时间、光圈与镜头，把模拟增益降下来，从源头拿到灰度范围足够、噪声受控的图像（参见 <a href="illumination.html" class="quarto-xref"><span>章节 4</span></a> 与 <a href="digital_images.html" class="quarto-xref"><span>章节 1</span></a>）；第二步软件上只做参数受控的截断百分位线性拉伸，且拉伸后的噪声水平重新纳入阈值整定。教训只有一句话：<strong>“好看”与”好测”是两回事</strong>——人眼喜欢的高对比图像，未必是算法需要的低噪声图像。</p>
+<p>某产线反馈检测图像偏暗、对比度低，软件组先用直方图均衡化”修”了一版——画面立刻通透好看。两周后缺陷误报率翻倍：背景平坦区的传感器噪声被均衡化放大二十余倍（正是本章 0.34→7.83 的现场翻版），大量噪点越过缺陷判定阈值被报为伪缺陷。复盘后的正确做法分两步：第一步回到硬件链路——检查曝光时间、光圈与镜头，把模拟增益降下来，从源头拿到灰度范围足够、噪声受控的图像（参见 <a href="illumination.html" class="quarto-xref"><span>章节 4</span></a> 与 <a href="digital_images.html" class="quarto-xref"><span>章节 1</span></a>）；第二步软件上只做参数受控的截断百分位线性拉伸，且拉伸后的噪声水平重新纳入阈值整定。教训只有一句话：<strong>“好看”与”好测”是两回事</strong>——人眼喜欢的高对比图像，未必是算法需要的低噪声图像。</p>
 </div>
 </section>
 <section id="sec-gt-summary" class="level2" data-number="9.6">
 <h2 data-number="9.6" class="anchored" data-anchor-id="sec-gt-summary"><span class="header-section-number">9.6</span> 小结</h2>
 <ul>
 <li><strong>点运算 = 查找表。</strong>输出只依赖同位置输入灰度的运算统称点运算，8 位图像上一律可实现为 256 项 LUT；拉伸、伽马、均衡化只是三种不同的填表策略。</li>
-<li><strong>直方图是灰度的经验分布</strong>，丢掉空间信息却保留曝光与对比度的全部证据：贴左端是欠曝、贴右端是过曝（信息已不可恢复）、挤在中段窄带是低对比。</li>
-<li><strong>线性拉伸不创造信息</strong>：把 61 级灰度摊开到 256 级，可分辨灰度数不变，直方图留下梳状空隙；端点应取截断百分位而非全图 min-max，以抵御离群值。</li>
+<li><strong>直方图是灰度的经验分布</strong>，丢掉空间信息却保留曝光与对比度的全部证据：贴左端是欠曝、贴右端是过曝（信息已不可恢复）、挤在窄带里是低对比。</li>
+<li><strong>线性拉伸不创造信息</strong>：把 90 级灰度摊开到 256 级，可分辨灰度数不变，直方图留下梳状空隙；端点应取截断百分位而非全图 min-max，以抵御离群值。</li>
 <li><strong>伽马校正非线性地重新分配中间调</strong>：<span class="math inline">\(\gamma&lt;1\)</span> 提暗压亮、<span class="math inline">\(\gamma&gt;1\)</span> 反之，两端不动；工业相机输出本是线性的，测量流水线引入伽马须慎重。</li>
-<li><strong>均衡化按 CDF 填表，局部增益正比于直方图密度</strong>——平坦区像素最密集，噪声放大也最凶（本章实测 8.93 倍，远超线性拉伸的 4.19 倍）。它是给人看的增强工具，进入测量/检测流水线前要先评估对 <a href="thresholding.html" class="quarto-xref"><span>章节 7</span></a> 统计前提的破坏。</li>
+<li><strong>均衡化按 CDF 填表，局部增益正比于直方图密度</strong>——平坦背景像素最密集，噪声放大也最凶（本章实测 22.75 倍，远超线性拉伸的 2.98 倍）。它是给人看的增强工具，进入测量/检测流水线前要先评估对 <a href="thresholding.html" class="quarto-xref"><span>章节 7</span></a> 统计前提的破坏。</li>
 </ul>
 <p>灰度变换与直方图处理（含全局直方图均衡化）的标准论述见 Gonzalez 与 Woods 的教材 <span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez 和 Woods 2018</a>)</span>；针对全局均衡化在平坦区放大噪声的弊病，Pizer 等人提出的自适应直方图均衡化及其限幅变体（CLAHE 的雏形）是经典的改进方案 <span class="citation" data-cites="Pizer1987">(<a href="references.html#ref-Pizer1987" role="doc-biblioref">Pizer 等 1987</a>)</span>。灰度变换与直方图处理在工业流水线中的系统性论述（包括鲁棒拉伸与多项式灰度校正），可进一步阅读 Steger 等人的著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>。</p>
 
@@ -1438,7 +1440,7 @@ Steger, Carsten, Markus Ulrich, 和 Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

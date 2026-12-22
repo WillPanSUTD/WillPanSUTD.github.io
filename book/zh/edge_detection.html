@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-ed-scivision" id="toc-sec-ed-scivision" class="nav-link" data-scroll-target="#sec-ed-scivision"><span class="header-section-number">13.6</span> SciVision 实现</a></li>
   <li><a href="#sec-ed-summary" id="toc-sec-ed-summary" class="nav-link" data-scroll-target="#sec-ed-summary"><span class="header-section-number">13.7</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -776,14 +777,14 @@ window.Quarto = {
 
 
 <p>工业图像里信息最密集的地方，是灰度发生<strong>不连续</strong>的地方：工件与背景的交界、孔的轮廓、字符的笔画、划痕的两侧——几乎所有定位与测量所需的几何信息，都由这些<strong>边缘（edge）</strong>承载。平坦区域的灰度会随照明漂移，边缘的位置却相对稳定——视觉测量因此更信赖边缘。<a href="geometric_primitives.html" class="quarto-xref"><span>章节 14</span></a> 解决的是”已知边缘大致在哪，沿搜索线把它精确定位”的一维问题；本章回答更基础的问题——当我们事先不知道边缘在哪里时，如何从整幅图像中把所有边缘找出来，得到一张二维的<strong>边缘图（edge map）</strong>。边缘图是轮廓分析、形状匹配以及 <a href="hough_transform.html" class="quarto-xref"><span>章节 15</span></a> 的霍夫变换等后续算法的标准输入。</p>
-<p>本章的实验贯穿一幅 480×360 的合成场景（<a href="#fig-ed-scene" class="quarto-xref">图&nbsp;<span>13.1</span></a>）：灰度 80 的背景上，上方放着一对强对比图形——矩形与圆，灰度 180（对比 100）；下方是一对弱对比图形，灰度 100（对比仅 20）；两列图形之间夹着一条竖直纹理带，是幅度 ±5、周期 12 px 的二维正弦纹理（模拟拉丝、布纹等表面纹理）；全图叠加标准差 <span class="math inline">\(\sigma=8\)</span> 的高斯噪声（随机种子固定，保证可复现）。强边缘、弱边缘、纹理与噪声同场竞技——好的边缘检测器应当报告前两者、拒绝后两者。</p>
+<p>本章的实验贯穿一幅 480×360 的真实工业连接器端子特写样图（<code>sample/connector.png</code>，<a href="#fig-ed-scene" class="quarto-xref">图&nbsp;<span>13.1</span></a>）：外围是带有细密喷砂与拉丝纹理的铸铝壳体，左右各有一颗梅花螺钉，中央黑色塑料外壳内部排列着多排金属端子（含一根明显歪斜的插针）及弱对比的塑料卡槽。强边缘（外壳与螺钉）、弱边缘（内部浅色卡槽与插针阴影）、表面纹理（铸铝颗粒）与真实传感器噪声同场竞技——好的边缘检测器应当完整报告结构轮廓、拒绝铝壳纹理与噪声。</p>
 <div id="fig-ed-scene" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ed-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;13.1: 合成测试场景（480×360）：背景灰度 80；上方为强对比矩形与圆（灰度 180，对比 100），下方为弱对比矩形与圆（灰度 100，对比 20）；中部竖直条带为幅度 ±5、周期 12 px 的正弦纹理；全图叠加 \sigma=8 的高斯噪声。"><img src="figures/edge_detection/scene.png" class="img-fluid figure-img"></a>
+<a href="figures/edge_detection/scene.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="图&nbsp;13.1: 真实连接器端子特写样图（sample/connector.png，480×360 灰度）：包含强对比的黑色外壳与梅花螺钉、弱对比的内部塑胶卡槽与插针，以及四周高纹理的喷砂铸铝表面。"><img src="figures/edge_detection/scene.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.1: 合成测试场景（480×360）：背景灰度 80；上方为强对比矩形与圆（灰度 180，对比 100），下方为弱对比矩形与圆（灰度 100，对比 20）；中部竖直条带为幅度 ±5、周期 12 px 的正弦纹理；全图叠加 <span class="math inline">\(\sigma=8\)</span> 的高斯噪声。
+图&nbsp;13.1: 真实连接器端子特写样图（<code>sample/connector.png</code>，480×360 灰度）：包含强对比的黑色外壳与梅花螺钉、弱对比的内部塑胶卡槽与插针，以及四周高纹理的喷砂铸铝表面。
 </figcaption>
 </figure>
 </div>
@@ -804,7 +805,7 @@ h_y = \begin{bmatrix} -1 &amp; -2 &amp; -1\\ 0 &amp; 0 &amp; 0\\ 1 &amp; 2 &amp;
 A = \sqrt{g_x^2 + g_y^2}, \qquad \theta = \operatorname{atan2}(g_y,\, g_x).
 \]</span></p>
 <p>幅值回答”像不像边缘”，方向回答”边缘往哪走”（梯度方向与边缘走向垂直），Canny 流水线两者都要用。</p>
-<p>先看分量的<strong>方向选择性</strong>。<a href="#fig-ed-sobel-xy" class="quarto-xref">图&nbsp;<span>13.2</span></a> 是对测试场景做 <span class="math inline">\(3\times 3\)</span> Sobel 的两个带符号分量（显示时偏置 128、缩放 1/4：亮于中灰为正、暗于中灰为负）。<span class="math inline">\(g_x\)</span> 只点亮竖直边缘：矩形的左缘为正（从 80 跨入 180，灰度上升）、右缘为负，圆环则左亮右暗——同一个圆，两侧的梯度方向相反；矩形的上下边缘在 <span class="math inline">\(g_x\)</span> 中完全消失。<span class="math inline">\(g_y\)</span> 的行为恰好转置：只见水平边缘，上缘正、下缘负。弱对比图形的响应只有强图形的 1/5，在两幅图中都很黯淡——边缘响应与对比度成正比，这个朴素的事实是后面一切阈值问题的根源。</p>
+<p>先看分量的<strong>方向选择性</strong>。<a href="#fig-ed-sobel-xy" class="quarto-xref">图&nbsp;<span>13.2</span></a> 是对连接器样图做 <span class="math inline">\(3\times 3\)</span> Sobel 的两个带符号分量（显示时偏置 128、缩放 1/4：亮于中灰为正、暗于中灰为负）。<span class="math inline">\(g_x\)</span> 只点亮竖直边缘：连接器外壳左侧黑边外缘由亮变暗为负、内缘由暗变亮为正，右侧恰好反号，内部竖直插槽边清晰可见，而外壳上下两道水平边在 <span class="math inline">\(g_x\)</span> 中几乎消失。<span class="math inline">\(g_y\)</span> 的行为恰好转置：只见水平边缘，外壳上沿与下沿符号相反。内部弱对比卡槽的响应远弱于外壳主边——边缘响应与对比度成正比，这个朴素的事实是后面一切阈值问题的根源。</p>
 <div id="fig-ed-sobel-xy" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ed-sobel-xy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -836,18 +837,18 @@ A = \sqrt{g_x^2 + g_y^2}, \qquad \theta = \operatorname{atan2}(g_y,\, g_x).
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-sobel-xy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.2: <span class="math inline">\(3\times 3\)</span> Sobel 的带符号分量（偏置 128、缩放 1/4 显示）。(a) <span class="math inline">\(g_x\)</span> 只响应竖直边缘，矩形左缘为正（亮）、右缘为负（暗），圆环左右两侧符号相反；(b) <span class="math inline">\(g_y\)</span> 只响应水平边缘。弱对比图形的响应仅为强图形的 1/5。
+图&nbsp;13.2: <span class="math inline">\(3\times 3\)</span> Sobel 的带符号分量（偏置 128、缩放 1/4 显示）。(a) <span class="math inline">\(g_x\)</span> 只响应竖直边缘，连接器左右外框与两侧螺钉边缘符号相反；(b) <span class="math inline">\(g_y\)</span> 只响应水平边缘。弱对比内部结构的响应远弱于强对比外壳主边。
 </figcaption>
 </figure>
 </div>
-<p>把两个分量合成幅值，方向信息消失、所有边缘一视同仁地变亮，得到 <a href="#fig-ed-sobel-amp" class="quarto-xref">图&nbsp;<span>13.3</span></a>——这是 SDK 的 <code>SobelAmplitude</code> 直接输出的结果。强轮廓清晰明亮，弱轮廓依稀可辨，背景上则铺满了噪声的颗粒状响应：求导放大了噪声，单凭一阶算子我们只得到一张”边缘可能性”的灰度图，离干净的边缘图还差关键的几步。</p>
+<p>把两个分量合成幅值，方向信息消失、所有边缘一视同仁地变亮，得到 <a href="#fig-ed-sobel-amp" class="quarto-xref">图&nbsp;<span>13.3</span></a>——这是 SDK 的 <code>SobelAmplitude</code> 直接输出的结果。外壳、螺钉与端子孔轮廓清晰明亮，四周铸铝表面则铺满了纹理与噪声的颗粒状响应：求导放大了高频扰动，单凭一阶算子我们只得到一张”边缘可能性”的灰度图，离干净的边缘图还差关键的几步。</p>
 <div id="fig-ed-sobel-amp" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ed-sobel-amp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/sobel_amp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="图&nbsp;13.3: Sobel 梯度幅值（SDK SobelAmplitude，SUM_SQRT 合成）。强轮廓明亮、弱轮廓黯淡，背景上遍布噪声引起的颗粒状响应。"><img src="figures/edge_detection/sobel_amp.png" class="img-fluid figure-img"></a>
+<a href="figures/edge_detection/sobel_amp.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="图&nbsp;13.3: Sobel 梯度幅值（SDK SobelAmplitude，SUM_SQRT 合成）。外壳与端子孔轮廓明亮，弱结构较黯淡，四周铸铝壳体上遍布表面纹理与噪声引起的颗粒状响应。"><img src="figures/edge_detection/sobel_amp.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-sobel-amp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.3: Sobel 梯度幅值（SDK <code>SobelAmplitude</code>，SUM_SQRT 合成）。强轮廓明亮、弱轮廓黯淡，背景上遍布噪声引起的颗粒状响应。
+图&nbsp;13.3: Sobel 梯度幅值（SDK <code>SobelAmplitude</code>，SUM_SQRT 合成）。外壳与端子孔轮廓明亮，弱结构较黯淡，四周铸铝壳体上遍布表面纹理与噪声引起的颗粒状响应。
 </figcaption>
 </figure>
 </div>
@@ -859,17 +860,17 @@ A = \sqrt{g_x^2 + g_y^2}, \qquad \theta = \operatorname{atan2}(g_y,\, g_x).
 h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \end{bmatrix}.
 \]</span></p>
 <p>它的卖点是<strong>过零（zero crossing）</strong>定位：跨过一条阶跃边缘，一阶导数是一个单峰，二阶导数则在峰的两侧各有一个极值、恰好在边缘位置穿过零——检测过零点，理论上可以得到天然封闭、单像素宽的边缘轮廓，且无需选择方向。</p>
-<p>实测却给这条思路泼了冷水。<a href="#fig-ed-laplace" class="quarto-xref">图&nbsp;<span>13.4</span></a> 是 SDK <code>Laplace</code>（<span class="math inline">\(3\times 3\)</span>、8 邻域核、输出绝对值）对测试场景的响应：整幅图被噪声颗粒淹没，强轮廓只剩隐约可见的<strong>双线</strong>——二阶导数在边缘两侧各有一个极值，绝对值显示下就是平行的两道响应，夹着中间真正的过零位置。弱轮廓则完全沉入噪声。两个原因叠加：其一，二阶差分对高频噪声的放大远甚于一阶差分，<span class="math inline">\(\sigma=8\)</span> 的噪声经它一搅，有效信号荡然无存；其二，拉普拉斯不提供方向信息，后续无法像梯度那样沿边缘法向做精细处理。这就是工业实践中<strong>一阶算子占绝对主导</strong>的原因——二阶算子的理论优雅，抵不过对噪声的脆弱。</p>
+<p>实测却给这条思路泼了冷水。<a href="#fig-ed-laplace" class="quarto-xref">图&nbsp;<span>13.4</span></a> 是 SDK <code>Laplace</code>（<span class="math inline">\(3\times 3\)</span>、8 邻域核、输出绝对值）对连接器样图的响应：四周铸铝表面的细颗粒与噪声被剧烈放大，强轮廓呈现出模糊的<strong>双线</strong>——二阶导数在边缘两侧各有一个极值，绝对值显示下就是平行的两道响应，夹着中间真正的过零位置；弱轮廓则沉入纹理颗粒之中。两个原因叠加：其一，二阶差分对高频噪声与表面纹理的放大远甚于一阶差分；其二，拉普拉斯不提供方向信息，后续无法像梯度那样沿边缘法向做精细处理。这就是工业实践中<strong>一阶算子占绝对主导</strong>的原因——二阶算子的理论优雅，抵不过对噪声与纹理的脆弱。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>让二阶算子实用化的经典补救是 LoG（Laplacian of Gaussian）：先高斯平滑再求拉普拉斯，等价于用一个”墨西哥草帽”形的核做一次卷积；其差分近似 DoG（两个不同 <span class="math inline">\(\sigma\)</span> 的高斯之差）至今活跃在斑点检测与 SIFT 特征中。</p>
 </div></div><div id="fig-ed-laplace" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ed-laplace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/laplace.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;13.4: Laplace 响应（3\times 3、8 邻域核、绝对值输出）。噪声被二阶差分强烈放大，强轮廓仅剩隐约的双线响应，弱轮廓完全淹没。"><img src="figures/edge_detection/laplace.png" class="img-fluid figure-img"></a>
+<a href="figures/edge_detection/laplace.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;13.4: Laplace 响应（3\times 3、8 邻域核、绝对值输出）。铸铝表面纹理与噪声被二阶差分强烈放大，强轮廓呈双线响应，弱结构淹没在颗粒背景中。"><img src="figures/edge_detection/laplace.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-laplace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.4: Laplace 响应（<span class="math inline">\(3\times 3\)</span>、8 邻域核、绝对值输出）。噪声被二阶差分强烈放大，强轮廓仅剩隐约的双线响应，弱轮廓完全淹没。
+图&nbsp;13.4: Laplace 响应（<span class="math inline">\(3\times 3\)</span>、8 邻域核、绝对值输出）。铸铝表面纹理与噪声被二阶差分强烈放大，强轮廓呈双线响应，弱结构淹没在颗粒背景中。
 </figcaption>
 </figure>
 </div>
@@ -913,10 +914,10 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 <div id="fig-ed-canny-steps-c" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ed-canny-steps-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/canny.png" class="lightbox" data-gallery="fig-ed-canny-steps" title="图&nbsp;13.5&nbsp;(c): 滞后阈值（20, 60）后"><img src="figures/edge_detection/canny.png" class="img-fluid figure-img" data-ref-parent="fig-ed-canny-steps"></a>
+<a href="figures/edge_detection/canny.png" class="lightbox" data-gallery="fig-ed-canny-steps" title="图&nbsp;13.5&nbsp;(c): 滞后阈值（50, 150）后"><img src="figures/edge_detection/canny.png" class="img-fluid figure-img" data-ref-parent="fig-ed-canny-steps"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ed-canny-steps-c-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(c) 滞后阈值（20, 60）后
+(c) 滞后阈值（50, 150）后
 </figcaption>
 </figure>
 </div>
@@ -924,18 +925,18 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-canny-steps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.5: Canny 流水线分步结果。(a) 高斯平滑后的梯度幅值，强轮廓为数像素宽的亮带；(b) NMS 把亮带削成单像素细脊，噪声极大值仍在；(c) 滞后阈值（低 20、高 60）输出干净、连通的单像素边缘图，四个图形的轮廓全部保留。
+图&nbsp;13.5: Canny 流水线分步结果。(a) 高斯平滑后的梯度幅值，连接器外壳与端子孔为数像素宽的亮带；(b) NMS 把亮带削成单像素细脊，铝壳纹理的局部极大值仍在；(c) 滞后阈值（低 50、高 150）输出干净、连通的单像素边缘图，外壳、螺钉与内部端子轮廓全部清晰保留，四周铸铝纹理基本被拒。
 </figcaption>
 </figure>
 </div>
-<p>最终结果 <a href="#fig-ed-canny-steps-c" class="quarto-xref">图&nbsp;<span>13.5 (c)</span></a> 共 <strong>2163</strong> 个边缘像素：四个图形的轮廓<strong>全部保留</strong>、单像素宽、几乎完全连通，弱对比的矩形与圆也完整闭合。作为对照，跳过 NMS 与滞后连接、直接对梯度幅值做单阈值二值化（阈值取同样的 60），得到 <a href="#fig-ed-sobel-thresh" class="quarto-xref">图&nbsp;<span>13.6</span></a>：<strong>4064</strong> 个边缘像素，将近两倍。多出来的像素全是浪费——强轮廓是 2～4 px 的粗带（梯度峰有宽度，单阈值把整个峰顶都切了进来），弱轮廓则碎裂成断断续续的虚线（幅值在阈值上下波动，过线的留、不过线的断）。粗细不均、时断时续的边缘图对后续的轮廓跟踪与几何拟合是糟糕的输入；NMS 解决”粗”，滞后连接解决”碎”——这正是 Canny 后两步各自的价值。</p>
+<p>最终结果 <a href="#fig-ed-canny-steps-c" class="quarto-xref">图&nbsp;<span>13.5 (c)</span></a> 共 <strong>8630</strong> 个边缘像素：连接器外壳、左右螺钉以及内部插针与卡槽轮廓<strong>清晰保留</strong>、单像素宽且连通性良好，四周铸铝表面纹理几乎被干净滤除。作为对照，跳过 NMS 与滞后连接、直接对梯度幅值做单阈值二值化（阈值取同样的 150），得到 <a href="#fig-ed-sobel-thresh" class="quarto-xref">图&nbsp;<span>13.6</span></a>：<strong>11170</strong> 个边缘像素。多出来的像素全是浪费——外壳主轮廓膨胀成 2～4 px 甚至更宽的粗带（梯度峰有宽度，单阈值把整个峰顶都切了进来），而内部插针与暗槽轮廓则碎裂断续（幅值在阈值上下波动，过线的留、不过线的断）。粗细不均、时断时续的边缘图对后续的轮廓跟踪与几何拟合是糟糕的输入；NMS 解决”粗”，滞后连接解决”碎”——这正是 Canny 后两步各自的价值。</p>
 <div id="fig-ed-sobel-thresh" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ed-sobel-thresh-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/sobel_thresh.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="图&nbsp;13.6: 对照：对梯度幅值直接做单阈值二值化（阈值 60），4064 px。强轮廓粗达 2～4 px，弱轮廓碎裂成虚线——对比 图&nbsp;fig-ed-canny-steps-c 的 2163 px 单像素连通结果。"><img src="figures/edge_detection/sobel_thresh.png" class="img-fluid figure-img"></a>
+<a href="figures/edge_detection/sobel_thresh.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="图&nbsp;13.6: 对照：对梯度幅值直接做单阈值二值化（阈值 150），11170 px。外壳轮廓粗达数像素，内部弱边缘碎裂断续——对比 图&nbsp;fig-ed-canny-steps-c 的 8630 px 单像素连通结果。"><img src="figures/edge_detection/sobel_thresh.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-sobel-thresh-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.6: 对照：对梯度幅值直接做单阈值二值化（阈值 60），4064 px。强轮廓粗达 2～4 px，弱轮廓碎裂成虚线——对比 <a href="#fig-ed-canny-steps-c" class="quarto-xref">图&nbsp;<span>13.5 (c)</span></a> 的 2163 px 单像素连通结果。
+图&nbsp;13.6: 对照：对梯度幅值直接做单阈值二值化（阈值 150），11170 px。外壳轮廓粗达数像素，内部弱边缘碎裂断续——对比 <a href="#fig-ed-canny-steps-c" class="quarto-xref">图&nbsp;<span>13.5 (c)</span></a> 的 8630 px 单像素连通结果。
 </figcaption>
 </figure>
 </div>
@@ -943,8 +944,8 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 <section id="sec-ed-thresholds" class="level2 page-columns page-full" data-number="13.4">
 <h2 data-number="13.4" class="anchored" data-anchor-id="sec-ed-thresholds"><span class="header-section-number">13.4</span> 阈值的工程选择</h2>
 <p>Canny 把阈值从一个变成两个，选择的责任也加倍。两个失败方向都值得亲眼看一遍（<a href="#fig-ed-thresh" class="quarto-xref">图&nbsp;<span>13.7</span></a>）。</p>
-<p>把阈值对降到（8, 24），得到 <a href="#fig-ed-thresh-a" class="quarto-xref">图&nbsp;<span>13.7 (a)</span></a>：<strong>64077</strong> 个边缘像素——是正确结果的 30 倍。噪声的梯度响应大面积越过低阈值，又借着滞后连接彼此勾连，整幅图变成一张密网；中部纹理带的正弦网格也悉数现形。这里有一个值得说破的设计细节：本场景的纹理幅度 ±5、周期 12 px，其梯度幅值峰值实测约 19，恰好压在默认低阈值 20 之下——所以在（20, 60）的结果里纹理区干干净净，而在（8, 24）下它与噪声一起涌出。真实产线上的拉丝、喷砂、布纹表面都扮演着这条纹理带的角色：它们是不是”边缘”，完全取决于你的阈值画在哪里。</p>
-<p>反方向把阈值对抬到（40, 120），得到 <a href="#fig-ed-thresh-b" class="quarto-xref">图&nbsp;<span>13.7 (b)</span></a>：只剩 <strong>918</strong> 个边缘像素，图面倒是干净至极——但弱对比的矩形与圆<strong>整体消失</strong>。对比 20 的边缘经平滑后梯度幅值不足 120，连一颗种子都产生不了，滞后连接巧妇难为无米之炊。漏检在检测任务里通常比虚检更致命：虚检还能靠后续筛选补救，漏掉的目标则再也回不来了。</p>
+<p>把阈值对降到（15, 45），得到 <a href="#fig-ed-thresh-a" class="quarto-xref">图&nbsp;<span>13.7 (a)</span></a>：<strong>38058</strong> 个边缘像素——是平衡结果的 4.4 倍。四周铸铝表面的喷砂纹理梯度大面积越过低阈值，又借着滞后连接彼此勾连，整片铝壳背景变成一张密网，把真正关心的连接器与端子淹没其中。真实产线上的拉丝、喷砂、铸造与布纹表面都扮演着这种干扰角色：它们是不是”边缘”，完全取决于你的阈值画在哪里。</p>
+<p>反方向把阈值对抬到（100, 260），得到 <a href="#fig-ed-thresh-b" class="quarto-xref">图&nbsp;<span>13.7 (b)</span></a>：只剩 <strong>4772</strong> 个边缘像素，铝壳背景倒是干干净净——但外壳底边与内部插针、弱对比卡槽轮廓<strong>大片断裂或消失</strong>。弱对比边缘经平滑后梯度幅值不足 260，连一颗种子都产生不了，滞后连接巧妇难为无米之炊。漏检在检测任务里通常比虚检更致命：虚检还能靠后续筛选补救，漏掉的目标则再也回不来了。</p>
 <div id="fig-ed-thresh" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ed-thresh-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -953,10 +954,10 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 <div id="fig-ed-thresh-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ed-thresh-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/canny_low.png" class="lightbox" data-gallery="fig-ed-thresh" title="图&nbsp;13.7&nbsp;(a): 阈值过低（8, 24）：64077 px"><img src="figures/edge_detection/canny_low.png" class="img-fluid figure-img" data-ref-parent="fig-ed-thresh"></a>
+<a href="figures/edge_detection/canny_low.png" class="lightbox" data-gallery="fig-ed-thresh" title="图&nbsp;13.7&nbsp;(a): 阈值过低（15, 45）：38058 px"><img src="figures/edge_detection/canny_low.png" class="img-fluid figure-img" data-ref-parent="fig-ed-thresh"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ed-thresh-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(a) 阈值过低（8, 24）：64077 px
+(a) 阈值过低（15, 45）：38058 px
 </figcaption>
 </figure>
 </div>
@@ -965,10 +966,10 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 <div id="fig-ed-thresh-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-ed-thresh-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/edge_detection/canny_high.png" class="lightbox" data-gallery="fig-ed-thresh" title="图&nbsp;13.7&nbsp;(b): 阈值过高（40, 120）：918 px"><img src="figures/edge_detection/canny_high.png" class="img-fluid figure-img" data-ref-parent="fig-ed-thresh"></a>
+<a href="figures/edge_detection/canny_high.png" class="lightbox" data-gallery="fig-ed-thresh" title="图&nbsp;13.7&nbsp;(b): 阈值过高（100, 260）：4772 px"><img src="figures/edge_detection/canny_high.png" class="img-fluid figure-img" data-ref-parent="fig-ed-thresh"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-ed-thresh-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(b) 阈值过高（40, 120）：918 px
+(b) 阈值过高（100, 260）：4772 px
 </figcaption>
 </figure>
 </div>
@@ -976,11 +977,11 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ed-thresh-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;13.7: 阈值敏感性实验。(a) 低阈值对：噪声与纹理大举越线并相互勾连，真实轮廓淹没在 64077 px 的密网中；(b) 高阈值对：图面干净，但对比 20 的弱矩形与弱圆全部丢失，仅剩 918 px。
+图&nbsp;13.7: 阈值敏感性实验。(a) 低阈值对：铸铝喷砂纹理与噪声大举越线并相互勾连，形成 38058 px 的密集伪边网；(b) 高阈值对：背景干净，但外壳下沿与内部端子、弱卡槽大片丢失，仅剩 4772 px。
 </figcaption>
 </figure>
 </div>
-<p>工程上的选择法则可以归纳为两步。<strong>第一步定高阈值：取噪声梯度水平的 3～4 倍。</strong>在图像的空白区域统计梯度幅值的典型水平（如均值加三倍标准差，或高分位数），高阈值锚定在它的 3～4 倍上——这保证种子几乎不可能由噪声产生。<strong>第二步定低阈值：取高阈值的 1/2 到 1/3 作起点。</strong>低阈值管的是轮廓的连通性，太接近高阈值则滞后连接名存实亡，太低则噪声搭桥。本例的（20, 60）正是按此法则取的：<span class="math inline">\(\sigma=8\)</span> 的噪声经平滑后梯度幅值大体在 15 上下，高阈 60 约为其 4 倍，低阈取高阈的 1/3。最后在线上用真实图像微调——法则给的是出发点，不是终点。</p>
+<p>工程上的选择法则可以归纳为两步。<strong>第一步定高阈值：取噪声（及背景纹理）梯度水平的 3～4 倍。</strong>在图像的空白背景区域统计梯度幅值的典型水平（如均值加三倍标准差，或高分位数），高阈值锚定在它的 3～4 倍上——这保证种子几乎不可能由背景纹理或噪声产生。<strong>第二步定低阈值：取高阈值的 1/2 到 1/3 作起点。</strong>低阈值管的是轮廓的连通性，太接近高阈值则滞后连接名存实亡，太低则噪声搭桥。本例的（50, 150）正是按此法则取的：铸铝背景经平滑后典型梯度约 40 上下，高阈 150 约为其 3.5～4 倍，低阈取高阈的 1/3。最后在线上用真实图像微调——法则给的是出发点，不是终点。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>这与 <a href="thresholding.html" class="quarto-xref"><span>章节 7</span></a> 的直方图选阈在思想上同源：那里是对<strong>灰度</strong>分布选阈值分离前景与背景，这里是对<strong>梯度幅值</strong>分布选阈值分离边缘与噪声。对象换了，“看分布、找分界”的方法论没换。</p>
@@ -1013,7 +1014,7 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    smooth<span class="op">[</span>r <span class="op">*</span> W <span class="op">+</span> W <span class="op">-</span> <span class="dv">2</span><span class="op">]</span> <span class="op">=</span> smooth<span class="op">[</span>r <span class="op">*</span> W <span class="op">+</span> W <span class="op">-</span> <span class="dv">3</span><span class="op">];</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    smooth<span class="op">[</span>r <span class="op">*</span> W <span class="op">+</span> W <span class="op">-</span> <span class="dv">1</span><span class="op">]</span> <span class="op">=</span> smooth<span class="op">[</span>r <span class="op">*</span> W <span class="op">+</span> W <span class="op">-</span> <span class="dv">3</span><span class="op">];</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p>生成本章全部图像与统计数字的完整可运行工程位于 <code>code/edge_detection/</code>，所有边缘像素计数（4064 / 2163 / 64077 / 918）均为程序实际输出。</p>
+<p>生成本章全部图像与统计数字的完整可运行工程位于 <code>code/edge_detection/</code>，所有边缘像素计数（11170 / 8630 / 38058 / 4772）均为程序实际输出。</p>
 <div class="industry-case">
 <p><span class="case-title">工业案例：玻璃边部崩缺检测的阈值整定</span></p>
 <p>某玻璃深加工产线用 Canny 提取边部轮廓，再检查轮廓的局部缺口判定崩边。高低阈值在装机验收时按当时图像整定后固化。数月后夜班漏检率上升：LED 光衰叠加夜间环境光偏低，图像对比下降，弱小崩缺的梯度幅值跌破固化的高阈值，种子无从产生。改造为每班自动整定：开班时在边部旁的空白区域估计噪声梯度水平（取梯度幅值的高分位数），高阈值 <span class="math inline">\(=K\times\)</span> 该估计（<span class="math inline">\(K\approx 3.5\)</span>），低阈值取高阈值之半。此后历经数次灯组老化与更换，漏检率保持稳定。教训：梯度阈值衡量的是”信号比噪声强多少”，固定绝对值会随照明衰老悄然失效——阈值应当锚定噪声，而不是锚定某一天的好光照。</p>
@@ -1023,9 +1024,9 @@ h = \begin{bmatrix} 1 &amp; 1 &amp; 1\\ 1 &amp; -8 &amp; 1\\ 1 &amp; 1 &amp; 1 \
 <h2 data-number="13.7" class="anchored" data-anchor-id="sec-ed-summary"><span class="header-section-number">13.7</span> 小结</h2>
 <ul>
 <li><strong>边缘是灰度的不连续，由梯度刻画</strong>：Sobel 用”一个方向差分、垂直方向平滑”的一对 <span class="math inline">\(3\times 3\)</span> 核近似梯度，幅值定”强不强”、方向定”往哪走”；边缘响应与对比度成正比，这是一切阈值问题的根源。</li>
-<li><strong>二阶算子理论优雅、实战脆弱</strong>：Laplace 的过零定位在 <span class="math inline">\(\sigma=8\)</span> 的噪声下沦为满屏颗粒加双线响应，且不提供方向信息——工业边缘检测由一阶算子主导。</li>
-<li><strong>Canny 四步各司其职</strong>：高斯平滑抗噪、梯度算”可能性”、NMS 把响应带削成单像素细脊、滞后阈值用”强者背书、弱者跟随”保住时强时弱的连通轮廓。实验中同阈值的单阈值化输出 4064 px 的粗碎边缘，Canny 输出 2163 px 的单像素连通轮廓。</li>
-<li><strong>阈值锚定噪声</strong>：高阈值取噪声梯度水平的 3～4 倍，低阈值从高阈值的 1/2～1/3 起步，再在线微调。本章实验中（8, 24）让噪声与纹理淹没结果（64077 px），（40, 120）让弱轮廓全军覆没（918 px）。</li>
+<li><strong>二阶算子理论优雅、实战脆弱</strong>：Laplace 的过零定位在真实表面纹理与噪声下沦为满屏颗粒加双线响应，且不提供方向信息——工业边缘检测由一阶算子主导。</li>
+<li><strong>Canny 四步各司其职</strong>：高斯平滑抗噪、梯度算”可能性”、NMS 把响应带削成单像素细脊、滞后阈值用”强者背书、弱者跟随”保住时强时弱的连通轮廓。实验中同阈值的单阈值化输出 11170 px 的粗碎边缘，Canny 输出 8630 px 的单像素连通轮廓。</li>
+<li><strong>阈值锚定噪声</strong>：高阈值取背景噪声与纹理梯度水平的 3～4 倍，低阈值从高阈值的 1/2～1/3 起步，再在线微调。本章实验中（15, 45）让铝壳纹理淹没结果（38058 px），（100, 260）让内部端子与弱轮廓大片丢失（4772 px）。</li>
 <li><strong>测量要亚像素</strong>：对 NMS 的三点幅值做抛物线插值即得亚像素边缘；线状结构（划痕、引线）则可用 Steger 式的 <code>ExtractLinesGauss</code> 直接提取亚像素中心线及宽度、对比度等属性。</li>
 </ul>
 <p>边缘检测的两篇奠基文献值得回到原典：Canny 从最优性准则推导出本章四步法的经典论文 <span class="citation" data-cites="Canny1986">(<a href="references.html#ref-Canny1986" role="doc-biblioref">Canny 1986</a>)</span>，以及 Marr 与 Hildreth 为二阶过零检测（LoG）奠定理论基础的工作 <span class="citation" data-cites="MarrHildreth1980">(<a href="references.html#ref-MarrHildreth1980" role="doc-biblioref">Marr 和 Hildreth 1980</a>)</span>。关于边缘与线的亚像素提取、检测尺度选择及其精度分析的系统论述，可进一步阅读 Steger 等人的著作 <span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, 和 Wiedemann 2018</a>)</span>。</p>
@@ -1473,7 +1474,7 @@ Steger, Carsten, Markus Ulrich, 和 Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

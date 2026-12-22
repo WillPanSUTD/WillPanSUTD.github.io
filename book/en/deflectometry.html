@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Machine Vision Algorithms: Principles and Industrial Practice</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-pmd-scivision" id="toc-sec-pmd-scivision" class="nav-link" data-scroll-target="#sec-pmd-scivision"><span class="header-section-number">35.6</span> SciVision Implementation</a></li>
   <li><a href="#sec-pmd-summary" id="toc-sec-pmd-summary" class="nav-link" data-scroll-target="#sec-pmd-summary"><span class="header-section-number">35.7</span> Summary</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -790,7 +791,17 @@ Figure&nbsp;35.1: Raw phase-shifted images obtained from the specular surface un
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>PMD and structured light (<a href="structured_light.html" class="quarto-xref"><span>Chapter 32</span></a>) are a <strong>dual</strong> pair: structured light requires the surface to be <strong>diffuse</strong> and measures <strong>height</strong> directly; PMD requires the surface to be <strong>specular</strong> and measures <strong>slope</strong> directly. The two use the very same phase-shifting and unwrapping machinery, yet serve two geometrically opposite classes of surface. Almost every property in this chapter has its mirror image in the structured-light chapter.</p>
-</div></div><section id="sec-pmd-principle" class="level2 page-columns page-full" data-number="35.1">
+</div></div><div id="fig-pmd-real-samples" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pmd-real-samples-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/deflectometry/real_pmd_samples.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;35.2: Real industrial phase-measuring deflectometry (PMD) fringe-reflection captures. Left: horizontal sinusoidal fringes reflected off an optical lens, where fringe curvature directly encodes surface slope and reveals tiny surface point defects; right: vertical fringes reflected off flat glass, where subtle ring scratches and smudges immediately distort fringe phase and modulation. For quantitative slope-integration error validation against known ground truth, the experiments below use a synthetic mirror surface."><img src="figures/deflectometry/real_pmd_samples.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pmd-real-samples-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;35.2: Real industrial phase-measuring deflectometry (PMD) fringe-reflection captures. Left: horizontal sinusoidal fringes reflected off an optical lens, where fringe curvature directly encodes surface slope and reveals tiny surface point defects; right: vertical fringes reflected off flat glass, where subtle ring scratches and smudges immediately distort fringe phase and modulation. For quantitative slope-integration error validation against known ground truth, the experiments below use a synthetic mirror surface.
+</figcaption>
+</figure>
+</div>
+<section id="sec-pmd-principle" class="level2 page-columns page-full" data-number="35.1">
 <h2 data-number="35.1" class="anchored" data-anchor-id="sec-pmd-principle"><span class="header-section-number">35.1</span> Specular Reflection and Slope Encoding</h2>
 <p>The geometry of PMD is made up of three players: the <strong>screen</strong> that emits the fringes, the specular <strong>surface</strong> under test that reflects the fringes into the camera, and the imaging camera. The screen displays a spatial sinusoidal pattern at distance <span class="math inline">\(L\)</span> from the surface; each line of sight from the camera hits a point on the surface, folds back to the screen according to the law of reflection, and lands at some screen coordinate — the screen phase at that coordinate is the phase observed by that pixel.</p>
 <p>The key is how a surface tilt changes this light path. Let the local slope of the surface at some point be <span class="math inline">\(s=\partial h/\partial x\)</span>, i.e.&nbsp;the surface is tilted by a small angle <span class="math inline">\(\alpha\approx s\)</span> relative to the reference plane. The <strong>law of reflection</strong> tells us: if the surface normal rotates by <span class="math inline">\(\alpha\)</span>, the reflected ray rotates by <span class="math inline">\(2\alpha\)</span> — this is the <strong>factor-of-2 deflection law</strong> of deflectometry. The lateral landing point of the ray at screen distance <span class="math inline">\(L\)</span> is therefore shifted by about <span class="math inline">\(2L\tan\alpha\approx 2L\,s\)</span>. So what the camera observes at that pixel is no longer the phase of the screen point straight below, but the phase of the point shifted by <span class="math inline">\(2L\,s\)</span>:</p>
@@ -816,7 +827,7 @@ s \;=\; \frac{\partial h}{\partial x} \;=\; \frac{P}{2\pi\cdot 2L}\,\Delta\varph
 <div class="no-row-height column-margin column-container"><div class="">
 <p>As in the structured-light chapter, SciVision’s <code>SciSvPhaseMeasure::DecodePatterns</code> (four-step phase-shift decoding) is <strong>inert</strong> in this SDK build — it returns code 0 but outputs an empty image. PMD is exactly its home turf, so the example still probes it once more with genuine bidirectional X+Y fringes and faithfully records its failure, after which the entire phase pipeline is written by hand (wrapped phase via <code>atan2</code> + spatial unwrapping).</p>
 </div></div><p>The modulation <span class="math inline">\(B=\tfrac12\sqrt{(I_3-I_1)^2+(I_0-I_2)^2}\)</span> measures the fringe contrast along the way, to be used later in <a href="#sec-pmd-roughness" class="quarto-xref"><span>Section 35.5</span></a>. Because the deflection phase field is smooth (carrier about 0.08 rad/px, and the deflection introduced by a defect is well under <span class="math inline">\(\pi\)</span>), single-frequency <strong>spatial unwrapping</strong> on a flat mirror is enough — no need for the dual-frequency hierarchical method of structured light (<a href="structured_light.html#sec-sl-unwrapping" class="quarto-xref"><span>Section 32.2</span></a>). One pass each for x and y yields the unwrapped phase in both directions.</p>
-<p>The final step of measurement is to <strong>subtract the plane-mirror reference phase</strong>: render a separate set of phase-shifted images of an ideal plane mirror, solve for its phase <span class="math inline">\(\varphi_{\text{ref}}\)</span>, and subtract it from the measured phase to cancel the carrier and the system geometry; the remaining <span class="math inline">\(\Delta\varphi\)</span> converts directly into the slope fields <span class="math inline">\(s_x,\,s_y\)</span>. <a href="#fig-pmd-slope" class="quarto-xref">Figure&nbsp;<span>35.2</span></a> is the slope map in the two directions. The most intriguing feature is the <strong>bipolar signature</strong> of the bump in the x-direction slope map (<a href="#fig-pmd-slope-a" class="quarto-xref">Figure&nbsp;<span>35.2 (a)</span></a>): a 50 μm Gaussian bump appears on the slope map not as a single bright blob, but as two lobes, one positive and one negative — because slope is the derivative of height, the up-slope of the bump is positive and the down-slope negative, with the slope crossing zero at the peak. In the measured neighborhood of the bump the x-direction slope swings between <span class="math inline">\(-0.0146\)</span> and <span class="math inline">\(+0.0141\)</span> rad, agreeing with the theoretical peak slope <span class="math inline">\(\pm 0.0143\)</span> rad of the Gaussian bump. The scratch-like groove on the right, extending along y and having slope only in x, shows up as a clean vertical line.</p>
+<p>The final step of measurement is to <strong>subtract the plane-mirror reference phase</strong>: render a separate set of phase-shifted images of an ideal plane mirror, solve for its phase <span class="math inline">\(\varphi_{\text{ref}}\)</span>, and subtract it from the measured phase to cancel the carrier and the system geometry; the remaining <span class="math inline">\(\Delta\varphi\)</span> converts directly into the slope fields <span class="math inline">\(s_x,\,s_y\)</span>. <a href="#fig-pmd-slope" class="quarto-xref">Figure&nbsp;<span>35.3</span></a> is the slope map in the two directions. The most intriguing feature is the <strong>bipolar signature</strong> of the bump in the x-direction slope map (<a href="#fig-pmd-slope-a" class="quarto-xref">Figure&nbsp;<span>35.3 (a)</span></a>): a 50 μm Gaussian bump appears on the slope map not as a single bright blob, but as two lobes, one positive and one negative — because slope is the derivative of height, the up-slope of the bump is positive and the down-slope negative, with the slope crossing zero at the peak. In the measured neighborhood of the bump the x-direction slope swings between <span class="math inline">\(-0.0146\)</span> and <span class="math inline">\(+0.0141\)</span> rad, agreeing with the theoretical peak slope <span class="math inline">\(\pm 0.0143\)</span> rad of the Gaussian bump. The scratch-like groove on the right, extending along y and having slope only in x, shows up as a clean vertical line.</p>
 <div id="fig-pmd-slope" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pmd-slope-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -825,7 +836,7 @@ s \;=\; \frac{\partial h}{\partial x} \;=\; \frac{P}{2\pi\cdot 2L}\,\Delta\varph
 <div id="fig-pmd-slope-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-pmd-slope-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/deflectometry/slope_x.png" class="lightbox" data-gallery="fig-pmd-slope" title="Figure&nbsp;35.2&nbsp;(a): x-direction slope s_x"><img src="figures/deflectometry/slope_x.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-slope"></a>
+<a href="figures/deflectometry/slope_x.png" class="lightbox" data-gallery="fig-pmd-slope" title="Figure&nbsp;35.3&nbsp;(a): x-direction slope s_x"><img src="figures/deflectometry/slope_x.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-slope"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-pmd-slope-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) x-direction slope <span class="math inline">\(s_x\)</span>
@@ -837,7 +848,7 @@ s \;=\; \frac{\partial h}{\partial x} \;=\; \frac{P}{2\pi\cdot 2L}\,\Delta\varph
 <div id="fig-pmd-slope-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-pmd-slope-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/deflectometry/slope_y.png" class="lightbox" data-gallery="fig-pmd-slope" title="Figure&nbsp;35.2&nbsp;(b): y-direction slope s_y"><img src="figures/deflectometry/slope_y.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-slope"></a>
+<a href="figures/deflectometry/slope_y.png" class="lightbox" data-gallery="fig-pmd-slope" title="Figure&nbsp;35.3&nbsp;(b): y-direction slope s_y"><img src="figures/deflectometry/slope_y.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-slope"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-pmd-slope-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) y-direction slope <span class="math inline">\(s_y\)</span>
@@ -848,7 +859,7 @@ s \;=\; \frac{\partial h}{\partial x} \;=\; \frac{P}{2\pi\cdot 2L}\,\Delta\varph
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pmd-slope-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;35.2: The two-direction slope fields converted from the deflection phase minus the reference phase (display range <span class="math inline">\(\pm 15\)</span> mrad). (a) x-direction slope: the 50 μm bump appears as one positive and one negative bipolar lobe (slope is the derivative of height — up-slope positive, down-slope negative, zero-crossing at the peak), the scratch groove as a vertical line; (b) y-direction slope: the bipolar lobes of the bump rotate to the up-down direction, while the groove extending along y has almost no slope in y and nearly vanishes.
+Figure&nbsp;35.3: The two-direction slope fields converted from the deflection phase minus the reference phase (display range <span class="math inline">\(\pm 15\)</span> mrad). (a) x-direction slope: the 50 μm bump appears as one positive and one negative bipolar lobe (slope is the derivative of height — up-slope positive, down-slope negative, zero-crossing at the peak), the scratch groove as a vertical line; (b) y-direction slope: the bipolar lobes of the bump rotate to the up-down direction, while the groove extending along y has almost no slope in y and nearly vanishes.
 </figcaption>
 </figure>
 </div>
@@ -859,14 +870,14 @@ Figure&nbsp;35.2: The two-direction slope fields converted from the deflection p
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>Integration has an inherent weak spot: <strong>low-frequency drift</strong>. Slope noise accumulates along the integration path and piles up into a slowly undulating “terrain” on the height map; together with the integration constant itself being undetermined, PMD’s absolute height and large-scale form are not reliable. This is exactly where it is complementary to structured light — structured light has accurate absolute height but poor high-frequency sensitivity; PMD is the reverse.</p>
-</div></div><p><a href="#fig-pmd-height" class="quarto-xref">Figure&nbsp;<span>35.3</span></a> is the height map obtained by integration. Quantitatively, the example measures the bump height as <strong>46.83 μm</strong> using the central disk minus an outer-ring baseline (GT 46.71, nominal 50), and the groove depth as <strong>10.13 μm</strong> using the groove bottom minus a side baseline (GT 10.16, nominal 10) — both close to the true values, with the residual deviation coming mainly from the finite-aperture baseline selection rather than measurement noise. The height RMS error in the flat region is only <strong>0.228 μm</strong>: slope integration spatially averages the per-pixel noise, compressing the <span class="math inline">\(1.6\times10^{-4}\)</span> rad slope noise down to sub-micron height noise.</p>
+</div></div><p><a href="#fig-pmd-height" class="quarto-xref">Figure&nbsp;<span>35.4</span></a> is the height map obtained by integration. Quantitatively, the example measures the bump height as <strong>46.83 μm</strong> using the central disk minus an outer-ring baseline (GT 46.71, nominal 50), and the groove depth as <strong>10.13 μm</strong> using the groove bottom minus a side baseline (GT 10.16, nominal 10) — both close to the true values, with the residual deviation coming mainly from the finite-aperture baseline selection rather than measurement noise. The height RMS error in the flat region is only <strong>0.228 μm</strong>: slope integration spatially averages the per-pixel noise, compressing the <span class="math inline">\(1.6\times10^{-4}\)</span> rad slope noise down to sub-micron height noise.</p>
 <div id="fig-pmd-height" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pmd-height-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/deflectometry/height_pmd.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;35.3: The height map obtained by two-path integration of the slope field (display range -15 to +60 μm). The bump is reconstructed as 46.83 μm (GT 46.71), the groove as 10.13 μm (GT 10.16), with a flat-region height RMS error of 0.228 μm."><img src="figures/deflectometry/height_pmd.png" class="img-fluid figure-img"></a>
+<a href="figures/deflectometry/height_pmd.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;35.4: The height map obtained by two-path integration of the slope field (display range -15 to +60 μm). The bump is reconstructed as 46.83 μm (GT 46.71), the groove as 10.13 μm (GT 10.16), with a flat-region height RMS error of 0.228 μm."><img src="figures/deflectometry/height_pmd.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pmd-height-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;35.3: The height map obtained by two-path integration of the slope field (display range <span class="math inline">\(-15\)</span> to <span class="math inline">\(+60\)</span> μm). The bump is reconstructed as 46.83 μm (GT 46.71), the groove as 10.13 μm (GT 10.16), with a flat-region height RMS error of 0.228 μm.
+Figure&nbsp;35.4: The height map obtained by two-path integration of the slope field (display range <span class="math inline">\(-15\)</span> to <span class="math inline">\(+60\)</span> μm). The bump is reconstructed as 46.83 μm (GT 46.71), the groove as 10.13 μm (GT 10.16), with a flat-region height RMS error of 0.228 μm.
 </figcaption>
 </figure>
 </div>
@@ -882,7 +893,7 @@ Figure&nbsp;35.3: The height map obtained by two-path integration of the slope f
 h_{\min}\;\approx\;\frac{\sigma_{\text{slope}}\,w}{4}.
 \]</span></p>
 <p>Substituting the measured <span class="math inline">\(\sigma_{\text{slope}}\)</span>: a <span class="math inline">\(w=1\)</span> mm defect gives <span class="math inline">\(h_{\min}=0.041\)</span> μm, <span class="math inline">\(w=5\)</span> mm gives <strong>0.205 μm</strong>, and <span class="math inline">\(w=20\)</span> mm gives 0.821 μm. Narrow, shallow microscopic defects can be measured down to <strong>tens of nanometers</strong> — far beyond the reach of methods that measure height directly.</p>
-<p>The comparison is right there in <a href="#fig-pmd-vs-sl" class="quarto-xref">Figure&nbsp;<span>35.4</span></a>. The same surface and the same 50 μm bump: the left image is the PMD slope map, the right is what structured light sees at its height noise floor (measured at <strong>33.8 μm</strong> in ch32). The structured-light height noise floor is almost on the same order as the 50 μm bump, so the bump is drowned in granular noise and barely discernible; on the PMD slope map, by contrast, the bump and the groove are strikingly clear. Quantitatively: for the same bump, the <strong>PMD slope SNR is 87:1, while the structured-light height SNR is only 1.5:1</strong>, a difference of about <strong>59×</strong>.</p>
+<p>The comparison is right there in <a href="#fig-pmd-vs-sl" class="quarto-xref">Figure&nbsp;<span>35.5</span></a>. The same surface and the same 50 μm bump: the left image is the PMD slope map, the right is what structured light sees at its height noise floor (measured at <strong>33.8 μm</strong> in ch32). The structured-light height noise floor is almost on the same order as the 50 μm bump, so the bump is drowned in granular noise and barely discernible; on the PMD slope map, by contrast, the bump and the groove are strikingly clear. Quantitatively: for the same bump, the <strong>PMD slope SNR is 87:1, while the structured-light height SNR is only 1.5:1</strong>, a difference of about <strong>59×</strong>.</p>
 <div id="fig-pmd-vs-sl" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pmd-vs-sl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -891,7 +902,7 @@ h_{\min}\;\approx\;\frac{\sigma_{\text{slope}}\,w}{4}.
 <div id="fig-pmd-vs-sl-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-pmd-vs-sl-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/deflectometry/slope_x.png" class="lightbox" data-gallery="fig-pmd-vs-sl" title="Figure&nbsp;35.4&nbsp;(a): PMD slope map"><img src="figures/deflectometry/slope_x.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-vs-sl"></a>
+<a href="figures/deflectometry/slope_x.png" class="lightbox" data-gallery="fig-pmd-vs-sl" title="Figure&nbsp;35.5&nbsp;(a): PMD slope map"><img src="figures/deflectometry/slope_x.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-vs-sl"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-pmd-vs-sl-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) PMD slope map
@@ -903,7 +914,7 @@ h_{\min}\;\approx\;\frac{\sigma_{\text{slope}}\,w}{4}.
 <div id="fig-pmd-vs-sl-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-pmd-vs-sl-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/deflectometry/pmd_vs_sl.png" class="lightbox" data-gallery="fig-pmd-vs-sl" title="Figure&nbsp;35.4&nbsp;(b): Structured-light height (noise floor 33.8 μm)"><img src="figures/deflectometry/pmd_vs_sl.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-vs-sl"></a>
+<a href="figures/deflectometry/pmd_vs_sl.png" class="lightbox" data-gallery="fig-pmd-vs-sl" title="Figure&nbsp;35.5&nbsp;(b): Structured-light height (noise floor 33.8 μm)"><img src="figures/deflectometry/pmd_vs_sl.png" class="img-fluid figure-img" data-ref-parent="fig-pmd-vs-sl"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-pmd-vs-sl-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) Structured-light height (noise floor 33.8 μm)
@@ -914,7 +925,7 @@ h_{\min}\;\approx\;\frac{\sigma_{\text{slope}}\,w}{4}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pmd-vs-sl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;35.4: The same surface: PMD slope (left) renders the 50 μm bump and the scratch clearly (SNR 87:1); structured light measuring height directly (right half, with a 33.8 μm height noise floor superimposed) drowns the bump in granular noise (SNR 1.5:1), a sensitivity gap of about 59×. PMD measures slope, and therefore amplifies high-frequency relief.
+Figure&nbsp;35.5: The same surface: PMD slope (left) renders the 50 μm bump and the scratch clearly (SNR 87:1); structured light measuring height directly (right half, with a 33.8 μm height noise floor superimposed) drowns the bump in granular noise (SNR 1.5:1), a sensitivity gap of about 59×. PMD measures slope, and therefore amplifies high-frequency relief.
 </figcaption>
 </figure>
 </div>
@@ -966,14 +977,14 @@ Figure&nbsp;35.4: The same surface: PMD slope (left) renders the 50 μm bump and
 </tr>
 </tbody>
 </table>
-<p>From <span class="math inline">\(\rho=0\)</span> to <span class="math inline">\(0.7\)</span>, the contrast collapses from 80 to 10, the phase RMS rises by nearly 6×, and the minimum detectable height degrades from 0.20 μm to 1.15 μm. The three fringe images of <a href="#fig-pmd-roughness" class="quarto-xref">Figure&nbsp;<span>35.5</span></a> make this collapse vividly clear: in the left image the fringes are crisp and the defect is distinct, while by the right image the fringes have turned into a hazy gray and the signal is all but buried. This is precisely the <strong>mirror dual of the modulation story (<a href="structured_light.html#sec-sl-modulation" class="quarto-xref"><span>Section 32.4</span></a>)</strong> of the structured-light chapter — structured light requires the surface to be diffuse enough and fails in specular regions due to specular-highlight saturation; PMD requires the surface to be specular enough and its contrast collapses as soon as the diffuse component grows. A semi-specular surface is a dilemma for both: too bright and the mirror does not move, too rough and the diffuse signal is insensitive, and surfaces landing in this middle ground tend to give both methods trouble.</p>
+<p>From <span class="math inline">\(\rho=0\)</span> to <span class="math inline">\(0.7\)</span>, the contrast collapses from 80 to 10, the phase RMS rises by nearly 6×, and the minimum detectable height degrades from 0.20 μm to 1.15 μm. The three fringe images of <a href="#fig-pmd-roughness" class="quarto-xref">Figure&nbsp;<span>35.6</span></a> make this collapse vividly clear: in the left image the fringes are crisp and the defect is distinct, while by the right image the fringes have turned into a hazy gray and the signal is all but buried. This is precisely the <strong>mirror dual of the modulation story (<a href="structured_light.html#sec-sl-modulation" class="quarto-xref"><span>Section 32.4</span></a>)</strong> of the structured-light chapter — structured light requires the surface to be diffuse enough and fails in specular regions due to specular-highlight saturation; PMD requires the surface to be specular enough and its contrast collapses as soon as the diffuse component grows. A semi-specular surface is a dilemma for both: too bright and the mirror does not move, too rough and the diffuse signal is insensitive, and surfaces landing in this middle ground tend to give both methods trouble.</p>
 <div id="fig-pmd-roughness" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pmd-roughness-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/deflectometry/roughness_fringes.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figure&nbsp;35.5: Fringe-contrast collapse under a roughness sweep (diffuse fraction \rho=0 / 0.3 / 0.7, left to right). The rougher the surface, the lower the contrast of the specularly reflected fringes and the larger the phase noise, gradually burying the defect signal in noise — the dual of the structured-light modulation story."><img src="figures/deflectometry/roughness_fringes.png" class="img-fluid figure-img"></a>
+<a href="figures/deflectometry/roughness_fringes.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;35.6: Fringe-contrast collapse under a roughness sweep (diffuse fraction \rho=0 / 0.3 / 0.7, left to right). The rougher the surface, the lower the contrast of the specularly reflected fringes and the larger the phase noise, gradually burying the defect signal in noise — the dual of the structured-light modulation story."><img src="figures/deflectometry/roughness_fringes.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pmd-roughness-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;35.5: Fringe-contrast collapse under a roughness sweep (diffuse fraction <span class="math inline">\(\rho=0\)</span> / 0.3 / 0.7, left to right). The rougher the surface, the lower the contrast of the specularly reflected fringes and the larger the phase noise, gradually burying the defect signal in noise — the dual of the structured-light modulation story.
+Figure&nbsp;35.6: Fringe-contrast collapse under a roughness sweep (diffuse fraction <span class="math inline">\(\rho=0\)</span> / 0.3 / 0.7, left to right). The rougher the surface, the lower the contrast of the specularly reflected fringes and the larger the phase noise, gradually burying the defect signal in noise — the dual of the structured-light modulation story.
 </figcaption>
 </figure>
 </div>
@@ -1452,7 +1463,7 @@ Steger, Carsten, Markus Ulrich, and Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

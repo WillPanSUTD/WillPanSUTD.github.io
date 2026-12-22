@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">マシンビジョンアルゴリズム——原理と産業実践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="ダークモードの切り替え"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-3i-scivision" id="toc-sec-3i-scivision" class="nav-link" data-scroll-target="#sec-3i-scivision"><span class="header-section-number">42.5</span> SciVision の実装</a></li>
   <li><a href="#sec-3i-summary" id="toc-sec-3i-summary" class="nav-link" data-scroll-target="#sec-3i-summary"><span class="header-section-number">42.6</span> まとめ</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -789,12 +790,22 @@ window.Quarto = {
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>距離画像は2.5Dデータとも呼ばれる：規則的な<span class="math inline">\(x,y\)</span>格子上に単一値の高さ<span class="math inline">\(z(x,y)\)</span>を格納しており、（高さを持たない）2D画像と、完全な3D点群（<a href="point_cloud_basics.html" class="quarto-xref"><span>チャプター 37</span></a>、各点が任意の<span class="math inline">\(x,y,z\)</span>を持ち、オーバーハングや閉曲面を表現できる）の中間に位置する。レーザー三角測量（<a href="laser_triangulation.html" class="quarto-xref"><span>チャプター 33</span></a>）、構造化照明（<a href="structured_light.html" class="quarto-xref"><span>チャプター 32</span></a>）といった装置の原生出力の大半はまさに距離画像である——本章では距離画像が既に生成されていることを前提とし、「距離画像を得た後にどのように輪郭や欠陥を判定するか」に焦点を当てる。急峻な壁や深い穴ではレーザーが反射しないため、センサーは当該画素を無効（本図では<code>INT_MIN</code>）とマークするしかなく、有効画素率は被加工物の凹凸に応じて大きく変動する。</p>
-</div></div><section id="sec-3i-blob" class="level2 page-columns page-full" data-number="42.1">
+</div></div><div id="fig-3i-real-connector" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-3i-real-connector-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/3d_inspection/real_connector_3d.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="図&nbsp;42.2: 典型的な産業用3D端子検査の実撮事例：車載コネクタのピン高さ・曲がり検査。左：中央列に明らかな曲がりピンが見える2Dクローズアップ；右：3D高さカラー点群（外枠が赤/黄、基準面が青/緑）であり、曲がりピンの高さと横ずれが3次元物理量として一目で判別できる。"><img src="figures/3d_inspection/real_connector_3d.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-3i-real-connector-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;42.2: 典型的な産業用3D端子検査の実撮事例：車載コネクタのピン高さ・曲がり検査。左：中央列に明らかな曲がりピンが見える2Dクローズアップ；右：3D高さカラー点群（外枠が赤/黄、基準面が青/緑）であり、曲がりピンの高さと横ずれが3次元物理量として一目で判別できる。
+</figcaption>
+</figure>
+</div>
+<section id="sec-3i-blob" class="level2 page-columns page-full" data-number="42.1">
 <h2 data-number="42.1" class="anchored" data-anchor-id="sec-3i-blob"><span class="header-section-number">42.1</span> 多輪郭分割：3D Blob解析</h2>
 <p>2次元のBlob解析（<a href="blob_analysis.html" class="quarto-xref"><span>チャプター 23</span></a>）は「閾値分割＋連結成分＋特徴量計測」の3段階の処理である：まず画像を二値化し、次に白色の画素の塊を個々のオブジェクトとして組織して計測を行う。3次元検査の最初のツールは、これとほぼ逐語的に対応するものであるが、分割の根拠が「輝度が閾値を超える」から「<strong>高さ偏差</strong>が閾値を超える」に置き換わっている——これがまさに「多輪郭検査」の核心である：1枚の距離画像を高さが大きく異なる輪郭領域に切り分け、それぞれを個別に計測する。</p>
 <p>具体的には、まず<strong>参照面（reference surface）</strong>を推定する——全画像の有効高さの中央値はロバストな基準となる（実測値 <span class="math inline">\(h_\text{ref}=-1.694\)</span> mm であり、面積が最大の上台面にちょうど位置する。中央値は少数の高い特徴を持つ画素の影響を受けない）。次に画素ごとに偏差 <span class="math inline">\(\Delta h(x,y)=h(x,y)-h_\text{ref}\)</span> を計算する；<span class="math inline">\(\Delta h\)</span> が <span class="math inline">\(+\tau\)</span> を超える画素を「凸部候補」、<span class="math inline">\(-\tau\)</span> を下回る画素を「凹部候補」に分類し、<strong>それぞれについて</strong>連結成分解析を実行する（凸部と凹部を分けることで、隣接する凸領域と凹領域が境界で誤って1つの塊に統合されるのを防ぐ）。許容誤差は <span class="math inline">\(\tau=0.35\)</span> mm、最小面積は 1500 px（0.6 mm²）として、微細な異物を除去する。</p>
 <p>3D輪郭が2D blobに比べて持つ追加的な特徴は、まさに高さがもたらす新たな判定基準である。各輪郭には、2Dの面積、重心、外接矩形に加えて、以下の量を計算できる：<strong>符号付き高さ偏差</strong>（平均値の符号により凸部 <span class="math inline">\(\Delta h&gt;0\)</span> と凹部 <span class="math inline">\(\Delta h&lt;0\)</span> を区別する。これは2D二値画像が本質的に失う情報である）、<strong>等価直径</strong>、および<strong>体積</strong> <span class="math inline">\(V=\sum_{(x,y)}\Delta h(x,y)\cdot A_\text{px}\)</span>（<span class="math inline">\(A_\text{px}=0.02\times0.02=4\times10^{-4}\)</span> mm² は画素面積であり、単位は mm³ である。この値は「この輪郭がどれだけの材料を突出または陥没させているか」を直接的に示す）。</p>
-<p>実測により、この実際の距離画像から <strong>5つの輪郭特徴</strong> が分割された（<a href="#tbl-3i-contours" class="quarto-xref">表&nbsp;<span>42.1</span></a>、<a href="#fig-3i-defects" class="quarto-xref">図&nbsp;<span>42.2</span></a>）：最も目立つのは<strong>中央の円台</strong>である——等価直径 11.76 mm、参照面からの高さ 7.15 mm、体積 776 mm³ であり、部品全体の幾何学的な中心的特徴である；下台面上の<strong>低い円台</strong>は等価直径 6.23 mm、高さ 2.22 mm である（外接矩形は 7.8×4.8 mm であり、やや長円形である）；頂部の長円形の溝に囲まれた<strong>隆起した台座</strong>は面積 54.7 mm²、高さはわずか 0.47 mm である；そして部品全体の<strong>下台部</strong>は大面積の凹輪郭（247 mm²、平均 −0.89 mm）として正確に分離されている——これは約 1 mm の段差の低い側に相当する。</p>
+<p>実測により、この実際の距離画像から <strong>5つの輪郭特徴</strong> が分割された（<a href="#tbl-3i-contours" class="quarto-xref">表&nbsp;<span>42.1</span></a>、<a href="#fig-3i-defects" class="quarto-xref">図&nbsp;<span>42.3</span></a>）：最も目立つのは<strong>中央の円台</strong>である——等価直径 11.76 mm、参照面からの高さ 7.15 mm、体積 776 mm³ であり、部品全体の幾何学的な中心的特徴である；下台面上の<strong>低い円台</strong>は等価直径 6.23 mm、高さ 2.22 mm である（外接矩形は 7.8×4.8 mm であり、やや長円形である）；頂部の長円形の溝に囲まれた<strong>隆起した台座</strong>は面積 54.7 mm²、高さはわずか 0.47 mm である；そして部品全体の<strong>下台部</strong>は大面積の凹輪郭（247 mm²、平均 −0.89 mm）として正確に分離されている——これは約 1 mm の段差の低い側に相当する。</p>
 <div id="tbl-3i-contours" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-3i-contours-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -883,10 +894,10 @@ window.Quarto = {
 <div id="fig-3i-defects" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-3i-defects-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/3d_inspection/defects_3d.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="図&nbsp;42.2: 多輪郭分割結果（高さをグレースケールで表した元画像）。赤枠＝凸輪郭（\Delta h>0：中央の円台、低い円台、頂部の隆起台座）、青枠＝凹輪郭（\Delta h<0：下台部の段差領域）。中央の円台の上面にある2つの白点は、後節で検査する微小な凹点である。"><img src="figures/3d_inspection/defects_3d.png" class="img-fluid figure-img"></a>
+<a href="figures/3d_inspection/defects_3d.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="図&nbsp;42.3: 多輪郭分割結果（高さをグレースケールで表した元画像）。赤枠＝凸輪郭（\Delta h>0：中央の円台、低い円台、頂部の隆起台座）、青枠＝凹輪郭（\Delta h<0：下台部の段差領域）。中央の円台の上面にある2つの白点は、後節で検査する微小な凹点である。"><img src="figures/3d_inspection/defects_3d.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-3i-defects-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;42.2: 多輪郭分割結果（高さをグレースケールで表した元画像）。赤枠＝凸輪郭（<span class="math inline">\(\Delta h&gt;0\)</span>：中央の円台、低い円台、頂部の隆起台座）、青枠＝凹輪郭（<span class="math inline">\(\Delta h&lt;0\)</span>：下台部の段差領域）。中央の円台の上面にある2つの白点は、後節で検査する微小な凹点である。
+図&nbsp;42.3: 多輪郭分割結果（高さをグレースケールで表した元画像）。赤枠＝凸輪郭（<span class="math inline">\(\Delta h&gt;0\)</span>：中央の円台、低い円台、頂部の隆起台座）、青枠＝凹輪郭（<span class="math inline">\(\Delta h&lt;0\)</span>：下台部の段差領域）。中央の円台の上面にある2つの白点は、後節で検査する微小な凹点である。
 </figcaption>
 </figure>
 </div>
@@ -898,14 +909,14 @@ window.Quarto = {
 <section id="sec-3i-profile" class="level2 page-columns page-full" data-number="42.2">
 <h2 data-number="42.2" class="anchored" data-anchor-id="sec-3i-profile"><span class="header-section-number">42.2</span> 断面測定</h2>
 <p>Blob分析は「輪郭がどこにあるか、体積がどれだけか」を回答するが、生産ラインではしばしば、より鋭い質問が求められる。ある<strong>指定された直線</strong>に沿って、表面の高さプロファイルは具体的にどのような形状をしているのか？ これが<strong>断面測定（profile measurement / cross-section）</strong>である。距離画像上の1つの線分に沿って高さ系列を抽出し、1次元のプロファイル曲線を得る。これは3次元世界におけるノギスである（<a href="caliper_measurement.html" class="quarto-xref"><span>チャプター 20</span></a>）。ノギスは探索線に沿ってグレースケール画像上でエッジを探し距離を測定するのに対し、断面は線に沿って距離画像上で高さを読み取り、段差や峰・谷を測定する。両者は同型である。どちらも2次元/3次元データを1本の線に沿って1次元に削減した後、古典的な1次元信号処理ツールで解析する。</p>
-<p>実験では、高い円台と低い円台の両方を通る鉛直中心線 <span class="math inline">\(x=16.1\)</span> mm に沿って断面を抽出した（<a href="#fig-3i-profile" class="quarto-xref">図&nbsp;<span>42.3</span></a>）。この線は、上台面、頂部の溝、持ち上げられたプラットフォーム、地から立ち上がった中央の円台頂部（頂面の2つの凹点による下向きの切り欠きを含む）、下台面向きに落ちる段差、そして低い円台へと上る、すべての段階を一気に通る。実測された断面には<strong>有効点が2054個</strong>あり、高さ範囲は [−6.562, 5.987] mm である。円台の頂上は<strong>5.987 mm</strong>（<span class="math inline">\(y=22.2\)</span> mm の位置）で、上台面（−1.668 mm）より<strong>7.66 mm</strong>高い。上台面と下台面の落差は<strong>段差高さ 0.988 mm</strong>である。これらはすべて <a href="#fig-3i-profile" class="quarto-xref">図&nbsp;<span>42.3</span></a> で明確に読み取れる。2本の水平な参照線が上台面と下台面を示し、中央の急激に持ち上がった高台が円台頂部（赤点が頂上を示す）であり、頂上の2つの下向きの鋭い切り欠きが後述する凹点であり、右側の半分の高さの小さな台が低い円台である。</p>
+<p>実験では、高い円台と低い円台の両方を通る鉛直中心線 <span class="math inline">\(x=16.1\)</span> mm に沿って断面を抽出した（<a href="#fig-3i-profile" class="quarto-xref">図&nbsp;<span>42.4</span></a>）。この線は、上台面、頂部の溝、持ち上げられたプラットフォーム、地から立ち上がった中央の円台頂部（頂面の2つの凹点による下向きの切り欠きを含む）、下台面向きに落ちる段差、そして低い円台へと上る、すべての段階を一気に通る。実測された断面には<strong>有効点が2054個</strong>あり、高さ範囲は [−6.562, 5.987] mm である。円台の頂上は<strong>5.987 mm</strong>（<span class="math inline">\(y=22.2\)</span> mm の位置）で、上台面（−1.668 mm）より<strong>7.66 mm</strong>高い。上台面と下台面の落差は<strong>段差高さ 0.988 mm</strong>である。これらはすべて <a href="#fig-3i-profile" class="quarto-xref">図&nbsp;<span>42.4</span></a> で明確に読み取れる。2本の水平な参照線が上台面と下台面を示し、中央の急激に持ち上がった高台が円台頂部（赤点が頂上を示す）であり、頂上の2つの下向きの鋭い切り欠きが後述する凹点であり、右側の半分の高さの小さな台が低い円台である。</p>
 <div id="fig-3i-profile" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-3i-profile-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/3d_inspection/profile_section.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="図&nbsp;42.3: x=16.1 mm の鉛直中心線に沿った高さ断面（黒線）。左から右へ順に上台面、中央の円台頂部（頂上 5.987 mm、赤点）、段差、下台面、低い円台を通る。2本の水平線は上台面/下台面の参照線である。円台頂部の2つの下向きの切り欠きが頂面の凹点である。"><img src="figures/3d_inspection/profile_section.png" class="img-fluid figure-img"></a>
+<a href="figures/3d_inspection/profile_section.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="図&nbsp;42.4: x=16.1 mm の鉛直中心線に沿った高さ断面（黒線）。左から右へ順に上台面、中央の円台頂部（頂上 5.987 mm、赤点）、段差、下台面、低い円台を通る。2本の水平線は上台面/下台面の参照線である。円台頂部の2つの下向きの切り欠きが頂面の凹点である。"><img src="figures/3d_inspection/profile_section.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-3i-profile-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;42.3: <span class="math inline">\(x=16.1\)</span> mm の鉛直中心線に沿った高さ断面（黒線）。左から右へ順に上台面、中央の円台頂部（頂上 5.987 mm、赤点）、段差、下台面、低い円台を通る。2本の水平線は上台面/下台面の参照線である。円台頂部の2つの下向きの切り欠きが頂面の凹点である。
+図&nbsp;42.4: <span class="math inline">\(x=16.1\)</span> mm の鉛直中心線に沿った高さ断面（黒線）。左から右へ順に上台面、中央の円台頂部（頂上 5.987 mm、赤点）、段差、下台面、低い円台を通る。2本の水平線は上台面/下台面の参照線である。円台頂部の2つの下向きの切り欠きが頂面の凹点である。
 </figcaption>
 </figure>
 </div>
@@ -917,14 +928,14 @@ window.Quarto = {
 <section id="sec-3i-concentration" class="level2 page-columns page-full" data-number="42.3">
 <h2 data-number="42.3" class="anchored" data-anchor-id="sec-3i-concentration"><span class="header-section-number">42.3</span> 局所的な欠陥と表面品質</h2>
 <p>前2節では「どのような輪郭が存在し、それぞれの大きさはどの程度か」という問いに答えたが、検査にはさらに細かい側面がある。本来平坦であるべき面について、<strong>それ自体が平坦か、局所的な欠陥は存在しないか</strong>という点である。これにより、検査のスケールが「輪郭同士の間」から「単一の輪郭の内部」へと絞り込まれる。本節では中央の円台の<strong>上面</strong>を対象とする。この面は名目上は平坦な円形の台座であり、「唯一の正常状態を定義し、そこからのずれを定量化する」というパラダイムを最も純粋な形で実践する例となる。まず上面自体を「正常状態」として近似し、そこからずれた局所的な凹点を抽出する。</p>
-<p>手法は2段階に分かれる。第一段階として、<strong>上面を基準平面に近似する</strong>。まず高さ閾値（<span class="math inline">\(z&gt;1.5\)</span> mm）を用いた連結成分処理により円台を抽出し、さらに内側に14回収縮処理を行って斜壁と縁部を除去する（清浄な内部の上面のみを残し、面積は96.85 mm²となる）。この領域に対して最小二乗法による平面近似を行い、<span class="math inline">\(z=ax+by+c\)</span>を求める。近似された上面には約1.4°の治具による傾きが存在する（<span class="math inline">\(a,b=-0.0074,-0.0230\)</span>）。この傾きを除去した後、上面の残差の<strong>平面度RMSはわずか15.4 µm</strong>となる。0.01 µmの量子化精度で高さ7 mmの円台の上面として、これは非常に平坦な面である。第二段階として、<strong>基準平面からずれた局所的な凹点を欠陥として標識する</strong>。残差が<span class="math inline">\(-0.25\)</span> mmを下回る画素を「凹点候補」とし、連結成分ごとに統計を行う。実測では<strong>2つの凹点</strong>が検出された。1つは面積0.440 mm²、深さ644 µmであり、もう1つは面積わずか0.014 mm²、深さ818 µmである。<a href="#fig-3i-concentration" class="quarto-xref">図&nbsp;<span>42.4</span></a> は上面の残差を発散型カラーマップで示したヒートマップである（青=凹点、赤=隆起、白=基準平面に一致）。上面全体は白色が主体であり（実際に平坦であることの証明）、中央にある青い芯と赤い縁を持つ斑が0.44 mm²の凹点、その下方の黒い枠で囲まれた小点が0.014 mm²の微小な凹点である。上部にある白い空洞は、上面に存在するレーザーの反射がない深い穴である（無効画素であり、凹点には計上されない）。</p>
+<p>手法は2段階に分かれる。第一段階として、<strong>上面を基準平面に近似する</strong>。まず高さ閾値（<span class="math inline">\(z&gt;1.5\)</span> mm）を用いた連結成分処理により円台を抽出し、さらに内側に14回収縮処理を行って斜壁と縁部を除去する（清浄な内部の上面のみを残し、面積は96.85 mm²となる）。この領域に対して最小二乗法による平面近似を行い、<span class="math inline">\(z=ax+by+c\)</span>を求める。近似された上面には約1.4°の治具による傾きが存在する（<span class="math inline">\(a,b=-0.0074,-0.0230\)</span>）。この傾きを除去した後、上面の残差の<strong>平面度RMSはわずか15.4 µm</strong>となる。0.01 µmの量子化精度で高さ7 mmの円台の上面として、これは非常に平坦な面である。第二段階として、<strong>基準平面からずれた局所的な凹点を欠陥として標識する</strong>。残差が<span class="math inline">\(-0.25\)</span> mmを下回る画素を「凹点候補」とし、連結成分ごとに統計を行う。実測では<strong>2つの凹点</strong>が検出された。1つは面積0.440 mm²、深さ644 µmであり、もう1つは面積わずか0.014 mm²、深さ818 µmである。<a href="#fig-3i-concentration" class="quarto-xref">図&nbsp;<span>42.5</span></a> は上面の残差を発散型カラーマップで示したヒートマップである（青=凹点、赤=隆起、白=基準平面に一致）。上面全体は白色が主体であり（実際に平坦であることの証明）、中央にある青い芯と赤い縁を持つ斑が0.44 mm²の凹点、その下方の黒い枠で囲まれた小点が0.014 mm²の微小な凹点である。上部にある白い空洞は、上面に存在するレーザーの反射がない深い穴である（無効画素であり、凹点には計上されない）。</p>
 <div id="fig-3i-concentration" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-3i-concentration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/3d_inspection/concentration_map.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="図&nbsp;42.4: 中央の円台の上面の残差ヒートマップ（治具による傾きを除去、発散型カラーマップ ±300 µm；青=凹点、白=基準平面に一致）。全体的に白色が主体であり、平面度RMSはわずか15.4 µm。中央の青い斑が0.44 mm²/644 µmの凹点、黒い枠が0.014 mm²/818 µmの微小な凹点。上部の白い空洞は反射のない深い穴（無効画素）。"><img src="figures/3d_inspection/concentration_map.png" class="img-fluid figure-img"></a>
+<a href="figures/3d_inspection/concentration_map.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="図&nbsp;42.5: 中央の円台の上面の残差ヒートマップ（治具による傾きを除去、発散型カラーマップ ±300 µm；青=凹点、白=基準平面に一致）。全体的に白色が主体であり、平面度RMSはわずか15.4 µm。中央の青い斑が0.44 mm²/644 µmの凹点、黒い枠が0.014 mm²/818 µmの微小な凹点。上部の白い空洞は反射のない深い穴（無効画素）。"><img src="figures/3d_inspection/concentration_map.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-3i-concentration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;42.4: 中央の円台の上面の残差ヒートマップ（治具による傾きを除去、発散型カラーマップ ±300 µm；青=凹点、白=基準平面に一致）。全体的に白色が主体であり、平面度RMSはわずか15.4 µm。中央の青い斑が0.44 mm²/644 µmの凹点、黒い枠が0.014 mm²/818 µmの微小な凹点。上部の白い空洞は反射のない深い穴（無効画素）。
+図&nbsp;42.5: 中央の円台の上面の残差ヒートマップ（治具による傾きを除去、発散型カラーマップ ±300 µm；青=凹点、白=基準平面に一致）。全体的に白色が主体であり、平面度RMSはわずか15.4 µm。中央の青い斑が0.44 mm²/644 µmの凹点、黒い枠が0.014 mm²/818 µmの微小な凹点。上部の白い空洞は反射のない深い穴（無効画素）。
 </figcaption>
 </figure>
 </div>
@@ -976,14 +987,14 @@ window.Quarto = {
 </div>
 </figure>
 </div>
-<p>この表は、<strong>合成データとは著しく異なり、かつより真実に近い</strong>結論を与えている。<a href="defect_detection.html" class="quarto-xref"><span>チャプター 26</span></a> の2Dの世界では、閾値のジレンマは「厳しくすると誤報、緩くすると見逃し」であり、閾値を厳しくするとノイズのピークが領域単位で閾値を超えてしまっていた。しかし、この高品質な実スキャンの天面は非常に清浄であり、最小面積を<strong>6 px</strong>まで下げても<strong>ノイズの小斑点は一切誤報されなかった</strong>（虚警=0）。言い換えれば、<strong>ここには誤報と見逃しのジレンマは存在せず、片側の寸法下限のみが存在する</strong>のである。緩い設定（200 px）では0.014 mm²の微小凹点が完全に見逃され（検出数は1つのみとなる）、「最小でどれほど小さく検出できるか」を真に決定するのは0.02 mmという横方向分解能そのものである。幅3–4画素の凹点は、「単一画素の抜け落ちか、真の凹点か」の判別が困難になる境界にすでに迫っている。<a href="#fig-3i-limit" class="quarto-xref">図&nbsp;<span>42.5</span></a> は2つの設定を並べて示しており、左図（厳しい設定6 px）では2つの凹点が両方とも枠で囲まれているのに対し、右図（緩い設定200 px）では中央の大きな凹点のみが残り、微小凹点の位置は空白となっている。</p>
+<p>この表は、<strong>合成データとは著しく異なり、かつより真実に近い</strong>結論を与えている。<a href="defect_detection.html" class="quarto-xref"><span>チャプター 26</span></a> の2Dの世界では、閾値のジレンマは「厳しくすると誤報、緩くすると見逃し」であり、閾値を厳しくするとノイズのピークが領域単位で閾値を超えてしまっていた。しかし、この高品質な実スキャンの天面は非常に清浄であり、最小面積を<strong>6 px</strong>まで下げても<strong>ノイズの小斑点は一切誤報されなかった</strong>（虚警=0）。言い換えれば、<strong>ここには誤報と見逃しのジレンマは存在せず、片側の寸法下限のみが存在する</strong>のである。緩い設定（200 px）では0.014 mm²の微小凹点が完全に見逃され（検出数は1つのみとなる）、「最小でどれほど小さく検出できるか」を真に決定するのは0.02 mmという横方向分解能そのものである。幅3–4画素の凹点は、「単一画素の抜け落ちか、真の凹点か」の判別が困難になる境界にすでに迫っている。<a href="#fig-3i-limit" class="quarto-xref">図&nbsp;<span>42.6</span></a> は2つの設定を並べて示しており、左図（厳しい設定6 px）では2つの凹点が両方とも枠で囲まれているのに対し、右図（緩い設定200 px）では中央の大きな凹点のみが残り、微小凹点の位置は空白となっている。</p>
 <div id="fig-3i-limit" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-3i-limit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/3d_inspection/detection_limit.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="図&nbsp;42.5: 検出限界：厳しい/緩い設定の最小面積の比較（中央円台の天面残差グレースケール画像、赤枠=検出された凹点）。左：厳しい設定6 px、2つの凹点がすべて検出され虚警は0。右：緩い設定200 px、0.014 mm²の微小凹点が見逃され、中央の大きな凹点のみが残る。上部の白斑は無エコーの深孔である。"><img src="figures/3d_inspection/detection_limit.png" class="img-fluid figure-img"></a>
+<a href="figures/3d_inspection/detection_limit.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="図&nbsp;42.6: 検出限界：厳しい/緩い設定の最小面積の比較（中央円台の天面残差グレースケール画像、赤枠=検出された凹点）。左：厳しい設定6 px、2つの凹点がすべて検出され虚警は0。右：緩い設定200 px、0.014 mm²の微小凹点が見逃され、中央の大きな凹点のみが残る。上部の白斑は無エコーの深孔である。"><img src="figures/3d_inspection/detection_limit.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-3i-limit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;42.5: 検出限界：厳しい/緩い設定の最小面積の比較（中央円台の天面残差グレースケール画像、赤枠=検出された凹点）。左：厳しい設定6 px、2つの凹点がすべて検出され虚警は0。右：緩い設定200 px、0.014 mm²の微小凹点が見逃され、中央の大きな凹点のみが残る。上部の白斑は無エコーの深孔である。
+図&nbsp;42.6: 検出限界：厳しい/緩い設定の最小面積の比較（中央円台の天面残差グレースケール画像、赤枠=検出された凹点）。左：厳しい設定6 px、2つの凹点がすべて検出され虚警は0。右：緩い設定200 px、0.014 mm²の微小凹点が見逃され、中央の大きな凹点のみが残る。上部の白斑は無エコーの深孔である。
 </figcaption>
 </figure>
 </div>
@@ -1478,7 +1489,7 @@ Steger, Carsten, Markus Ulrich, と Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

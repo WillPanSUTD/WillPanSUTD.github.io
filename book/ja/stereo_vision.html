@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">マシンビジョンアルゴリズム——原理と産業実践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="ダークモードの切り替え"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-sv-scivision" id="toc-sec-sv-scivision" class="nav-link" data-scroll-target="#sec-sv-scivision"><span class="header-section-number">31.6</span> SciVision 実装</a></li>
   <li><a href="#sec-sv-summary" id="toc-sec-sv-summary" class="nav-link" data-scroll-target="#sec-sv-summary"><span class="header-section-number">31.7</span> まとめ</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -811,6 +812,16 @@ window.Quarto = {
 </figcaption>
 </figure>
 </div>
+<div id="fig-sv-real-speckle" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sv-real-speckle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/stereo_vision/real_speckle_rgbd.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="図&nbsp;31.2: 実撮の産業用アクティブスペックルステレオカメラデータ。左上・右上：テクスチャの乏しい面や箱へ赤外ランダムスペックルを投影した左右カメラ原画像；左下：対応するRGBシーン；右下：ステレオマッチングによる疑似カラー深度マップ（黒は遮蔽や信号不足による無効視差）。以下で視差誤差を真値と定量比較するため、制御実験では真値既知の合成ステレオペアを用いる。"><img src="figures/stereo_vision/real_speckle_rgbd.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-real-speckle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+図&nbsp;31.2: 実撮の産業用アクティブスペックルステレオカメラデータ。左上・右上：テクスチャの乏しい面や箱へ赤外ランダムスペックルを投影した左右カメラ原画像；左下：対応するRGBシーン；右下：ステレオマッチングによる疑似カラー深度マップ（黒は遮蔽や信号不足による無効視差）。以下で視差誤差を真値と定量比較するため、制御実験では真値既知の合成ステレオペアを用いる。
+</figcaption>
+</figure>
+</div>
 <section id="sec-sv-epipolar" class="level2 page-columns page-full" data-number="31.1">
 <h2 data-number="31.1" class="anchored" data-anchor-id="sec-sv-epipolar"><span class="header-section-number">31.1</span> 対極幾何と視差</h2>
 <p>2台のカメラで同一点を観測する場合、幾何学的に何の制約もないわけではない。空間点と2つのカメラの光学中心が共通して1つの平面を定め、この平面が2つの像面と交差して一対の<strong>対極線（epipolar line）</strong>を形成する——これが<strong>対極幾何（epipolar geometry）</strong>の核心的な結論である。左画像内のある画素に対応する右画像内の点は、画像全体を探索するのではなく、必ず対応する対極線上に存在する。これにより2次元探索が1次元探索に削減される。工学的にはさらに一歩進め、<strong>補正（rectification）</strong>によって2枚の画像に射影変換を施し、すべての対極線を画像の行と厳密に平行にし、かつ行番号を一対一で対応させる。補正後、左画像の第<span class="math inline">\(y\)</span>行にある画素の対応点は、右画像の同じ第<span class="math inline">\(y\)</span>行上に必ず存在し、<span class="math inline">\(x\)</span>方向にのみオフセットを持つ。これがまさに本章のステレオペアの状態であり、対応付けの探索は同じ行に沿った1次元のスライド処理に縮退される。</p>
@@ -827,14 +838,14 @@ Z = \frac{fB}{d}.
 \Delta Z = \frac{Z^2}{fB}.
 \tag{31.2}\]</span></span></p>
 <p>と求まる。深度分解能は<span class="math inline">\(Z^2\)</span>に比例して増大する——これが「ステレオビジョンは遠方で精度が低下する」ことの数学的な本質である。本例では<span class="math inline">\(Z=1000\)</span> mmの位置で1 pxの視差が<strong>27.8 mm</strong>の深度に対応するのに対し、<span class="math inline">\(Z=800\)</span> mmでは17.8 mm、<span class="math inline">\(Z=700\)</span> mmでは13.6 mmにまで減少する。同じ視差測定誤差でも、遠方では数倍の深度誤差に増幅される。この式は精度向上の2つの方向性も示している——<span class="math inline">\(fB\)</span>を大きくする（より長焦点のレンズを用いるか基線を長くする）か、視差をサブピクセル精度で測定することであり、後者は <a href="#sec-sv-refinement" class="quarto-xref"><span>セクション 31.4</span></a> の主題である。</p>
-<p><a href="#fig-sv-gt" class="quarto-xref">図&nbsp;<span>31.2</span></a> は本シーンの真値視差場であり（既知の深度から <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> を用いて各画素ごとに逆算されたもの）、以降のすべてのマッチング結果はこれを基準に評価される。直方体と球冠（近くの物体）が全体的に明るく（視差が大きい）、背景が暗く（視差が小さい）、スロープが近くから遠くへ連続的に階調変化している点に注目されたい——これはまさに <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> の反比例関係の画像化された表現であり、ブロックマッチングが接近すべき目標でもある。</p>
+<p><a href="#fig-sv-gt" class="quarto-xref">図&nbsp;<span>31.3</span></a> は本シーンの真値視差場であり（既知の深度から <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> を用いて各画素ごとに逆算されたもの）、以降のすべてのマッチング結果はこれを基準に評価される。直方体と球冠（近くの物体）が全体的に明るく（視差が大きい）、背景が暗く（視差が小さい）、スロープが近くから遠くへ連続的に階調変化している点に注目されたい——これはまさに <a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> の反比例関係の画像化された表現であり、ブロックマッチングが接近すべき目標でもある。</p>
 <div id="fig-sv-gt" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-gt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/gt_disparity.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="図&nbsp;31.2: 既知の深度から逆算された真値視差場（明るい = 視差が大きい = 近い）。これは以降のすべてのマッチング結果を評価するための基準である：直方体・球冠は明るく、背景は暗く、スロープは連続的な階調変化を示す。"><img src="figures/stereo_vision/gt_disparity.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/gt_disparity.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="図&nbsp;31.3: 既知の深度から逆算された真値視差場（明るい = 視差が大きい = 近い）。これは以降のすべてのマッチング結果を評価するための基準である：直方体・球冠は明るく、背景は暗く、スロープは連続的な階調変化を示す。"><img src="figures/stereo_vision/gt_disparity.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-gt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;31.2: 既知の深度から逆算された真値視差場（明るい = 視差が大きい = 近い）。これは以降のすべてのマッチング結果を評価するための基準である：直方体・球冠は明るく、背景は暗く、スロープは連続的な階調変化を示す。
+図&nbsp;31.3: 既知の深度から逆算された真値視差場（明るい = 視差が大きい = 近い）。これは以降のすべてのマッチング結果を評価するための基準である：直方体・球冠は明るく、背景は暗く、スロープは連続的な階調変化を示す。
 </figcaption>
 </figure>
 </div>
@@ -845,14 +856,14 @@ Z = \frac{fB}{d}.
 <section id="sec-sv-matching" class="level2" data-number="31.2">
 <h2 data-number="31.2" class="anchored" data-anchor-id="sec-sv-matching"><span class="header-section-number">31.2</span> ブロックマッチング</h2>
 <p>補正後、視差を求める処理は次のように単純化される：左画像の各画素について、右画像の同じ行に沿ってスライドさせ、最も類似する位置を探索する。「類似度」を評価するにはコスト関数が必要である。最も素朴なものは<strong>絶対差和（sum of absolute differences、SAD）</strong>であり——画素を中心とする小さなウィンドウを設定し、各点ごとに左右の輝度値の絶対差を計算して総和をとる。コストが小さいほど類似度が高い。これは <a href="template_matching.html" class="quarto-xref"><span>チャプター 16</span></a> のテンプレートマッチングと同源の手法であるが、テンプレートが「左画像の局所ウィンドウ」に置き換えられ、探索範囲が対極幾何によって1行内に制限される点が異なる。照明変動に対してよりロバストな手法には<strong>正規化相互相関（NCC）</strong>があるが、計算コストはより高くなる。本例ではSADを使用し、探索範囲を視差区間<span class="math inline">\([30, 56]\)</span> pxに制限する（シーンの既知の深度範囲に余裕を持たせて設定したものである）。</p>
-<p>すべての画素とすべての候補視差についてウィンドウコストを計算すると、3次元の<strong>コストボリューム（cost volume）</strong><span class="math inline">\(C(x,y,d)\)</span>が得られる。<span class="math inline">\(d\)</span>次元に沿ってコストが最小となる位置を選択すると、その画素の整数視差が得られる——このステップは「総取り（winner-take-all）」と呼ばれる。<a href="#fig-sv-raw" class="quarto-xref">図&nbsp;<span>31.3</span></a> は11×11ウィンドウを用いた場合の生の整数視差結果である。直方体、スロープ、球冠の形状はいずれも正しく現れており、近くの物体は明るく（視差が大きい）、背景は暗く（視差が小さい）なっている。しかしスロープと球冠をよく見ると、明らかな<strong>量子化帯（quantization banding）</strong>が観察される——本来滑らかに変化するはずの深度が階段状に切り分けられており、これはまさに整数視差の離散化による痕跡である。真の視差は連続的な小数値であるのに対し、総取り法は整数値しか出力できないからである。</p>
+<p>すべての画素とすべての候補視差についてウィンドウコストを計算すると、3次元の<strong>コストボリューム（cost volume）</strong><span class="math inline">\(C(x,y,d)\)</span>が得られる。<span class="math inline">\(d\)</span>次元に沿ってコストが最小となる位置を選択すると、その画素の整数視差が得られる——このステップは「総取り（winner-take-all）」と呼ばれる。<a href="#fig-sv-raw" class="quarto-xref">図&nbsp;<span>31.4</span></a> は11×11ウィンドウを用いた場合の生の整数視差結果である。直方体、スロープ、球冠の形状はいずれも正しく現れており、近くの物体は明るく（視差が大きい）、背景は暗く（視差が小さい）なっている。しかしスロープと球冠をよく見ると、明らかな<strong>量子化帯（quantization banding）</strong>が観察される——本来滑らかに変化するはずの深度が階段状に切り分けられており、これはまさに整数視差の離散化による痕跡である。真の視差は連続的な小数値であるのに対し、総取り法は整数値しか出力できないからである。</p>
 <div id="fig-sv-raw" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-raw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_raw.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="図&nbsp;31.3: 11×11 SADブロックマッチングによる生の整数視差（近くの物体は明るく、遠くは暗い）。スロープと球冠には階段状の量子化帯が見られ、これは整数視差の離散化の直接的な結果である。右下のテクスチャのない領域には無秩序なランダムな視差が現れている。"><img src="figures/stereo_vision/disp_raw.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/disp_raw.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="図&nbsp;31.4: 11×11 SADブロックマッチングによる生の整数視差（近くの物体は明るく、遠くは暗い）。スロープと球冠には階段状の量子化帯が見られ、これは整数視差の離散化の直接的な結果である。右下のテクスチャのない領域には無秩序なランダムな視差が現れている。"><img src="figures/stereo_vision/disp_raw.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-raw-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;31.3: 11×11 SADブロックマッチングによる生の整数視差（近くの物体は明るく、遠くは暗い）。スロープと球冠には階段状の量子化帯が見られ、これは整数視差の離散化の直接的な結果である。右下のテクスチャのない領域には無秩序なランダムな視差が現れている。
+図&nbsp;31.4: 11×11 SADブロックマッチングによる生の整数視差（近くの物体は明るく、遠くは暗い）。スロープと球冠には階段状の量子化帯が見られ、これは整数視差の離散化の直接的な結果である。右下のテクスチャのない領域には無秩序なランダムな視差が現れている。
 </figcaption>
 </figure>
 </div>
@@ -861,25 +872,25 @@ Z = \frac{fB}{d}.
 <section id="sec-sv-reliability" class="level2 page-columns page-full" data-number="31.3">
 <h2 data-number="31.3" class="anchored" data-anchor-id="sec-sv-reliability"><span class="header-section-number">31.3</span> 不具合と信頼性</h2>
 <p>勝者総取りは、その領域に信頼できる対応が全く存在しない場合でも、常に「最良」の視差を出力する。単純だが効果的な識別手法は<strong>左右一致性検査（left-right consistency check）</strong>である：左画像を参照として視差図 <span class="math inline">\(d_L\)</span> を求め、次に右画像を参照として <span class="math inline">\(d_R\)</span> を求めた上で照合を行う。左画像の画素 <span class="math inline">\(x\)</span> の視差が <span class="math inline">\(d_L(x)\)</span> である場合、右画像での対応点は <span class="math inline">\(x-d_L\)</span> となるため、<span class="math inline">\(d_R(x-d_L)\)</span> は <span class="math inline">\(d_L(x)\)</span> とほぼ等しいはずである。両者が不一致（本例では閾値を 1 px とする）である画素は、信頼できないと判定されて除外される。遮蔽領域はこの検査によって自然に検出される。遮蔽された画素の「対応点」は実際には前景に属するため、左右の2回のマッチング結果はそれぞれ異なり、必然的に一致しない。</p>
-<p><a href="#fig-sv-checked" class="quarto-xref">図&nbsp;<span>31.4</span></a> は検査後の視差図である。遮蔽帯（近接物体の左縁）と無テクスチャ領域の大部分は黒（無効）として除外され、保持された視差はより鮮明になっている。代償として、画像全体の有効率は 91.8% から 88.6% に低下したが、保持された画素の品質は大幅に向上した。MAE が 0.362 px から 0.134 px に改善し、不良画素率は 3.93% から 1.26% に圧縮されている。信頼性検査は精度を生み出すものではなく、「不明」な箇所を誠実に標示するだけであるが、工業的には、見かけ上は密だが実質的には信頼性の低い視差図よりもはるかに有用である。</p>
+<p><a href="#fig-sv-checked" class="quarto-xref">図&nbsp;<span>31.5</span></a> は検査後の視差図である。遮蔽帯（近接物体の左縁）と無テクスチャ領域の大部分は黒（無効）として除外され、保持された視差はより鮮明になっている。代償として、画像全体の有効率は 91.8% から 88.6% に低下したが、保持された画素の品質は大幅に向上した。MAE が 0.362 px から 0.134 px に改善し、不良画素率は 3.93% から 1.26% に圧縮されている。信頼性検査は精度を生み出すものではなく、「不明」な箇所を誠実に標示するだけであるが、工業的には、見かけ上は密だが実質的には信頼性の低い視差図よりもはるかに有用である。</p>
 <div id="fig-sv-checked" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-checked-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_checked.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="図&nbsp;31.4: 左右一致性検査後の視差図。遮蔽帯と無テクスチャ領域は黒（無効）として除外されている。保持された画素の MAE は 0.362 px から 0.134 px に低下した。「信頼して計測できない」領域を誠実に標示することは、ステレオビジョンを実用的な工学技術とするための重要な一歩である。"><img src="figures/stereo_vision/disp_checked.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/disp_checked.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="図&nbsp;31.5: 左右一致性検査後の視差図。遮蔽帯と無テクスチャ領域は黒（無効）として除外されている。保持された画素の MAE は 0.362 px から 0.134 px に低下した。「信頼して計測できない」領域を誠実に標示することは、ステレオビジョンを実用的な工学技術とするための重要な一歩である。"><img src="figures/stereo_vision/disp_checked.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-checked-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;31.4: 左右一致性検査後の視差図。遮蔽帯と無テクスチャ領域は黒（無効）として除外されている。保持された画素の MAE は 0.362 px から 0.134 px に低下した。「信頼して計測できない」領域を誠実に標示することは、ステレオビジョンを実用的な工学技術とするための重要な一歩である。
+図&nbsp;31.5: 左右一致性検査後の視差図。遮蔽帯と無テクスチャ領域は黒（無効）として除外されている。保持された画素の MAE は 0.362 px から 0.134 px に低下した。「信頼して計測できない」領域を誠実に標示することは、ステレオビジョンを実用的な工学技術とするための重要な一歩である。
 </figcaption>
 </figure>
 </div>
-<p>最も代表的な例は右下隅にある 90×90 px の<strong>無テクスチャ領域</strong>であり、これは意図的に設計された不具合領域である。<a href="#fig-sv-raw" class="quarto-xref">図&nbsp;<span>31.3</span></a> ではこの領域は無秩序なランダム視差として表示され、元の統計によると、この領域の元の有効率は 100% と高いものの、そのうち 82.2% が不良画素である。理由は単純である。均一な灰色の領域上の各位置はすべて同じに見えるため、SAD コスト曲線は探索範囲全体でほぼ平坦となり、勝者総取りによって選ばれた「最小値」は純粋にセンサノイズによって決定される、全くのランダムな解となる。さらに興味深いのは、左右検査後の結果である。無テクスチャ領域の画素のうち、生存したのはわずか 43.3% であり、生存した画素の中でも依然として 82.5% が不良画素である。つまり、2回のランダムマッチングが「偶然」一致したとしても、その一致した結果は依然として誤りである——<strong>テクスチャなしにステレオは成立しない</strong>。</p>
+<p>最も代表的な例は右下隅にある 90×90 px の<strong>無テクスチャ領域</strong>であり、これは意図的に設計された不具合領域である。<a href="#fig-sv-raw" class="quarto-xref">図&nbsp;<span>31.4</span></a> ではこの領域は無秩序なランダム視差として表示され、元の統計によると、この領域の元の有効率は 100% と高いものの、そのうち 82.2% が不良画素である。理由は単純である。均一な灰色の領域上の各位置はすべて同じに見えるため、SAD コスト曲線は探索範囲全体でほぼ平坦となり、勝者総取りによって選ばれた「最小値」は純粋にセンサノイズによって決定される、全くのランダムな解となる。さらに興味深いのは、左右検査後の結果である。無テクスチャ領域の画素のうち、生存したのはわずか 43.3% であり、生存した画素の中でも依然として 82.5% が不良画素である。つまり、2回のランダムマッチングが「偶然」一致したとしても、その一致した結果は依然として誤りである——<strong>テクスチャなしにステレオは成立しない</strong>。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>無テクスチャ領域の教訓は、<a href="structured_light.html" class="quarto-xref"><span>チャプター 32</span></a> で能動的にテクスチャを投影する動機を直接的に説明している。受動ステレオが無テクスチャ表面で無力であるならば、シーンに人工的なランダムスペックルや符号化縞を能動的に投影し、マッチングに利用可能なテクスチャを人為的に作り出せばよい。これは「能動ステレオ」センサの核心的な考え方でもある。ステレオの幾何学的枠組みはそのままに、プロジェクタによってテクスチャという前提条件を補うのである。</p>
 </div></div></section>
 <section id="sec-sv-refinement" class="level2" data-number="31.4">
 <h2 data-number="31.4" class="anchored" data-anchor-id="sec-sv-refinement"><span class="header-section-number">31.4</span> サブピクセルと窓サイズ</h2>
-<p>整数視差による量子化による縞状のムラ（<a href="#fig-sv-raw" class="quarto-xref">図&nbsp;<span>31.3</span></a>）は、勝者総取りが整数値しか選択できないことに起因する。この補救方法は、<a href="geometric_primitives.html" class="quarto-xref"><span>チャプター 14</span></a> および <a href="caliper_measurement.html" class="quarto-xref"><span>チャプター 20</span></a> におけるサブピクセルエッジ位置推定と全く同様である。コストが最小となる整数視差 <span class="math inline">\(d_0\)</span> において、それと左右の隣接視差 <span class="math inline">\(d_0\pm1\)</span> の3つのコスト値 <span class="math inline">\(C_{-1},C_0,C_{+1}\)</span> を用いて<strong>放物線補間</strong>を行う。放物線の頂点の <span class="math inline">\(d_0\)</span> からのオフセットは次式で与えられる。</p>
+<p>整数視差による量子化による縞状のムラ（<a href="#fig-sv-raw" class="quarto-xref">図&nbsp;<span>31.4</span></a>）は、勝者総取りが整数値しか選択できないことに起因する。この補救方法は、<a href="geometric_primitives.html" class="quarto-xref"><span>チャプター 14</span></a> および <a href="caliper_measurement.html" class="quarto-xref"><span>チャプター 20</span></a> におけるサブピクセルエッジ位置推定と全く同様である。コストが最小となる整数視差 <span class="math inline">\(d_0\)</span> において、それと左右の隣接視差 <span class="math inline">\(d_0\pm1\)</span> の3つのコスト値 <span class="math inline">\(C_{-1},C_0,C_{+1}\)</span> を用いて<strong>放物線補間</strong>を行う。放物線の頂点の <span class="math inline">\(d_0\)</span> からのオフセットは次式で与えられる。</p>
 <p><span id="eq-sv-subpix"><span class="math display">\[
 \delta = \frac{C_{-1}-C_{+1}}{2\,(C_{-1}-2C_0+C_{+1})},
 \tag{31.3}\]</span></span></p>
@@ -935,7 +946,7 @@ Z = \frac{fB}{d}.
 </div>
 </figure>
 </div>
-<p>この表は領域ごとに読み取る必要がある。全体的な MAE は窓が大きくなるほど低下する（0.336 → 0.251）が、これは大きな窓がノイズをより強く抑圧するためである。一方、<strong>エッジ周辺領域</strong>（箱の境界の両側 12 px の領域）の不良画素率は逆に悪化している（3.95% → 5.17%）。これは<strong>エッジブリーディング（edge bleeding）</strong>と呼ばれる現象である。大きな窓が前景のエッジの外側にある背景の画素も計算に含めてしまうため、エッジが前景によって「太く」なってしまうのである。<a href="#fig-sv-window" class="quarto-xref">図&nbsp;<span>31.5</span></a> は 5×5 と 21×21 の2つの極端な例を比較している。win5 はノイズが多いがエッジが鮮明であるのに対し、win21 は滑らかで鮮明だが、箱と斜面の輪郭は明らかに膨張している。興味深いことに、無テクスチャ領域の不良画素率は win5 の 90.5% から 65.5% に低下している。これは大きな窓が外部の隣接するテクスチャを流用し、本来であればマッチング不能な灰色の領域に、マッチング可能なわずかな内容を作り出しているためであるが、これは流用したものであり信頼できない。</p>
+<p>この表は領域ごとに読み取る必要がある。全体的な MAE は窓が大きくなるほど低下する（0.336 → 0.251）が、これは大きな窓がノイズをより強く抑圧するためである。一方、<strong>エッジ周辺領域</strong>（箱の境界の両側 12 px の領域）の不良画素率は逆に悪化している（3.95% → 5.17%）。これは<strong>エッジブリーディング（edge bleeding）</strong>と呼ばれる現象である。大きな窓が前景のエッジの外側にある背景の画素も計算に含めてしまうため、エッジが前景によって「太く」なってしまうのである。<a href="#fig-sv-window" class="quarto-xref">図&nbsp;<span>31.6</span></a> は 5×5 と 21×21 の2つの極端な例を比較している。win5 はノイズが多いがエッジが鮮明であるのに対し、win21 は滑らかで鮮明だが、箱と斜面の輪郭は明らかに膨張している。興味深いことに、無テクスチャ領域の不良画素率は win5 の 90.5% から 65.5% に低下している。これは大きな窓が外部の隣接するテクスチャを流用し、本来であればマッチング不能な灰色の領域に、マッチング可能なわずかな内容を作り出しているためであるが、これは流用したものであり信頼できない。</p>
 <div id="fig-sv-window" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-window-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -944,7 +955,7 @@ Z = \frac{fB}{d}.
 <div id="fig-sv-window-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-sv-window-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_win5.png" class="lightbox" data-gallery="fig-sv-window" title="図&nbsp;31.5&nbsp;(a): 5×5 窓（ノイズが多いがエッジが鮮明）"><img src="figures/stereo_vision/disp_win5.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
+<a href="figures/stereo_vision/disp_win5.png" class="lightbox" data-gallery="fig-sv-window" title="図&nbsp;31.6&nbsp;(a): 5×5 窓（ノイズが多いがエッジが鮮明）"><img src="figures/stereo_vision/disp_win5.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-sv-window-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) 5×5 窓（ノイズが多いがエッジが鮮明）
@@ -956,7 +967,7 @@ Z = \frac{fB}{d}.
 <div id="fig-sv-window-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-sv-window-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/disp_win21.png" class="lightbox" data-gallery="fig-sv-window" title="図&nbsp;31.5&nbsp;(b): 21×21 窓（滑らかだが前景が太くなる）"><img src="figures/stereo_vision/disp_win21.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
+<a href="figures/stereo_vision/disp_win21.png" class="lightbox" data-gallery="fig-sv-window" title="図&nbsp;31.6&nbsp;(b): 21×21 窓（滑らかだが前景が太くなる）"><img src="figures/stereo_vision/disp_win21.png" class="img-fluid figure-img" data-ref-parent="fig-sv-window"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-sv-window-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) 21×21 窓（滑らかだが前景が太くなる）
@@ -967,7 +978,7 @@ Z = \frac{fB}{d}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-window-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;31.5: 窓サイズのジレンマ。小さな窓はエッジを保持するがノイズ耐性が低く、大きな窓は滑らかだがエッジブリーディングが生じ、箱と斜面の輪郭に明らかな膨張が見られる。窓サイズに万能な値は存在せず、「計測精度 vs エッジの忠実度」の観点からシーンごとに妥協点を見つける必要がある。
+図&nbsp;31.6: 窓サイズのジレンマ。小さな窓はエッジを保持するがノイズ耐性が低く、大きな窓は滑らかだがエッジブリーディングが生じ、箱と斜面の輪郭に明らかな膨張が見られる。窓サイズに万能な値は存在せず、「計測精度 vs エッジの忠実度」の観点からシーンごとに妥協点を見つける必要がある。
 </figcaption>
 </figure>
 </div>
@@ -975,14 +986,14 @@ Z = \frac{fB}{d}.
 </section>
 <section id="sec-sv-depth" class="level2" data-number="31.5">
 <h2 data-number="31.5" class="anchored" data-anchor-id="sec-sv-depth"><span class="header-section-number">31.5</span> 深度再構成</h2>
-<p>信頼できる視差図が得られれば、<a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> を各画素に適用し <span class="math inline">\(Z=fB/d\)</span> と計算することで深度図（<a href="#fig-sv-depth" class="quarto-xref">図&nbsp;<span>31.6</span></a>）が得られる。この図の本質は<strong>2.5D 距離画像</strong>であり、カメラから見た各画素方向の最近接表面までの距離を記録したものであって、完全な3次元モデル（裏面や遮蔽された箇所にはデータがない）ではない。これは <a href="3d_imaging_overview.html" class="quarto-xref"><span>チャプター 30</span></a> における 2.5D の定義と一致している。さらに計量的な3次元点を得るためには、カメラ内部パラメータを用いて各 <span class="math inline">\((x,y,Z)\)</span> を <span class="math inline">\((X,Y,Z)\)</span> に逆投影する必要があり、これは <a href="point_cloud_basics.html" class="quarto-xref"><span>チャプター 37</span></a> の点群の領域となる。</p>
+<p>信頼できる視差図が得られれば、<a href="#eq-sv-depth" class="quarto-xref">式&nbsp;<span>31.1</span></a> を各画素に適用し <span class="math inline">\(Z=fB/d\)</span> と計算することで深度図（<a href="#fig-sv-depth" class="quarto-xref">図&nbsp;<span>31.7</span></a>）が得られる。この図の本質は<strong>2.5D 距離画像</strong>であり、カメラから見た各画素方向の最近接表面までの距離を記録したものであって、完全な3次元モデル（裏面や遮蔽された箇所にはデータがない）ではない。これは <a href="3d_imaging_overview.html" class="quarto-xref"><span>チャプター 30</span></a> における 2.5D の定義と一致している。さらに計量的な3次元点を得るためには、カメラ内部パラメータを用いて各 <span class="math inline">\((x,y,Z)\)</span> を <span class="math inline">\((X,Y,Z)\)</span> に逆投影する必要があり、これは <a href="point_cloud_basics.html" class="quarto-xref"><span>チャプター 37</span></a> の点群の領域となる。</p>
 <div id="fig-sv-depth" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/stereo_vision/depth.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="図&nbsp;31.6: 視差図から Z=fB/d によって変換された深度図（近いほど明るく、遠いほど暗い）。これは2.5D距離画像であり、各視線方向の最近接表面までの距離のみを記録している。再構成された箱の高さは 200.1 mm（真値 200 mm）である。"><img src="figures/stereo_vision/depth.png" class="img-fluid figure-img"></a>
+<a href="figures/stereo_vision/depth.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="図&nbsp;31.7: 視差図から Z=fB/d によって変換された深度図（近いほど明るく、遠いほど暗い）。これは2.5D距離画像であり、各視線方向の最近接表面までの距離のみを記録している。再構成された箱の高さは 200.1 mm（真値 200 mm）である。"><img src="figures/stereo_vision/depth.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sv-depth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;31.6: 視差図から <span class="math inline">\(Z=fB/d\)</span> によって変換された深度図（近いほど明るく、遠いほど暗い）。これは2.5D距離画像であり、各視線方向の最近接表面までの距離のみを記録している。再構成された箱の高さは 200.1 mm（真値 200 mm）である。
+図&nbsp;31.7: 視差図から <span class="math inline">\(Z=fB/d\)</span> によって変換された深度図（近いほど明るく、遠いほど暗い）。これは2.5D距離画像であり、各視線方向の最近接表面までの距離のみを記録している。再構成された箱の高さは 200.1 mm（真値 200 mm）である。
 </figcaption>
 </figure>
 </div>
@@ -1479,7 +1490,7 @@ Steger, Carsten, Markus Ulrich, と Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

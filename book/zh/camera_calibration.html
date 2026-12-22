@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">机器视觉算法——原理与工业实践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
 </div>
     </div>
@@ -750,7 +751,7 @@ window.Quarto = {
   <li><a href="#sec-cc-scivision" id="toc-sec-cc-scivision" class="nav-link" data-scroll-target="#sec-cc-scivision"><span class="header-section-number">5.6</span> SciVision 实现</a></li>
   <li><a href="#sec-cc-summary" id="toc-sec-cc-summary" class="nav-link" data-scroll-target="#sec-cc-summary"><span class="header-section-number">5.7</span> 小结</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -868,7 +869,17 @@ r^2=x_u^2+y_u^2,
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>为什么标定板必须倾斜多个角度？想象靶面始终正对相机：把相机拉远一倍、焦距放大一倍，成的像完全相同——正对位姿<strong>无法区分 <span class="math inline">\(f\)</span> 与距离 <span class="math inline">\(Z\)</span></strong>，焦距方向上没有信息。倾斜位姿打破这种简并：靶面近端与远端的透视收缩量由 <span class="math inline">\(f\)</span> 与倾角共同决定，焦距才变得可观测。这是<strong>可观测性（observability）</strong>直觉最朴素的例子：参数能不能标得准，取决于数据里有没有它的信息，而不是优化器够不够好。</p>
-</div></div></section>
+</div></div><div id="fig-cc-real-boards" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cc-real-boards-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/camera_calibration/real_calib_boards.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="图&nbsp;5.3: 工业现场常用标定板实拍样例。上排：高分辨率工业相机正视采集的圆点阵列标定板（左）与棋盘格标定板（右）；下排：张氏标定法所需的多姿态倾斜采集视角（圆点板与棋盘格），利用透视倾斜提供标定内参与畸变所需的独立约束。"><img src="figures/camera_calibration/real_calib_boards.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cc-real-boards-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+图&nbsp;5.3: 工业现场常用标定板实拍样例。上排：高分辨率工业相机正视采集的圆点阵列标定板（左）与棋盘格标定板（右）；下排：张氏标定法所需的多姿态倾斜采集视角（圆点板与棋盘格），利用透视倾斜提供标定内参与畸变所需的独立约束。
+</figcaption>
+</figure>
+</div>
+</section>
 <section id="sec-cc-experiment" class="level2 page-columns page-full" data-number="5.3">
 <h2 data-number="5.3" class="anchored" data-anchor-id="sec-cc-experiment"><span class="header-section-number">5.3</span> 黄金实验：已知真值的合成标定</h2>
 <p>真实标定有一个根本的尴尬：<strong>你永远不知道真值</strong>。标出 <span class="math inline">\(f_x=1226.3\)</span>，它离真实焦距差多少？没人能回答——相机的”真实内参”本身就无处查询。所以验证标定算法的金标准是合成实验：亲手构造一台参数已知的虚拟相机，让它”拍摄”标定板，再把标定算法当成黑盒喂进去，输出与真值逐项对账。这一手段不仅用于验证算法，也用于验证你对接口的理解是否正确——本章 <a href="#sec-cc-scivision" class="quarto-xref"><span>小节 5.6</span></a> 的两条工程发现都是靠它抓出来的。</p>
@@ -939,8 +950,8 @@ r^2=x_u^2+y_u^2,
 <section id="sec-cc-undistort" class="level2" data-number="5.4">
 <h2 data-number="5.4" class="anchored" data-anchor-id="sec-cc-undistort"><span class="header-section-number">5.4</span> 畸变校正</h2>
 <p>参数到手，下一步是把畸变从图像中除掉。校正图像的正确姿势是<strong>逆映射（inverse mapping）</strong>：对输出（无畸变）图像的每个像素 <span class="math inline">\((u,v)\)</span>，用正向畸变模型算出它在原始畸变图像中的来源位置 <span class="math inline">\(F(u,v)\)</span>，再用 <a href="math_preliminaries.html" class="quarto-xref"><span>章节 2</span></a> 介绍的双线性插值取出灰度。方向不能反过来——若从输入像素正向”散射”到输出，落点不在整数格上，输出图会留下空洞。逆映射保证输出每个像素恰好被赋值一次，代价是每像素一次模型求值加一次插值，完全可以预先算成查找表。</p>
-<p>用纯模型先验证实现：对桶形畸变网格图做手写的逆映射 + 双线性插值校正，顶部网格线的正交偏差从 max 4.678 px 降到 <strong>0.000000 px</strong>（解析采样点、无噪声，机器精度归零）——证明逆映射与插值的实现严格正确。<a href="#fig-cc-corrected-a" class="quarto-xref">图&nbsp;<span>5.3 (a)</span></a> 是校正后的图像，弯曲的网格线重新拉直。</p>
-<p>SciVision 走的是工程化路线。对正对位姿的 63 个点对调用单平面畸变标定 <code>DistortionCalibrate</code>，返回 Rms = 0.1493；其输出的标定矩阵随后有两个用途。其一是点校正：用 <code>PointProject</code> 把畸变像素坐标变换为校正后像素坐标，标定板最上一行 9 个点的共线性偏差从校正前的 <strong>1.635 px</strong> 降到 <strong>0.121 px</strong>——已贴近 0.1 px 的提点噪声水平，畸变的系统性弯曲被基本拔除；把全部 63 个校正点对世界网格做仿射拟合，残差 RMSE 仅 <strong>0.0329 mm</strong>、最大 <strong>0.0782 mm</strong>，说明校正后的像面与靶面只差一个线性变换，像素从此可以按比例换算成毫米。其二是图像校正：<code>DistortionCorrection</code> 直接输出去畸变图像（<a href="#fig-cc-corrected-b" class="quarto-xref">图&nbsp;<span>5.3 (b)</span></a>），与手写实现的结果在视觉上一致。</p>
+<p>用纯模型先验证实现：对桶形畸变网格图做手写的逆映射 + 双线性插值校正，顶部网格线的正交偏差从 max 4.678 px 降到 <strong>0.000000 px</strong>（解析采样点、无噪声，机器精度归零）——证明逆映射与插值的实现严格正确。<a href="#fig-cc-corrected-a" class="quarto-xref">图&nbsp;<span>5.4 (a)</span></a> 是校正后的图像，弯曲的网格线重新拉直。</p>
+<p>SciVision 走的是工程化路线。对正对位姿的 63 个点对调用单平面畸变标定 <code>DistortionCalibrate</code>，返回 Rms = 0.1493；其输出的标定矩阵随后有两个用途。其一是点校正：用 <code>PointProject</code> 把畸变像素坐标变换为校正后像素坐标，标定板最上一行 9 个点的共线性偏差从校正前的 <strong>1.635 px</strong> 降到 <strong>0.121 px</strong>——已贴近 0.1 px 的提点噪声水平，畸变的系统性弯曲被基本拔除；把全部 63 个校正点对世界网格做仿射拟合，残差 RMSE 仅 <strong>0.0329 mm</strong>、最大 <strong>0.0782 mm</strong>，说明校正后的像面与靶面只差一个线性变换，像素从此可以按比例换算成毫米。其二是图像校正：<code>DistortionCorrection</code> 直接输出去畸变图像（<a href="#fig-cc-corrected-b" class="quarto-xref">图&nbsp;<span>5.4 (b)</span></a>），与手写实现的结果在视觉上一致。</p>
 <div id="fig-cc-corrected" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cc-corrected-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -949,7 +960,7 @@ r^2=x_u^2+y_u^2,
 <div id="fig-cc-corrected-a" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cc-corrected-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/camera_calibration/grid_corrected_manual.png" class="lightbox" data-gallery="fig-cc-corrected" title="图&nbsp;5.3&nbsp;(a): 手写逆映射 + 双线性插值"><img src="figures/camera_calibration/grid_corrected_manual.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
+<a href="figures/camera_calibration/grid_corrected_manual.png" class="lightbox" data-gallery="fig-cc-corrected" title="图&nbsp;5.4&nbsp;(a): 手写逆映射 + 双线性插值"><img src="figures/camera_calibration/grid_corrected_manual.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cc-corrected-a-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) 手写逆映射 + 双线性插值
@@ -961,7 +972,7 @@ r^2=x_u^2+y_u^2,
 <div id="fig-cc-corrected-b" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-subfloat-fig figure">
 <div aria-describedby="fig-cc-corrected-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/camera_calibration/grid_corrected_sdk.png" class="lightbox" data-gallery="fig-cc-corrected" title="图&nbsp;5.3&nbsp;(b): SDK DistortionCorrection 输出"><img src="figures/camera_calibration/grid_corrected_sdk.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
+<a href="figures/camera_calibration/grid_corrected_sdk.png" class="lightbox" data-gallery="fig-cc-corrected" title="图&nbsp;5.4&nbsp;(b): SDK DistortionCorrection 输出"><img src="figures/camera_calibration/grid_corrected_sdk.png" class="img-fluid figure-img" data-ref-parent="fig-cc-corrected"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-cc-corrected-b-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) SDK DistortionCorrection 输出
@@ -972,7 +983,7 @@ r^2=x_u^2+y_u^2,
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cc-corrected-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;5.3: 对桶形畸变网格的两种校正。(a) 按真值参数手写校正，网格线直线度恢复到机器精度；(b) 用 <code>DistortionCalibrate</code> 标定结果驱动 SDK 校正，结果一致。边缘的细微缺损来自畸变图像在边界外无数据。
+图&nbsp;5.4: 对桶形畸变网格的两种校正。(a) 按真值参数手写校正，网格线直线度恢复到机器精度；(b) 用 <code>DistortionCalibrate</code> 标定结果驱动 SDK 校正，结果一致。边缘的细微缺损来自畸变图像在边界外无数据。
 </figcaption>
 </figure>
 </div>
@@ -980,7 +991,7 @@ r^2=x_u^2+y_u^2,
 <section id="sec-cc-ninepoint" class="level2 page-columns page-full" data-number="5.5">
 <h2 data-number="5.5" class="anchored" data-anchor-id="sec-cc-ninepoint"><span class="header-section-number">5.5</span> 真实标定板：九点坐标标定</h2>
 <p>前面四节用一台真值已知的虚拟相机做内参与畸变标定——这是刻意的：真实相机的内参无处查询，唯有合成真值才能逐项对账（<a href="#sec-cc-experiment" class="quarto-xref"><span>小节 5.3</span></a>）。但本章开篇的”像素→毫米”之桥还有另一条更直接、且能在<strong>真实标定板</strong>上完整跑通的实现路径——<strong>九点坐标标定</strong>。它不估计内参，而是直接用一块平面靶上的若干已知点，拟合”像素坐标 → 靶面坐标系”的平面变换，是机器人手眼对位中最常用的标定形式（SDK 手册 4.2）。</p>
-<p>本节样图取自 Smart3 自带的”九点标定”示例方案：一块 <span class="math inline">\(1571\times1053\)</span> 灰度图上的 3×3 暗圆点靶（<a href="#fig-cc-realboard" class="quarto-xref">图&nbsp;<span>5.4</span></a>）。流程分两步。<strong>提点</strong>：先试 SDK 的圆点板自动找点 <code>FindImageCorners</code>(gridType=1)，但它在这种只有 9 个点的稀疏靶上返回 122101001（找点失败）——自动找点为密集棋盘/圆点阵设计，点太少便退化；于是改用确定性的暗斑连通域质心提点，稳定得到 9 个圆心，平均格距 236.2 px（行 236.19、列 236.23，说明靶面近乎正对、几无透视）。<strong>标定</strong>：把 9 个像素质心与靶面单位网格坐标 <span class="math inline">\((-1,1)\dots(1,-1)\)</span>（每格 1 个世界单位）一并喂给 <code>PointCalibrate</code>，得到 <span class="math inline">\(3\times3\)</span> 平面标定矩阵</p>
+<p>本节样图取自 Smart3 自带的”九点标定”示例方案：一块 <span class="math inline">\(1571\times1053\)</span> 灰度图上的 3×3 暗圆点靶（<a href="#fig-cc-realboard" class="quarto-xref">图&nbsp;<span>5.5</span></a>）。流程分两步。<strong>提点</strong>：先试 SDK 的圆点板自动找点 <code>FindImageCorners</code>(gridType=1)，但它在这种只有 9 个点的稀疏靶上返回 122101001（找点失败）——自动找点为密集棋盘/圆点阵设计，点太少便退化；于是改用确定性的暗斑连通域质心提点，稳定得到 9 个圆心，平均格距 236.2 px（行 236.19、列 236.23，说明靶面近乎正对、几无透视）。<strong>标定</strong>：把 9 个像素质心与靶面单位网格坐标 <span class="math inline">\((-1,1)\dots(1,-1)\)</span>（每格 1 个世界单位）一并喂给 <code>PointCalibrate</code>，得到 <span class="math inline">\(3\times3\)</span> 平面标定矩阵</p>
 <p><span class="math display">\[
 M=\begin{bmatrix}0.004233 &amp; \approx\!0 &amp; -3.0255\\[2pt] \approx\!0 &amp; -0.004234 &amp; 2.3963\\[2pt] 0 &amp; 0 &amp; 1\end{bmatrix},
 \]</span></p>
@@ -989,10 +1000,10 @@ M=\begin{bmatrix}0.004233 &amp; \approx\!0 &amp; -3.0255\\[2pt] \approx\!0 &amp;
 <div id="fig-cc-realboard" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cc-realboard-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="figures/camera_calibration/ninepoint_board.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="图&nbsp;5.4: Smart3「九点标定」示例方案的真实 3×3 圆点靶（CalibImage/0.bmp）。灰色十字标出手写质心提取的 9 个圆心；这 9 点经 PointCalibrate 拟合出像素 → 靶面坐标系的平面变换，复现了示例方案随附的 SDK 界面标定解。"><img src="figures/camera_calibration/ninepoint_board.png" class="img-fluid figure-img"></a>
+<a href="figures/camera_calibration/ninepoint_board.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="图&nbsp;5.5: Smart3「九点标定」示例方案的真实 3×3 圆点靶（CalibImage/0.bmp）。灰色十字标出手写质心提取的 9 个圆心；这 9 点经 PointCalibrate 拟合出像素 → 靶面坐标系的平面变换，复现了示例方案随附的 SDK 界面标定解。"><img src="figures/camera_calibration/ninepoint_board.png" class="img-fluid figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cc-realboard-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-图&nbsp;5.4: Smart3「九点标定」示例方案的真实 3×3 圆点靶（<code>CalibImage/0.bmp</code>）。灰色十字标出手写质心提取的 9 个圆心；这 9 点经 <code>PointCalibrate</code> 拟合出像素 → 靶面坐标系的平面变换，复现了示例方案随附的 SDK 界面标定解。
+图&nbsp;5.5: Smart3「九点标定」示例方案的真实 3×3 圆点靶（<code>CalibImage/0.bmp</code>）。灰色十字标出手写质心提取的 9 个圆心；这 9 点经 <code>PointCalibrate</code> 拟合出像素 → 靶面坐标系的平面变换，复现了示例方案随附的 SDK 界面标定解。
 </figcaption>
 </figure>
 </div>
@@ -1484,7 +1495,7 @@ Zhang, Zhengyou. 2000. <span>《A Flexible New Technique for Camera Calibration�
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>反馈问题</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

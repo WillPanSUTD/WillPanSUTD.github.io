@@ -352,6 +352,7 @@ window.Quarto = {
     <div class="sidebar-title mb-0 py-0">
       <a href="./">マシンビジョンアルゴリズム——原理と産業実践</a> 
         <div class="sidebar-tools-main">
+    <a href="https://github.com/WillPanSUTD/mvbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
   <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="ダークモードの切り替え"><i class="bi"></i></a>
 </div>
     </div>
@@ -749,7 +750,7 @@ window.Quarto = {
   <li><a href="#sec-gt-scivision" id="toc-sec-gt-scivision" class="nav-link" data-scroll-target="#sec-gt-scivision"><span class="header-section-number">9.5</span> SciVision 実装</a></li>
   <li><a href="#sec-gt-summary" id="toc-sec-gt-summary" class="nav-link" data-scroll-target="#sec-gt-summary"><span class="header-section-number">9.6</span> まとめ</a></li>
   </ul>
-</nav>
+<div class="toc-actions"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content page-columns page-full" id="quarto-document-content">
@@ -778,7 +779,7 @@ window.Quarto = {
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>LUTの工学的な価値は、「任意の複雑なグレースケール写像」を1画素あたり1回の <span class="math inline">\(O(1)\)</span> のテーブル参照に統一できる点にある。まず256段階のグレースケール値それぞれについて <span class="math inline">\(T(r)\)</span> を1回ずつ計算し、その後画像全体を1回走査するだけでよい。<span class="math inline">\(T\)</span> が区分的線形関数であろうと、べき関数であろうと、累積分布関数（CDF）であろうと、実行コストは完全に同一である。</p>
-</div></div><p>本章では、合成した低コントラストなシーン（480×360）をすべての実験で一貫して用いる。正弦波状のテクスチャを持つ背景上に、一定のグレースケール値を持つ平板、暗い矩形、明るい円、2 pxの細い線2本、解像度評価用の縞模様のセットが配置されている。さらに2つのアンカーブロックにより、グレースケール値の範囲が正確に90から150に固定されている。画像全体のグレースケール値は <span class="math inline">\([90,150]\)</span> の区間に収まっており、8ビットのダイナミックレンジの4分の1未満しか使用されていない。<a href="#fig-gt-scene" class="quarto-xref">図&nbsp;<span>9.1</span></a> にこのシーンとそのヒストグラムを示す。</p>
+</div></div><p>本章では、低照度下で実撮した金属プレス蓋部品の凹みサンプル画像（<code>sample/metal_dent_lowcontrast.png</code>、480×360 グレースケール）をすべての実験で一貫して用いる。暗い背景の中央に微細な凹みを持つ円形の金属部品が写っており、画像全体のグレースケール値は自然に <span class="math inline">\([3, 92]\)</span> に収まり、8ビットダイナミックレンジの約3分の1しか使われていない。<a href="#fig-gt-scene" class="quarto-xref">図&nbsp;<span>9.1</span></a> に実撮画像とそのヒストグラムを示す。</p>
 <div id="fig-gt-scene" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gt-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -810,22 +811,22 @@ window.Quarto = {
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-scene-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;9.1: 低コントラストのテストシーンとそのヒストグラム。(a) すべてのグレースケール値が <span class="math inline">\([90,150]\)</span> に圧縮されており、対象物と背景が目視では判別しにくい。(b) ヒストグラムはこの事実を裏付けており、すべての度数が横軸中央の狭い帯状に集中し、左右の広い範囲のグレースケール値は完全に未使用である。
+図&nbsp;9.1: 実撮した低コントラスト産業サンプルとそのヒストグラム。(a) すべてのグレースケール値が自然に <span class="math inline">\([3, 92]\)</span> に収まっており、金属蓋表面の微細な凹みやヘアラインが暗く判別しにくい。(b) ヒストグラムはこの事実を裏付けており、度数は横軸左3分の1（暗い背景の4付近の鋭いピークと金属面の50〜90）に集中し、右側3分の2以上のグレースケール値は完全に未使用である。
 </figcaption>
 </figure>
 </div>
 <section id="sec-gt-histogram" class="level2" data-number="9.1">
 <h2 data-number="9.1" class="anchored" data-anchor-id="sec-gt-histogram"><span class="header-section-number">9.1</span> ヒストグラム：画像のグレースケール帳簿</h2>
 <p><strong>ヒストグラム（histogram）</strong>は画像のグレースケール分布を統計したものである。第 <span class="math inline">\(k\)</span> 番目のビンの度数 <span class="math inline">\(h(k)\)</span> は、グレースケール値が <span class="math inline">\(k\)</span> の画素数に等しい。度数を総画素数 <span class="math inline">\(N\)</span> で割ると正規化ヒストグラム <span class="math inline">\(p(k)=h(k)/N\)</span> が得られる。これはまさに <a href="math_preliminaries.html" class="quarto-xref"><span>チャプター 2</span></a> で述べた「経験分布」の具体例である。「ランダムに抽出した1つの画素のグレースケール値」を確率変数と見なせば、<span class="math inline">\(p(k)\)</span> はこの確率変数の分布に対する経験的な推定値となる。ヒストグラムはすべての空間情報を破棄する（画像の画素をランダムに並べ替えてもヒストグラムは変わらない）一方で、露出とコントラストに関するすべての情報を1本の曲線に凝縮する。</p>
-<p>ヒストグラムを読み取ることは基本的な技能である。度数が左端の0に張り付いて積み上がっている場合は露出アンダー（暗部がクリップされている）、右端の255に張り付いている場合は露出オーバー（ハイライトが飽和しており、クリップされた情報はどのようなソフトウェアでも復元不可能である。これは <a href="illumination.html" class="quarto-xref"><span>チャプター 4</span></a> の照明設計に立ち返って解決する必要がある）である。一方、<a href="#fig-gt-scene-b" class="quarto-xref">図&nbsp;<span>9.1 (b)</span></a> のように中央の狭い帯に度数が集中しているのは、典型的な<strong>低コントラスト</strong>の特徴である。露出自体は問題ないが、シーン自体のコントラストが小さいか、レンズフレアによって暗部が持ち上げられている状態である。本章のシーンをSDKで統計すると、平均値114.78、グレースケールの標準偏差12.55、範囲はちょうど <span class="math inline">\([90,150]\)</span> であった。標準偏差がわずか12.55というのは、8ビット画像において「全体的に濃淡がなく曖昧」であることを定量的に示す値である。</p>
+<p>ヒストグラムを読み取ることは基本的な技能である。度数が左端の0に張り付いて積み上がっている場合は露出アンダー（暗部がクリップされている）、右端の255に張り付いている場合は露出オーバー（ハイライトが飽和しており、クリップされた情報はどのようなソフトウェアでも復元不可能である。これは <a href="illumination.html" class="quarto-xref"><span>チャプター 4</span></a> の照明設計に立ち返って解決する必要がある）である。一方、<a href="#fig-gt-scene-b" class="quarto-xref">図&nbsp;<span>9.1 (b)</span></a> のように左端3分の1の狭い帯に度数が集中し右側が大きく空いているのは、典型的な<strong>低コントラスト／露出不足</strong>の特徴である。本章の実撮サンプルをSDKで統計すると、平均値32.17、グレースケールの標準偏差31.64、範囲はちょうど <span class="math inline">\([3, 92]\)</span> であり、最大輝度でもフルスケールの36%に満たない。</p>
 </section>
 <section id="sec-gt-stretch" class="level2" data-number="9.2">
 <h2 data-number="9.2" class="anchored" data-anchor-id="sec-gt-stretch"><span class="header-section-number">9.2</span> 線形ストレッチ</h2>
-<p>グレースケール値が <span class="math inline">\([r_{\min}, r_{\max}]=[90,150]\)</span> にしか収まっていないのであれば、最も直接的な修正方法はこの区間を線形に伸長して <span class="math inline">\([0,255]\)</span> 全体に満たすことである：</p>
+<p>グレースケール値が <span class="math inline">\([r_{\min}, r_{\max}]=[3, 92]\)</span> にしか収まっていないのであれば、最も直接的な修正方法はこの区間を線形に伸長して <span class="math inline">\([0,255]\)</span> 全体に満たすことである：</p>
 <p><span class="math display">\[
 s = (r - r_{\min}) \cdot \frac{255}{r_{\max} - r_{\min}}.
 \]</span></p>
-<p>これは傾きが <span class="math inline">\(255/60 = 4.25\)</span> の直線であり、各画素のグレースケール値（ノイズを含む）が4.25倍に増幅される。<a href="#fig-gt-stretch" class="quarto-xref">図&nbsp;<span>9.2</span></a> はストレッチ後の結果である。テクスチャ、細い線、縞模様のセットがすべて明瞭に判別できるようになっている。統計的には平均値105.30、標準偏差は12.55から53.34に急上昇し、範囲は <span class="math inline">\([0,255]\)</span> 全体に広がっている。</p>
+<p>これは傾きが <span class="math inline">\(255/89 \approx 2.87\)</span> の直線であり、各画素のグレースケール値（ノイズを含む）が約2.87倍に増幅される。<a href="#fig-gt-stretch" class="quarto-xref">図&nbsp;<span>9.2</span></a> はストレッチ後の結果である。金属蓋の微細な凹みリング、外縁、ヘアラインが明瞭に判別できるようになっている。統計的には平均値83.66、標準偏差は31.64から90.61に急上昇し、範囲は <span class="math inline">\([0,255]\)</span> 全体に広がっている。</p>
 <div id="fig-gt-stretch" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gt-stretch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -857,11 +858,11 @@ s = (r - r_{\min}) \cdot \frac{255}{r_{\max} - r_{\min}}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-stretch-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;9.2: 線形ストレッチは <span class="math inline">\([90,150]\)</span> を <span class="math inline">\([0,255]\)</span> に写像する。(a) コントラストが大幅に改善し、すべての構造が明瞭に見える。(b) ヒストグラムは<strong>櫛状（comb）</strong>に引き伸ばされ、柱と柱の間に規則的な隙間が生じている。
+図&nbsp;9.2: 線形ストレッチは <span class="math inline">\([3, 92]\)</span> を <span class="math inline">\([0,255]\)</span> に写像する。(a) コントラストが大幅に改善し、金属蓋表面の微細な凹みや擦れ跡が明瞭に見える。(b) ヒストグラムは<strong>櫛状（comb）</strong>に引き伸ばされ、柱と柱の間に規則的な隙間が生じている。
 </figcaption>
 </figure>
 </div>
-<p>ストレッチ後のヒストグラム（<a href="#fig-gt-stretch-b" class="quarto-xref">図&nbsp;<span>9.2 (b)</span></a>）は、教科書的な<strong>櫛状アーティファクト</strong>を呈している。入力には61個の離散的なグレースケール値しか存在せず、整数値のLUTはそれらを <span class="math inline">\([0,255]\)</span> 内の高々61個の出力値に写像するため、残りの約200個のビンは必然的に空になる。ストレッチは<strong>新たな情報を一切創出しない</strong>。既存の61段階のグレースケール値を数直線上に広げているだけであり、識別可能なグレースケールの段数は1つも増えていない。このことは有用な診断基準でもある。櫛状のヒストグラムが見られた場合、その画像はデジタルストレッチ処理を施された可能性が極めて高いと判断できる。</p>
+<p>ストレッチ後のヒストグラム（<a href="#fig-gt-stretch-b" class="quarto-xref">図&nbsp;<span>9.2 (b)</span></a>）は、教科書的な<strong>櫛状アーティファクト</strong>を呈している。入力には90個の離散的なグレースケール値しか存在せず、整数値のLUTはそれらを <span class="math inline">\([0,255]\)</span> 内の高々90個の出力値に写像するため、残りの160個以上のビンは必然的に空になる。ストレッチは<strong>新たな情報を一切創出しない</strong>。既存の90段階のグレースケール値を数直線上に広げているだけであり、識別可能なグレースケールの段数は1つも増えていない。このことは有用な診断基準でもある。櫛状のヒストグラムが見られた場合、その画像はデジタルストレッチ処理を施された可能性が極めて高いと判断できる。</p>
 <p>実際には、画像全体の最小値・最大値を直接用いてストレッチを行うことはロバストではない。1つのキズ（不良）画素が存在するだけで <span class="math inline">\(r_{\min}\)</span> または <span class="math inline">\(r_{\max}\)</span> が極端な値に引っ張られ、ストレッチの効果が損なわれてしまう。工学的に標準的な対策は<strong>パーセンタイル切断ストレッチ</strong>である。最も暗い側と最も明るい側からそれぞれ <span class="math inline">\(p\%\)</span>（例えば1%）の画素を捨てた後に区間の端点を決定することで、ごく少数の画素を犠牲にする代わりに外れ値に対する耐性を得る。</p>
 </section>
 <section id="sec-gt-gamma" class="level2 page-columns page-full" data-number="9.3">
@@ -902,11 +903,11 @@ s = 255 \cdot \left(\frac{r}{255}\right)^{\gamma}.
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-gamma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;9.3: ストレッチ後の画像（<a href="#fig-gt-stretch-a" class="quarto-xref">図&nbsp;<span>9.2 (a)</span></a>）に2種類のガンマ補正を適用した結果。(a) <span class="math inline">\(\gamma=0.5\)</span> は画像全体を明るくし、暗い矩形内部の細部が浮かび上がる。(b) <span class="math inline">\(\gamma=2.0\)</span> は画像全体を暗くし、暗い矩形はほぼ真っ黒になる一方で、明部の階調はかえって広がる。
+図&nbsp;9.3: ストレッチ後の画像（<a href="#fig-gt-stretch-a" class="quarto-xref">図&nbsp;<span>9.2 (a)</span></a>）に2種類のガンマ補正を適用した結果。(a) <span class="math inline">\(\gamma=0.5\)</span> は画像全体を明るくし、外縁暗部や暗い背景の微弱な散乱反射が浮かび上がる。(b) <span class="math inline">\(\gamma=2.0\)</span> は暗部を沈める一方で、明るい金属面の凹みの明暗階調がより際立つ。
 </figcaption>
 </figure>
 </div>
-<p>ストレッチ後の画像で実測したところ（<a href="#fig-gt-gamma" class="quarto-xref">図&nbsp;<span>9.3</span></a>）、暗い矩形内部（ストレッチ後の平均値21.4）は <span class="math inline">\(\gamma=0.5\)</span> により71.8に引き上げられ、<span class="math inline">\(\gamma=2.0\)</span> によりわずか2.3に圧縮された。明るい円内部（245.6）は <span class="math inline">\(\gamma=0.5\)</span> で250.0にわずかに上昇し、<span class="math inline">\(\gamma=2.0\)</span> で236.8にわずかに下降したに過ぎない。これらの数値は曲線の形状を裏付けている。ガンマ補正の「力」のほとんどは、両端から遠い側に費やされる。<span class="math inline">\(\gamma&lt;1\)</span> は暗部を大幅に変化させるがハイライトにはほとんど影響せず、<span class="math inline">\(\gamma&gt;1\)</span> はその逆である。</p>
+<p>ストレッチ後の画像で実測したところ（<a href="#fig-gt-gamma" class="quarto-xref">図&nbsp;<span>9.3</span></a>）、やや暗い金属縁部（ストレッチ後の平均値168.2）は <span class="math inline">\(\gamma=0.5\)</span> により203.3に引き上げられ、<span class="math inline">\(\gamma=2.0\)</span> により119.1に抑えられた。明るい金属曲面領域（206.6）は <span class="math inline">\(\gamma=0.5\)</span> で229.2に上昇し、<span class="math inline">\(\gamma=2.0\)</span> で169.2に下降した。一方、極暗の背景（平均3.3）は <span class="math inline">\(\gamma=0.5\)</span> でたちまち暗灰色の粒状ノイズが持ち上がり、<span class="math inline">\(\gamma=2.0\)</span> では完全に黒く沈む。数値と画像が曲線の性質を裏付けている。<span class="math inline">\(\gamma&lt;1\)</span> は暗部を大きく引き伸ばしてハイライトを圧縮し、<span class="math inline">\(\gamma&gt;1\)</span> は暗部を圧縮して明部に階調を配分する。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>「ガンマ」という語は表示システムに由来する。従来のディスプレイの輝度応答は近似的に <span class="math inline">\(V^{2.2}\)</span> であるため、民生用画像（sRGB）は保存時にあらかじめ <span class="math inline">\(\gamma\approx 1/2.2\)</span> の逆符号化が施されている。一方、産業用カメラはデフォルトで<strong>線形</strong>のグレースケール値を出力する。画素値が光束に比例するこの性質は、測定アルゴリズムが求めるものそのものである。測定パイプラインにガンマ補正を導入することは線形の測光関係を破壊することを意味するため、極めて慎重に行う必要がある。ガンマ補正の正当な用途は表示と目視検査である。</p>
@@ -917,7 +918,7 @@ s = 255 \cdot \left(\frac{r}{255}\right)^{\gamma}.
 <p><span class="math display">\[
 s = T(r) = 255 \cdot \mathrm{CDF}(r),
 \]</span></p>
-<p>とすると、<span class="math inline">\(T\)</span> は単調非減少であり（グレースケールの順序が逆転することはない）、その局所的な傾きはその点におけるヒストグラムの密度 <span class="math inline">\(p(r)\)</span> に比例する。つまり画素が密集している箇所ほど傾きが最も急峻になり、値が最も大きく引き伸ばされる。本章のシーンに均等化を施した結果を <a href="#fig-gt-equalize" class="quarto-xref">図&nbsp;<span>9.4</span></a> に示す。標準偏差はさらに74.28（平均値131.30）まで上昇し、コントラストは線形ストレッチをも超えている。</p>
+<p>とすると、<span class="math inline">\(T\)</span> は単調非減少であり（グレースケールの順序が逆転することはない）、その局所的な傾きはその点におけるヒストグラムの密度 <span class="math inline">\(p(r)\)</span> に比例する。つまり画素が密集している箇所ほど傾きが最も急峻になり、値が最も大きく引き伸ばされる。本章の実撮サンプルに均等化を施した結果を <a href="#fig-gt-equalize" class="quarto-xref">図&nbsp;<span>9.4</span></a> に示す。画像全体の平均値は145.62（標準偏差54.91）まで押し上げられ、金属面のコントラストは強まるものの、もともと真っ黒だった周囲の背景が一気にノイズだらけの灰色に変わってしまう。</p>
 <div id="fig-gt-equalize" class="quarto-layout-panel">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gt-equalize-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -949,12 +950,12 @@ s = T(r) = 255 \cdot \mathrm{CDF}(r),
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gt-equalize-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-図&nbsp;9.4: ヒストグラム均等化。(a) コントラストは最大化されるが、平板と背景に明らかな粒状感が現れる。(b) ヒストグラムはグレースケール軸全体に広がる（離散画像では厳密な平坦性は達成できず、高さの不均一な疎な柱となる）。
+図&nbsp;9.4: ヒストグラム均等化。(a) 金属表面のコントラストは極限まで引き上げられるが、もともと均一で真っ黒だった周囲の背景が明るい灰色になりノイズ斑点が噴出する。(b) ヒストグラムはグレースケール軸全体に強制的に広げられる（離散画像では厳密な平坦性は達成できず、暗背景の鋭いピークが中灰域へそのまま移動している）。
 </figcaption>
 </figure>
 </div>
-<p>ただし <a href="#fig-gt-equalize-a" class="quarto-xref">図&nbsp;<span>9.4 (a)</span></a> の右上にある「平板」をよく見てほしい。元の画像ではグレースケール値122の一定値に <span class="math inline">\(\sigma=2\)</span> のノイズが重畳されていただけだったのが、現在は粒状の模様で覆われている。この平板内部の標準偏差を定量的に測定すると、本章で最も重要な一連の数値が得られる。元の画像で2.02、線形ストレッチ後で8.46（4.19倍。ほぼLUTの一定ゲインである <span class="math inline">\(255/60\)</span> に等しい）、均等化後ではなんと<strong>18.02——8.93倍の増幅</strong>であり、線形ストレッチの2倍を超えている。その理由はまさにCDFの傾きにある。平板の数千個の画素はすべて122付近の2、3個のビンに詰め込まれており、そこでは <span class="math inline">\(p(r)\)</span> が極めて高いため、<span class="math inline">\(T\)</span> の局所的な傾きが最も急峻になる。<strong>均等化は画素が最も密集している箇所で、グレースケールの差（ノイズを含む）を最も激しく増幅する</strong>のであり、平坦領域はまさに画素が最も密集する場所なのである。</p>
-<p>このことから、均等化の工学的な位置づけが定まる。均等化は「人に画像を見せるための」ツールであり、目視検査、報告書の図、人手による再確認用のインターフェースなどには非常に適している。しかし、測定や欠陥検出のパイプラインでは慎重に使用する必要がある。<a href="thresholding.html" class="quarto-xref"><span>チャプター 7</span></a> の自動閾値処理手法は「前景と背景がそれぞれ集中したグレースケール値を持つ」という統計的前提に基づいているが、均等化はまさにこの前提を体系的に破壊する。平坦領域のノイズが約9倍に増幅されると、元々クリーンだった背景に閾値を超える多数の偽応答が生じてしまう。</p>
+<p><a href="#fig-gt-equalize-a" class="quarto-xref">図&nbsp;<span>9.4 (a)</span></a> の左上にある、もともと均一に暗かった平坦背景をよく見てほしい。元画像では平均4.1・標準偏差わずか0.34であったのが、均等化後は平均92.7の灰色に押し上げられ粒状ノイズに覆われている。この平坦背景領域の標準偏差を定量的に測定すると、本章で最も重要な一連の数値が得られる。元の画像で <strong>0.34</strong>、線形ストレッチ後で <strong>1.03</strong>（2.98倍。ほぼLUTの一定ゲイン <span class="math inline">\(255/89\)</span> に一致）、均等化後ではなんと <strong>7.83——22.75倍の増幅</strong>であり、線形ストレッチの7倍を超えている。その理由はまさにCDFの傾きにある。暗い背景は画像全体の大きな割合を占め、グレースケール値3〜5のわずか数ビンに集中しているため、そこでは <span class="math inline">\(p(r)\)</span> が極めて高く <span class="math inline">\(T\)</span> の局所的な傾きが最も急峻になる。<strong>均等化は画素が最も密集している箇所で、グレースケールの差（ノイズを含む）を最も激しく増幅する</strong>のであり、広い平坦背景はまさに画素が最も密集する場所なのである。</p>
+<p>このことから、均等化の工学的な位置づけが定まる。均等化は「人に画像を見せるための」ツールであり、目視検査、報告書の図、人手による再確認用のインターフェースなどには非常に適している。しかし、測定や欠陥検出のパイプラインでは慎重に使用する必要がある。<a href="thresholding.html" class="quarto-xref"><span>チャプター 7</span></a> の自動閾値処理手法は「前景と背景がそれぞれ集中したグレースケール値を持つ」という統計的前提に基づいているが、均等化はまさにこの前提を体系的に破壊する。平坦背景のノイズが20倍以上に増幅されると、元々クリーンだった背景に閾値を超える多数の偽応答が生じてしまう。</p>
 
 <div class="no-row-height column-margin column-container"><div class="">
 <p>均等化の局所ゲイン <span class="math inline">\(T'(r) \propto p(r)\)</span> は、一見矛盾した現象も説明する。均等化による<strong>真の構造のコントラスト向上</strong>と<strong>平坦領域のノイズ増幅</strong>は全く同一の機構に由来するものであり、前者だけを得て後者を排除することは不可能である。適応的な変形手法（CLAHEのクリップリミットなど）は、まさに密集したビンにおける傾きに上限を設けることでこの矛盾を緩和している。</p>
@@ -972,29 +973,30 @@ s = T(r) = 255 \cdot \mathrm{CDF}(r),
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvHistEqualize eq<span class="op">;</span></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>SciImage stretched<span class="op">,</span> equalized<span class="op">;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">// method=1 切断式線形ストレッチ；lowPct/highPct=0 は [minGray,maxGray]=[90,150] を [0,255] 全体にストレッチ</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>LineStretchHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="dv">90</span><span class="op">,</span> <span class="dv">150</span><span class="op">,</span> <span class="op">&amp;</span>stretched<span class="op">);</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co">// rangeValue=255 全範囲均等化；minStrength=0 / maxStrength=255 はデフォルトの強度区間</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>EqualizeHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="op">&amp;</span>equalized<span class="op">);</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvBrightness bright<span class="op">;</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>SciImage dst<span class="op">;</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>bright<span class="op">.</span>AdjustGamma<span class="op">(</span>img<span class="op">,</span> roi<span class="op">,</span> <span class="fl">0.5</span><span class="bu">f</span><span class="op">,</span> <span class="op">&amp;</span>dst<span class="op">);</span>   <span class="co">// s = 255*(r/255)^gamma</span></span></code><button title="コピー" class="code-copy-button"><i class="bi"></i></button></pre></div>
-<p><code>CaculateHist</code> を1回呼び出すとヒストグラム配列と一連の統計量が同時に返されるが、知っておくべき落とし穴が1つある。<strong>出力パラメータ <code>stdValue</code> は256個のビンの度数の標準偏差であり、画素のグレースケール値の標準偏差ではない</strong>。本章の元の画像に対してこの値は157.61を返すが、これは8ビットグレースケールの標準偏差の理論的上限である127.5を超えており、明らかにグレースケール値の統計ではない。本文中で引用した12.55/53.34/74.28の値は、いずれもヒストグラムから独自に計算したグレースケール値の標準偏差である。<code>LineStretchHist</code> の <code>method=0</code>（画像全体の最小・最大値による自動ストレッチ）は、本画像に対して一切の変換を行わないことが確認された（SDKの不具合と思われる）。そのため <code>method=1</code> を用い、<code>[minGray, maxGray]</code> を明示的に指定している。また、画像全体のROIを <code>GenRect1((0,0),(W-1,H-1))</code> で構築してはならない。この矩形は半開区間として扱われ、最終行と最終列の計839個の画素が統計から除外されてしまう。画像全体を指定するには、デフォルトコンストラクトしたUNDEF ROIを用いればよい。最後の詳細として、SDKによるストレッチ結果を、式に従って手書きしたLUTによる処理結果と1画素ごとに比較したところ、最大差はわずか1であった（整数変換時の切り捨てと四捨五入の違いによる）。このことから <code>LineStretchHist</code> の内部はまさにルックアップテーブルによる点演算であることが確認された。</p>
-<p>完全な実行可能プロジェクトは <code>code/gray_transforms_histograms/</code> に配置されており、再現性を確保するために乱数シードは固定されている。</p>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">// method=1 切断式線形ストレッチ；lowPct/highPct=0 は [minGray,maxGray]=[3,92] を [0,255] 全体にストレッチ</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>LineStretchHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="dv">92</span><span class="op">,</span> <span class="op">&amp;</span>stretched<span class="op">);</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>stretched <span class="op">=</span> stretched<span class="op">.</span>DeepCopy<span class="op">();</span> <span class="co">// 同一インスタンスの連続呼び出しで内部バッファが上書きされるのを防ぐ</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">// rangeValue=255 全範囲均等化；minStrength=0 / maxStrength=255 はデフォルトの強度区間</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>eq<span class="op">.</span>EqualizeHist<span class="op">(</span>scene<span class="op">,</span> roi<span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">255</span><span class="op">,</span> <span class="op">&amp;</span>equalized<span class="op">);</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>SCIMV<span class="op">::</span>SciSvBrightness bright<span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>SciImage dst<span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>bright<span class="op">.</span>AdjustGamma<span class="op">(</span>img<span class="op">,</span> roi<span class="op">,</span> <span class="fl">0.5</span><span class="bu">f</span><span class="op">,</span> <span class="op">&amp;</span>dst<span class="op">);</span>   <span class="co">// s = 255*(r/255)^gamma</span></span></code><button title="コピー" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>CaculateHist</code> を1回呼び出すとヒストグラム配列と一連の統計量が同時に返されるが、知っておくべき落とし穴が1つある。<strong>出力パラメータ <code>stdValue</code> は256個のビンの度数の標準偏差であり、画素のグレースケール値の標準偏差ではない</strong>。本章の元の画像に対してこの値は1001.35を返すが、これは8ビットグレースケールの標準偏差の理論的上限である127.5を大きく超えており、明らかにグレースケール値の統計ではない。本文中で引用した31.64/90.61/54.91の値は、いずれもヒストグラムから独自に計算したグレースケール値の標準偏差である。<code>LineStretchHist</code> の <code>method=0</code>（画像全体の最小・最大値による自動ストレッチ）は本低コントラスト画像に対して有効な変換を行わないため、<code>method=1</code> を用いて <code>[minGray, maxGray]</code> を明示的に指定している。さらに、同一の演算子インスタンス（<code>SciSvHistEqualize</code> や <code>SciSvBrightness</code>）を連続呼び出しすると内部出力バッファが再利用される場合があるため、両方の出力を保持したいときは次の呼び出し前に <code>DeepCopy()</code> を呼ぶ必要がある。また、画像全体のROIを <code>GenRect1((0,0),(W-1,H-1))</code> で構築してはならない（半開区間として扱われ最終行・最終列が除外される）ため、デフォルトコンストラクトしたUNDEF ROIを用いればよい。最後の詳細として、SDKによるストレッチ結果と手書きLUTによる処理結果を1画素ごとに比較したところ、最大差は0であり、<code>LineStretchHist</code> の内部は厳密なルックアップテーブルによる点演算であることが確認された。</p>
+<p>完全な実行可能プロジェクトと実撮サンプルは <code>code/gray_transforms_histograms/</code> に配置されている。</p>
 <div class="industry-case">
 <p><span class="case-title">産業事例：「画像が暗い」に対する2つの修正法</span></p>
-<p>ある生産ラインから、検査用画像が暗くコントラストが低いという報告があった。ソフトウェアチームは最初にヒストグラム均等化で「修正」したところ、画像は瞬く間に鮮明で見栄えの良いものになった。しかし2週間後、欠陥の誤報率が2倍になった。均等化によって背景の平坦領域のセンサノイズが数倍に増幅され（本章の2.02→18.02が工場現場で再現された格好である）、多数のノイズ画素が欠陥判定の閾値を超えて偽欠陥として報告されたのである。事後検証で確立された正しい修正法は2段階からなる。第1段階：ハードウェアシステムに立ち返り、露光時間、絞り、レンズを確認し、アナログゲインを下げて、根源から十分なグレースケール範囲を持ちノイズが制御された画像を取得する（<a href="illumination.html" class="quarto-xref"><span>チャプター 4</span></a> と <a href="digital_images.html" class="quarto-xref"><span>チャプター 1</span></a> を参照）。第2段階：ソフトウェア側ではパラメータが制御されたパーセンタイル切断線形ストレッチのみを適用し、ストレッチ後のノイズレベルを閾値の調整に反映させる。得られた教訓は一言でまとめられる。<strong>「見栄えが良いこと」と「測定に適していること」は別物である</strong>——人間の目が好む高コントラストな画像が、アルゴリズムが必要とする低ノイズな画像であるとは限らないのである。</p>
+<p>ある生産ラインから、検査用画像が暗くコントラストが低いという報告があった。ソフトウェアチームは最初にヒストグラム均等化で「修正」したところ、画像は瞬く間に鮮明で見栄えの良いものになった。しかし2週間後、欠陥の誤報率が2倍になった。均等化によって背景の平坦領域のセンサノイズが20倍以上に増幅され（本章の0.34→7.83が工場現場で再現された格好である）、多数のノイズ画素が欠陥判定の閾値を超えて偽欠陥として報告されたのである。事後検証で確立された正しい修正法は2段階からなる。第1段階：ハードウェアシステムに立ち返り、露光時間、絞り、レンズを確認し、アナログゲインを下げて、根源から十分なグレースケール範囲を持ちノイズが制御された画像を取得する（<a href="illumination.html" class="quarto-xref"><span>チャプター 4</span></a> と <a href="digital_images.html" class="quarto-xref"><span>チャプター 1</span></a> を参照）。第2段階：ソフトウェア側ではパラメータが制御されたパーセンタイル切断線形ストレッチのみを適用し、ストレッチ後のノイズレベルを閾値の調整に反映させる。得られた教訓は一言でまとめられる。<strong>「見栄えが良いこと」と「測定に適していること」は別物である</strong>——人間の目が好む高コントラストな画像が、アルゴリズムが必要とする低ノイズな画像であるとは限らないのである。</p>
 </div>
 </section>
 <section id="sec-gt-summary" class="level2" data-number="9.6">
 <h2 data-number="9.6" class="anchored" data-anchor-id="sec-gt-summary"><span class="header-section-number">9.6</span> まとめ</h2>
 <ul>
 <li><strong>点演算 = ルックアップテーブル</strong>。出力が同一位置の入力グレースケール値のみに依存する演算は総称して点演算と呼ばれ、8ビット画像上ではすべて256項目のLUTとして実装できる。ストレッチ、ガンマ補正、均等化は、このテーブルを埋めるための3つの異なる戦略に過ぎない。</li>
-<li><strong>ヒストグラムはグレースケール値の経験分布</strong>である。空間情報を捨てる一方で、露出とコントラストに関するすべての証拠を保持する。左端に張り付いていれば露出アンダー、右端に張り付いていれば露出オーバー（情報は復元不可能）、中央の狭い帯に集中していれば低コントラストである。</li>
-<li><strong>線形ストレッチは情報を創出しない</strong>。61段階のグレースケール値を256段階に広げても、識別可能な段数は変わらず、ヒストグラムには櫛状の隙間が残る。外れ値に耐性を持たせるため、端点には画像全体の最小・最大値ではなく切断パーセンタイルを用いるべきである。</li>
+<li><strong>ヒストグラムはグレースケール値の経験分布</strong>である。空間情報を捨てる一方で、露出とコントラストに関するすべての証拠を保持する。左端に張り付いていれば露出アンダー、右端に張り付いていれば露出オーバー（情報は復元不可能）、狭い帯に集中していれば低コントラストである。</li>
+<li><strong>線形ストレッチは情報を創出しない</strong>。90段階のグレースケール値を256段階に広げても、識別可能な段数は変わらず、ヒストグラムには櫛状の隙間が残る。外れ値に耐性を持たせるため、端点には画像全体の最小・最大値ではなく切断パーセンタイルを用いるべきである。</li>
 <li><strong>ガンマ補正は非線形に中間調を再配分する</strong>。<span class="math inline">\(\gamma&lt;1\)</span> は暗部を明るくし明部を圧縮し、<span class="math inline">\(\gamma&gt;1\)</span> はその逆で両端は不変である。産業用カメラの出力は本来線形であるため、測定パイプラインにガンマ補正を導入する際は慎重を要する。</li>
-<li><strong>均等化はCDFに基づいてテーブルを埋め、局所ゲインはヒストグラムの密度に比例する</strong>——平坦領域は画素が最も密集するため、ノイズの増幅も最も激しい（本章の実測値で8.93倍、線形ストレッチの4.19倍をはるかに超える）。均等化は人間が見るための強調ツールであり、測定・検出パイプラインに導入する前に、<a href="thresholding.html" class="quarto-xref"><span>チャプター 7</span></a> の統計的前提に与える損傷を評価する必要がある。</li>
+<li><strong>均等化はCDFに基づいてテーブルを埋め、局所ゲインはヒストグラムの密度に比例する</strong>——平坦背景は画素が最も密集するため、ノイズの増幅も最も激しい（本章の実測値で22.75倍、線形ストレッチの2.98倍をはるかに超える）。均等化は人間が見るための強調ツールであり、測定・検出パイプラインに導入する前に、<a href="thresholding.html" class="quarto-xref"><span>チャプター 7</span></a> の統計的前提に与える損傷を評価する必要がある。</li>
 </ul>
 <p>グレースケール変換とヒストグラム処理（大域的ヒストグラム均等化を含む）の標準的な記述はGonzalezとWoodsの教科書にある<span class="citation" data-cites="GonzalezWoods2018">(<a href="references.html#ref-GonzalezWoods2018" role="doc-biblioref">Gonzalez と Woods 2018</a>)</span>。大域的均等化が平坦領域のノイズを増幅する欠点に対処するため、Pizerらによって提案された適応的ヒストグラム均等化とその限界付き変形（CLAHEの原型）は古典的な改善手法である<span class="citation" data-cites="Pizer1987">(<a href="references.html#ref-Pizer1987" role="doc-biblioref">Pizer ほか 1987</a>)</span>。産業用パイプラインにおけるグレースケール変換とヒストグラム処理の体系的な記述（ロバストストレッチや多項式グレースケール補正を含む）については、Stegerらの著書をさらに参照できる<span class="citation" data-cites="Steger2018">(<a href="references.html#ref-Steger2018" role="doc-biblioref">Steger, Ulrich, と Wiedemann 2018</a>)</span>。</p>
 
@@ -1438,7 +1440,7 @@ Steger, Carsten, Markus Ulrich, と Christian Wiedemann. 2018. <em>Machine Visio
   </div>
 </nav>
 </div> <!-- /content -->
-<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/WillPanSUTD/mvbook/issues/new" class="toc-action"><i class="bi bi-github"></i>問題を報告</a></li></ul></div></div></div></footer><script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {
