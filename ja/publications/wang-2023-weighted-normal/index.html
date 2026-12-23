@@ -1,19 +1,120 @@
-<!doctype html><html lang=ja><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Weighted Point Cloud Normal Estimation · パン・ウェイ</title>
-<meta name=description content="各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。"><link rel=icon type=image/svg+xml href=/favicon.svg><link rel=canonical href=https://willpan.xyz/ja/publications/wang-2023-weighted-normal/><link rel=alternate hreflang=en href=https://willpan.xyz/publications/wang-2023-weighted-normal/><link rel=alternate hreflang=x-default href=https://willpan.xyz/publications/wang-2023-weighted-normal/><link rel=alternate hreflang=zh href=https://willpan.xyz/zh/publications/wang-2023-weighted-normal/><link rel=alternate hreflang=ja href=https://willpan.xyz/ja/publications/wang-2023-weighted-normal/><meta property="og:type" content="article"><meta property="og:site_name" content="パン・ウェイ"><meta property="og:title" content="Weighted Point Cloud Normal Estimation · パン・ウェイ"><meta property="og:description" content="各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。"><meta property="og:url" content="https://willpan.xyz/ja/publications/wang-2023-weighted-normal/"><meta property="og:locale" content="ja"><meta property="og:image" content="https://willpan.xyz/publications/wang-2023-weighted-normal/featured.webp"><meta name=twitter:card content="summary_large_image"><meta name=twitter:title content="Weighted Point Cloud Normal Estimation · パン・ウェイ"><meta name=twitter:description content="各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。"><meta name=twitter:image content="https://willpan.xyz/publications/wang-2023-weighted-normal/featured.webp"><link rel=preload href=/fonts/Inter-Variable.woff2 as=font type=font/woff2 crossorigin><link rel=preload href=/fonts/Newsreader-Medium.woff2 as=font type=font/woff2 crossorigin><link rel=preload href=/fonts/JetBrainsMono-Regular.woff2 as=font type=font/woff2 crossorigin><link rel=stylesheet href=/scss/custom.5cd46da555afe937a6fdc6cc8235ffca7d21c0d5facb60865a73bd39cb37e670.css integrity="sha256-XNRtpVWv6Tem/cbMgjX/yn0hwNX6y2CGWnO9Ocs35nA="></head><body><nav class=site-nav><div class=site-nav__inner><a href=/ja/ class=site-nav__logo>Wei Pan<span>潘威</span></a><div class=site-nav__links><a href=/ja/>研究</a>
-<a href=/ja/publications/ class=active>論文</a>
-<a href=/ja/patents/>特許</a>
-<a href=/ja/projects/>プロジェクトと製品</a>
-<a href=/ja/playground/>実験室</a>
-<a href=/book/ja/>マシンビジョン</a>
-<a href=/ja/cv/>CV</a></div><div class=site-nav__lang><a href=/publications/wang-2023-weighted-normal/>EN</a><a href=/zh/publications/wang-2023-weighted-normal/>中</a><a class=active-lang href=/ja/publications/wang-2023-weighted-normal/>日</a></div><details class=site-nav__mobile><summary aria-label=ナビゲーションを切り替え><span class=site-nav__menu-icon aria-hidden=true></span></summary><div class=site-nav__mobile-panel><a href=/ja/>研究</a>
-<a href=/ja/publications/ class=active>論文</a>
-<a href=/ja/patents/>特許</a>
-<a href=/ja/projects/>プロジェクトと製品</a>
-<a href=/ja/playground/>実験室</a>
-<a href=/book/ja/>マシンビジョン</a>
-<a href=/ja/cv/>CV</a><div class=site-nav__mobile-lang><a href=/publications/wang-2023-weighted-normal/>EN</a><a href=/zh/publications/wang-2023-weighted-normal/>中</a><a class=active-lang href=/ja/publications/wang-2023-weighted-normal/>日</a></div></div></details></div></nav><main><article class="pubdet page-enter"><div class=crumb><a href=/ja/publications/>論文</a> / 2023 / Weighted Point Cloud Normal Estimation</div><h1>Weighted Point Cloud Normal Estimation</h1><div class=title-sub>重み付き点群法線推定</div><div class=au>W Wang, X Lu, D Shao, X Liu, R Dazeley, A Robles-Kelly, <strong>Wei Pan</strong></div><div class=vn>IEEE International Conference on Multimedia and Expo (ICME) 2023</div><div class=actions><a class="btn btn-mono btn-primary" href=/publications/wang-2023-weighted-normal/paper.pdf>↓ PDF</a>
-<a class="btn btn-mono btn-secondary" href=/publications/wang-2023-weighted-normal/cite.bib>{ } BibTeX</a>
-<a class="btn btn-mono btn-secondary" href=https://doi.org/10.1109/icme55011.2023.00345>DOI</a></div><div class=ga><img src=/publications/wang-2023-weighted-normal/featured.webp alt></div><p class=tldr><span class=tldr-label>ひとことで</span>各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。</p><div class=rich-body><h2 id=背景と課題>背景と課題</h2><p>生のスキャン点群には法線がなく、ノイズを含むことも多い。PCA は細部をぼかしノイズに弱い。学習型の回帰手法は点の近傍をすべて同等に関連するものとして扱い、曲面フィッティングネットワークは強いノイズ下でロバスト性を失う。</p><figure class=rfig><a class=rfig-zoom href=/publications/wang-2023-weighted-normal/fig-problem.webp target=_blank rel=noopener><img src=/publications/wang-2023-weighted-normal/fig-problem.webp alt="三次元モデルの黄色い点群上でパッチが丸で囲まれている。(a) 一様な重みでパッチの法線を回帰すると、赤い予測矢印が緑の真値からずれる。(b) 点を重みで色分けすると、赤い矢印が緑にほぼ一致する。誤差マップ (c) と (d) では重み付き版の誤差がはるかに小さい。" loading=lazy></a><figcaption>一様な重みでパッチの法線を回帰する場合（a）は、点ごとの重みを先に予測してそれで回帰する場合（b、d）より法線誤差（c）が大きい。論文の図 1。</figcaption></figure><details class=more><summary>詳細を表示</summary><div class=more-body><p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。</p></div></details><h2 id=手法>手法</h2><p>本手法は各点の法線をその周囲の局所パッチから回帰し、パッチ内の点を中心点への関連度に応じて重み付けすることを学習する。学習は 2 段階からなる。対照事前学習の段階で点エンコーダと重み回帰器にパッチと法線の関係を学ばせ、法線推定の段階でそれらを法線回帰器とともに微調整する。</p><div class=explainer data-explainer=/publications/wang-2023-weighted-normal/explainer.js data-lang=ja style=--explainer-ratio:16/9><img class=explainer-fallback src=/publications/wang-2023-weighted-normal/fig-method.webp alt loading=lazy></div><script type=module>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weighted Point Cloud Normal Estimation · パン・ウェイ</title>
+  <meta name="description" content="各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://willpan.xyz/ja/publications/wang-2023-weighted-normal/">
+  <link rel="alternate" hreflang="en" href="https://willpan.xyz/publications/wang-2023-weighted-normal/">
+  <link rel="alternate" hreflang="x-default" href="https://willpan.xyz/publications/wang-2023-weighted-normal/">
+  <link rel="alternate" hreflang="zh" href="https://willpan.xyz/zh/publications/wang-2023-weighted-normal/">
+  <link rel="alternate" hreflang="ja" href="https://willpan.xyz/ja/publications/wang-2023-weighted-normal/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="パン・ウェイ">
+  <meta property="og:title" content="Weighted Point Cloud Normal Estimation · パン・ウェイ">
+  <meta property="og:description" content="各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。">
+  <meta property="og:url" content="https://willpan.xyz/ja/publications/wang-2023-weighted-normal/">
+  <meta property="og:locale" content="ja">
+  <meta property="og:image" content="https://willpan.xyz/publications/wang-2023-weighted-normal/featured.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Weighted Point Cloud Normal Estimation · パン・ウェイ">
+  <meta name="twitter:description" content="各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。">
+  <meta name="twitter:image" content="https://willpan.xyz/publications/wang-2023-weighted-normal/featured.webp"><link rel="preload" href="/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Newsreader-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="/scss/custom.5cd46da555afe937a6fdc6cc8235ffca7d21c0d5facb60865a73bd39cb37e670.css" integrity="sha256-XNRtpVWv6Tem/cbMgjX/yn0hwNX6y2CGWnO9Ocs35nA=">
+</head>
+<body>
+  <nav class="site-nav">
+  <div class="site-nav__inner">
+    <a href="/ja/" class="site-nav__logo">
+      Wei Pan<span>潘威</span>
+    </a>
+    <div class="site-nav__links">
+      <a href="/ja/" >研究</a>
+      <a href="/ja/publications/" class="active">論文</a>
+      <a href="/ja/patents/" >特許</a>
+      <a href="/ja/projects/" >プロジェクトと製品</a>
+      <a href="/ja/playground/" >実験室</a>
+      <a href="/book/ja/">マシンビジョン</a>
+      <a href="/ja/cv/" >CV</a>
+    </div>
+    <div class="site-nav__lang"><a  href="/publications/wang-2023-weighted-normal/">EN</a><a  href="/zh/publications/wang-2023-weighted-normal/">中</a><a class="active-lang" href="/ja/publications/wang-2023-weighted-normal/">日</a></div>
+    <details class="site-nav__mobile">
+      <summary aria-label="ナビゲーションを切り替え">
+        <span class="site-nav__menu-icon" aria-hidden="true"></span>
+      </summary>
+      <div class="site-nav__mobile-panel">
+        <a href="/ja/" >研究</a>
+        <a href="/ja/publications/" class="active">論文</a>
+        <a href="/ja/patents/" >特許</a>
+        <a href="/ja/projects/" >プロジェクトと製品</a>
+        <a href="/ja/playground/" >実験室</a>
+        <a href="/book/ja/">マシンビジョン</a>
+        <a href="/ja/cv/" >CV</a>
+        <div class="site-nav__mobile-lang"><a  href="/publications/wang-2023-weighted-normal/">EN</a><a  href="/zh/publications/wang-2023-weighted-normal/">中</a><a class="active-lang" href="/ja/publications/wang-2023-weighted-normal/">日</a></div>
+      </div>
+    </details>
+  </div>
+</nav>
+
+  <main>
+    
+
+<article class="pubdet page-enter">
+  <div class="crumb">
+    <a href="/ja/publications/">論文</a> / 2023 / Weighted Point Cloud Normal Estimation
+  </div>
+
+  <h1>Weighted Point Cloud Normal Estimation</h1>
+  
+  <div class="title-sub">重み付き点群法線推定</div>
+
+  <div class="au">W Wang, X Lu, D Shao, X Liu, R Dazeley, A Robles-Kelly, <strong>Wei Pan</strong></div>
+  <div class="vn">IEEE International Conference on Multimedia and Expo (ICME) 2023</div><div class="actions">
+    <a class="btn btn-mono btn-primary" href="/publications/wang-2023-weighted-normal/paper.pdf">↓ PDF</a>
+    <a class="btn btn-mono btn-secondary" href="/publications/wang-2023-weighted-normal/cite.bib">{ } BibTeX</a>
+    <a class="btn btn-mono btn-secondary" href="https://doi.org/10.1109/icme55011.2023.00345">DOI</a>
+    
+    
+    
+    
+    
+    
+    
+    
+  </div>
+
+  
+
+  
+    <div class="ga"><img src="/publications/wang-2023-weighted-normal/featured.webp" alt=""></div>
+    
+  
+
+  
+    <p class="tldr"><span class="tldr-label">ひとことで</span>各近傍点をどれだけ重視すべきか（中心点と法線が一致する点ほど重く）を学習し、「パッチ–法線」対による対照事前学習と組み合わせることで、鋭い特徴を持つノイズ形状でもより正確な点群法線が得られる。</p>
+    <div class="rich-body">
+      <h2 id="背景と課題">背景と課題</h2>
+<p>生のスキャン点群には法線がなく、ノイズを含むことも多い。PCA は細部をぼかしノイズに弱い。学習型の回帰手法は点の近傍をすべて同等に関連するものとして扱い、曲面フィッティングネットワークは強いノイズ下でロバスト性を失う。</p>
+<figure class="rfig">
+  <a class="rfig-zoom" href="/publications/wang-2023-weighted-normal/fig-problem.webp" target="_blank" rel="noopener">
+    <img src="/publications/wang-2023-weighted-normal/fig-problem.webp" alt="三次元モデルの黄色い点群上でパッチが丸で囲まれている。(a) 一様な重みでパッチの法線を回帰すると、赤い予測矢印が緑の真値からずれる。(b) 点を重みで色分けすると、赤い矢印が緑にほぼ一致する。誤差マップ (c) と (d) では重み付き版の誤差がはるかに小さい。" loading="lazy">
+  </a><figcaption>一様な重みでパッチの法線を回帰する場合（a）は、点ごとの重みを先に予測してそれで回帰する場合（b、d）より法線誤差（c）が大きい。論文の図 1。</figcaption>
+</figure>
+
+<details class="more">
+  <summary>詳細を表示</summary>
+  <div class="more-body">
+<p>スキャナから得られる生の点群には法線がなく、ノイズに汚染されていることも多いが、正確な法線はノイズ除去や曲面再構成などの後段タスクに役立つ。古典的な PCA は近傍点の共分散から各点の法線を求める。単純だが細部をぼかしやすく、ノイズを含むデータでは不安定である。PCPNet や Nesti-Net などの学習ベースの回帰手法はノイズに対してよりロバストだが、近傍点ごとに中心点の法線への寄与が異なることを無視しており、複雑な曲面では不正確になりうる。DeepFit や AdaFit などの曲面フィッティング手法は複雑な幾何によく適応するが、強いノイズ下ではロバスト性が低下する。</p>
+  </div>
+</details>
+<h2 id="手法">手法</h2>
+<p>本手法は各点の法線をその周囲の局所パッチから回帰し、パッチ内の点を中心点への関連度に応じて重み付けすることを学習する。学習は 2 段階からなる。対照事前学習の段階で点エンコーダと重み回帰器にパッチと法線の関係を学ばせ、法線推定の段階でそれらを法線回帰器とともに微調整する。</p>
+<div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/explainer.js" data-lang="ja" style="--explainer-ratio: 16/9"><img class="explainer-fallback" src="/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy"></div><script type="module">
 import * as kit from "\/js\/explainer-kit.329b8fcdbd6cd305ec65322ffa6d6d82e976deb088c43b99100c0fc683d11870.js";
 for (const el of document.querySelectorAll("[data-explainer]")) {
   const saved = [...el.childNodes];
@@ -28,12 +129,165 @@ for (const el of document.querySelectorAll("[data-explainer]")) {
     el.classList.add("explainer--failed");
   }
 }
-</script><div class=explainer data-explainer=/publications/wang-2023-weighted-normal/anim-ablation.js data-lang=ja style=--explainer-ratio:16/9><img class=explainer-fallback src=/publications/wang-2023-weighted-normal/fig-method.webp alt loading=lazy></div><figure class=rfig><a class=rfig-zoom href=/publications/wang-2023-weighted-normal/fig-method.webp target=_blank rel=noopener><img src=/publications/wang-2023-weighted-normal/fig-method.webp alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading=lazy></a><figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。</figcaption></figure><details class=more><summary>詳細を表示</summary><div class=more-body><ol><li><strong>局所パッチ。</strong> 各点のパッチは N 個の最近傍点からなる（実験では N = 700）。パッチは単位球へ正規化し、パッチの PCA で求めた回転 R で整列する。</li><li><strong>一様な重みの限界。</strong> すべての点を等しく重み付けして法線を回帰すると、関連の低い近傍点が推定を真の法線から引き離す。</li><li><strong>学習される点の重み。</strong> DGCNN の EdgeConv 層からなる点エンコーダが点ごとの特徴を出力し、MLP の重み回帰器が各点の重みを予測する。学習目標は中心点の真の法線と各近傍点の真の法線のなす角の余弦の 2 乗であり、法線が近い点ほど関連度が高いとみなす。重みは特徴に要素ごとに乗じられ、F′ = W ⊙ F となる。</li><li><strong>対照事前学習。</strong> もう一方の分岐が中心点の真の法線を MLP で符号化する。両方の特徴は射影ヘッドを通り、温度付き交差エントロピー損失により各「パッチ–法線」対を引き寄せ、バッチ内の他の対を遠ざける。この損失に重み損失を加える。</li><li><strong>重み付き法線回帰。</strong> 事前学習した点エンコーダと重み回帰器を、全結合層からなる法線回帰器とともに微調整する。損失は余弦損失に重み損失を加えたものである。予測法線は正規化したのち R⁻¹ で元の向きへ戻す。</li></ol></div></details><h2 id=結果>結果</h2><aside class=keypoint>ガウスノイズを加えた PCPNet 形状の 4 つのノイズレベル平均で、<strong>法線角度の RMSE 17.42°</strong>、比較手法中で最小（AdaFit 17.66°、DeepFit 18.14°、PCA の最良設定 20.23°）（表 I）。<br><strong>0.60 %、0.84 %、1.20 % のノイズレベルで誤差が最小</strong>（ノイズはバウンディングボックス対角長に対する割合）。例えば 1.20 % で 21.48°、AdaFit は 21.94°（表 I）。<br>PCPNet 検証セットでは、完全なパイプラインが <strong>14.46°</strong>、余弦損失のみで学習したベースラインは 21.15°（表 II）。</aside><p>最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。重み付け手法の優位は、ノイズが大きくなるにつれて現れる。</p><div class=explainer data-explainer=/publications/wang-2023-weighted-normal/anim-noise.js data-lang=ja style=--explainer-ratio:16/9><img class=explainer-fallback src=/publications/wang-2023-weighted-normal/fig-boxunion.webp alt loading=lazy></div><div class=rgallery data-gallery data-interval=5000><figure class=rfig><a class=rfig-zoom href=/publications/wang-2023-weighted-normal/fig-boxunion.webp target=_blank rel=noopener><img src=/publications/wang-2023-weighted-normal/fig-boxunion.webp alt="Boxunion 形状を法線誤差で青（低）から赤（高）に色分けしたグリッド。ノイズ 0.60 %、0.84 %、1.20 % で Ours、AdaFit、DeepFit、Nesti-Net の順に並び、各結果の下に RMSE がある。どの行でも Ours の数値が最小。" loading=lazy></a><figcaption>3 つのノイズレベルにおける Boxunion 形状の法線誤差。各行で Ours の RMSE が最小。論文の図 3。</figcaption></figure><figure class=rfig><a class=rfig-zoom href=/publications/wang-2023-weighted-normal/fig-kinect.webp target=_blank rel=noopener><img src=/publications/wang-2023-weighted-normal/fig-kinect.webp alt="Kinect Fusion の 3 スキャン（胸像 2 体と幾何形状 1 つ）を、清浄、ノイズあり、Ours、AdaFit、Nesti-Net の誤差マップとして RMSE 付きで示す。各形状で Ours の値が最小。" loading=lazy></a><figcaption>Kinect Fusion データセットの実スキャン：データセットの清浄な法線に対する各手法の法線誤差。論文の図 4。</figcaption></figure><figure class=rfig><a class=rfig-zoom href=/publications/wang-2023-weighted-normal/fig-paris.webp target=_blank rel=noopener><img src=/publications/wang-2023-weighted-normal/fig-paris.webp alt="建物の外壁と駐車中の車を含む街路シーンの点群を、法線の向きで色分けしたサーフェルとして描画し、拡大枠を付したもの。Ours、AdaFit、DeepFit、Nesti-Net の順。" loading=lazy></a><figcaption>Paris-rue-Madame 街路スキャンで推定した法線（向きで色分け）と拡大領域。論文の図 5。</figcaption></figure></div><script src=/js/gallery.min.e7aba590606b38c4a16b7bd67af7f319ff3a4f1c433dfd9c5466b07fb173dda8.js defer></script><details class=more><summary>詳細を表示</summary><div class=more-body><p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。</p><p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。</p></div></details></div><section class=cite><div class=cite-head><h2>引用</h2><button type=button class="btn btn-mono btn-secondary" data-copy-bib data-copied=コピーしました>BibTeX をコピー</button></div><pre class=cite-bib><code>@inproceedings{w2023weighted,
+</script>
+<div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-ablation.js" data-lang="ja" style="--explainer-ratio: 16/9"><img class="explainer-fallback" src="/publications/wang-2023-weighted-normal/fig-method.webp" alt="" loading="lazy"></div>
+<figure class="rfig">
+  <a class="rfig-zoom" href="/publications/wang-2023-weighted-normal/fig-method.webp" target="_blank" rel="noopener">
+    <img src="/publications/wang-2023-weighted-normal/fig-method.webp" alt="パイプライン図。左は対照事前学習：入力パッチと真の法線を正規化・回転し、重み回帰器付きの点エンコーダと法線エンコーダに通し、射影ヘッドを経て z_i と z_j を得て対照学習を行う。右は重み付き法線回帰：事前学習した点エンコーダと重み回帰器が重み付き特徴を出力し、法線回帰器が R の逆回転を経て予測法線を出力する。" loading="lazy">
+  </a><figcaption>手法の概要：2 分岐の対照事前学習（左）と、事前学習した点エンコーダと重み回帰器を用いた重み付き法線回帰（右）。論文の図 2。</figcaption>
+</figure>
+
+<details class="more">
+  <summary>詳細を表示</summary>
+  <div class="more-body">
+<ol>
+<li><strong>局所パッチ。</strong> 各点のパッチは N 個の最近傍点からなる（実験では N = 700）。パッチは単位球へ正規化し、パッチの PCA で求めた回転 R で整列する。</li>
+<li><strong>一様な重みの限界。</strong> すべての点を等しく重み付けして法線を回帰すると、関連の低い近傍点が推定を真の法線から引き離す。</li>
+<li><strong>学習される点の重み。</strong> DGCNN の EdgeConv 層からなる点エンコーダが点ごとの特徴を出力し、MLP の重み回帰器が各点の重みを予測する。学習目標は中心点の真の法線と各近傍点の真の法線のなす角の余弦の 2 乗であり、法線が近い点ほど関連度が高いとみなす。重みは特徴に要素ごとに乗じられ、F′ = W ⊙ F となる。</li>
+<li><strong>対照事前学習。</strong> もう一方の分岐が中心点の真の法線を MLP で符号化する。両方の特徴は射影ヘッドを通り、温度付き交差エントロピー損失により各「パッチ–法線」対を引き寄せ、バッチ内の他の対を遠ざける。この損失に重み損失を加える。</li>
+<li><strong>重み付き法線回帰。</strong> 事前学習した点エンコーダと重み回帰器を、全結合層からなる法線回帰器とともに微調整する。損失は余弦損失に重み損失を加えたものである。予測法線は正規化したのち R⁻¹ で元の向きへ戻す。</li>
+</ol>
+  </div>
+</details>
+<h2 id="結果">結果</h2>
+<aside class="keypoint">ガウスノイズを加えた PCPNet 形状の 4 つのノイズレベル平均で、<strong>法線角度の RMSE 17.42°</strong>、比較手法中で最小（AdaFit 17.66°、DeepFit 18.14°、PCA の最良設定 20.23°）（表 I）。<br><strong>0.60 %、0.84 %、1.20 % のノイズレベルで誤差が最小</strong>（ノイズはバウンディングボックス対角長に対する割合）。例えば 1.20 % で 21.48°、AdaFit は 21.94°（表 I）。<br>PCPNet 検証セットでは、完全なパイプラインが <strong>14.46°</strong>、余弦損失のみで学習したベースラインは 21.15°（表 II）。</aside>
+
+<p>最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。重み付け手法の優位は、ノイズが大きくなるにつれて現れる。</p>
+<div class="explainer" data-explainer="/publications/wang-2023-weighted-normal/anim-noise.js" data-lang="ja" style="--explainer-ratio: 16/9"><img class="explainer-fallback" src="/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="" loading="lazy"></div>
+<div class="rgallery" data-gallery data-interval="5000">
+
+<figure class="rfig">
+  <a class="rfig-zoom" href="/publications/wang-2023-weighted-normal/fig-boxunion.webp" target="_blank" rel="noopener">
+    <img src="/publications/wang-2023-weighted-normal/fig-boxunion.webp" alt="Boxunion 形状を法線誤差で青（低）から赤（高）に色分けしたグリッド。ノイズ 0.60 %、0.84 %、1.20 % で Ours、AdaFit、DeepFit、Nesti-Net の順に並び、各結果の下に RMSE がある。どの行でも Ours の数値が最小。" loading="lazy">
+  </a><figcaption>3 つのノイズレベルにおける Boxunion 形状の法線誤差。各行で Ours の RMSE が最小。論文の図 3。</figcaption>
+</figure>
+
+<figure class="rfig">
+  <a class="rfig-zoom" href="/publications/wang-2023-weighted-normal/fig-kinect.webp" target="_blank" rel="noopener">
+    <img src="/publications/wang-2023-weighted-normal/fig-kinect.webp" alt="Kinect Fusion の 3 スキャン（胸像 2 体と幾何形状 1 つ）を、清浄、ノイズあり、Ours、AdaFit、Nesti-Net の誤差マップとして RMSE 付きで示す。各形状で Ours の値が最小。" loading="lazy">
+  </a><figcaption>Kinect Fusion データセットの実スキャン：データセットの清浄な法線に対する各手法の法線誤差。論文の図 4。</figcaption>
+</figure>
+
+<figure class="rfig">
+  <a class="rfig-zoom" href="/publications/wang-2023-weighted-normal/fig-paris.webp" target="_blank" rel="noopener">
+    <img src="/publications/wang-2023-weighted-normal/fig-paris.webp" alt="建物の外壁と駐車中の車を含む街路シーンの点群を、法線の向きで色分けしたサーフェルとして描画し、拡大枠を付したもの。Ours、AdaFit、DeepFit、Nesti-Net の順。" loading="lazy">
+  </a><figcaption>Paris-rue-Madame 街路スキャンで推定した法線（向きで色分け）と拡大領域。論文の図 5。</figcaption>
+</figure>
+
+
+</div><script src="/js/gallery.min.e7aba590606b38c4a16b7bd67af7f319ff3a4f1c433dfd9c5466b07fb173dda8.js" defer></script>
+<details class="more">
+  <summary>詳細を表示</summary>
+  <div class="more-body">
+<p>合成テストセットは PCPNet の 19 形状からなり、それぞれ 4 段階のガウスノイズ（バウンディングボックス対角長の 0.36 %、0.6 %、0.84 %、1.2 %）を持つ。比較対象は PCA、曲面フィッティング手法の DI（Deep Iterative）、DeepFit、AdaFit、回帰手法の PCPNet と Nesti-Net である。最も低いノイズレベルでは DeepFit がわずかに上回る（13.18° 対 13.25°）。本手法の優位はノイズが大きくなるにつれて現れる。アブレーションは両方のアイデアが重要であることを示す。重み回帰なしでは誤差 14.70°、対照事前学習なしでは 18.21° である。</p>
+<p>Kinect Fusion データセットの生スキャンで、データセットが提供する清浄な法線と比較すると、本手法は示された 3 形状で AdaFit や Nesti-Net より誤差が小さい。真値のない Paris-rue-Madame の街路スキャンでは、窓の格子のような複雑な領域で法線がより整っており、建物の軒や車のライトなどの特徴も保たれる。点群フィルタリングの入力として用いると、Chamfer 距離で最良のフィルタリング結果を与え、鋭い Star 形状の Poisson 再構成では先端がより正確になる。</p>
+  </div>
+</details>
+
+    </div>
+    
+      <section class="cite">
+        <div class="cite-head"><h2>引用</h2>
+          <button type="button" class="btn btn-mono btn-secondary" data-copy-bib data-copied="コピーしました">BibTeX をコピー</button></div>
+        <pre class="cite-bib"><code>@inproceedings{w2023weighted,
   title={Weighted Point Cloud Normal Estimation},
   author={W Wang, X Lu, D SHAO, X Liu, R Dazeley, A Robles-Kelly, W Pan},
   booktitle={IEEE International Conference on Multimedia and Expo (ICME 2023)},
   year={2023},
   doi={10.1109/icme55011.2023.00345}
 }
-</code></pre></section><script>document.querySelector("[data-copy-bib]")?.addEventListener("click",async e=>{const t=e.currentTarget,s=t.textContent,n=document.querySelector(".cite-bib");try{await navigator.clipboard.writeText(n.innerText),t.textContent=t.dataset.copied}catch{const e=getSelection(),t=document.createRange();t.selectNodeContents(n),e.removeAllRanges(),e.addRange(t)}setTimeout(()=>{t.textContent=s},2e3)})</script><div class=meta-grid><div><div class=meta-grid-label>種別</div><div class=meta-grid-val>会議論文</div></div><div><div class=meta-grid-label>トピック</div><div class=meta-grid-val>幾何処理</div></div><div><div class=meta-grid-label>掲載先</div><div class=meta-grid-val>IEEE International Conference on Multimedia and Expo (ICME) 2023</div></div><div><div class=meta-grid-label>年</div><div class=meta-grid-val>2023</div></div><div><div class=meta-grid-label>DOI</div><div class=meta-grid-val><a href=https://doi.org/10.1109/icme55011.2023.00345>10.1109/icme55011.2023.00345</a></div></div></div></article></main><footer class=site-foot><div class=site-foot__inner><div><h4>お問い合わせ</h4><p>3Dビジョン、計算幾何、産業用イメージング、実装可能なアルゴリズムについての共同研究や相談は、メールでご連絡ください。</p><a class=site-foot__flags href=https://info.flagcounter.com/JmIx target=_blank rel=noopener><img src=https://s11.flagcounter.com/count2/JmIx/bg_FAF9F5/txt_525252/border_FAF9F5/columns_4/maxflags_12/viewers_0/labels_0/pageviews_1/flags_0/percent_0/ alt="Flag Counter" width=260 loading=lazy></a></div><div><div class=site-foot__col-title>メール</div><ul><li><a href=mailto:vpan@foxmail.com>vpan@foxmail.com</a></li></ul><div class=site-foot__col-title style=margin-top:var(--space-8)>プロフィール</div><ul class=site-foot__social><li><a href="https://scholar.google.com/citations?user=GerbS1IAAAAJ" target=_blank rel=noopener aria-label="Google Scholar" title="Google Scholar"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.242 13.769.0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977.0-5.548 1.748-6.758 4.269zM12 10a7 7 0 100 14 7 7 0 000-14z"/></svg></a></li><li><a href=https://orcid.org/0000-0002-0933-2453 target=_blank rel=noopener aria-label=ORCID title=ORCID><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.372.0.0 5.372.0 12s5.372 12 12 12 12-5.372 12-12S18.628.0 12 0zM7.369 4.378c.525.0.947.431.947.947s-.422.947-.947.947a.95.95.0 01-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562.0h3.9c3.712.0 5.344 2.653 5.344 5.025.0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272.0 4.022-2.484 4.022-3.722.0-2.016-1.284-3.722-4.097-3.722h-2.222z"/></svg></a></li><li><a href=https://github.com/WillPanSUTD target=_blank rel=noopener aria-label=GitHub title=GitHub><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63.0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577.0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93.0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176.0.0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22.0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22.0 1.606-.015 2.896-.015 3.286.0.315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></li><li><a href=https://www.linkedin.com/in/pan-wei-9bb46546/ target=_blank rel=noopener aria-label=LinkedIn title=LinkedIn><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853.0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601.0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144.0-2.063-.926-2.063-2.065.0-1.138.92-2.063 2.063-2.063 1.14.0 2.064.925 2.064 2.063.0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225.0H1.771C.792.0.0.774.0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2.0 22.222.0h.003z"/></svg></a></li><li><a href=https://www.instagram.com/willpan_willpan/ target=_blank rel=noopener aria-label=Instagram title=Instagram><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465s-.264-2.1487-.5633-2.9117c-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079s-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44.0 1018.39 4.144a1.44 1.44.0 00-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 114.008 3.9921A3.9996 3.9996.0 018 12.0077"/></svg></a></li><li class=site-foot__wechat><button type=button aria-label="WeChat: 13538128621"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.691 2.188C3.891 2.188.0 5.476.0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59.0 01.213.665l-.39 1.48c-.019.07-.048.141-.048.213.0.163.13.295.29.295a.326.326.0 00.167-.054l1.903-1.114a.864.864.0 01.717-.098 10.16 10.16.0 002.837.403c.276.0.543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642.0 1.162.529 1.162 1.18A1.17 1.17.0 015.785 8.349 1.17 1.17.0 014.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813.0c.642.0 1.162.529 1.162 1.18a1.17 1.17.0 01-1.162 1.178 1.17 1.17.0 01-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826.0 1.622-.12 2.361-.336a.722.722.0 01.598.082l1.584.926a.272.272.0 00.14.047c.134.0.24-.111.24-.247.0-.06-.023-.12-.038-.177l-.327-1.233a.582.582.0 01-.023-.156.49.49.0 01.201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535.0.969.44.969.982a.976.976.0 01-.969.983.976.976.0 01-.969-.983c0-.542.434-.982.97-.982zm4.844.0c.535.0.969.44.969.982a.976.976.0 01-.969.983.976.976.0 01-.969-.983c0-.542.434-.982.969-.982z"/></svg></button><span class=site-foot__tip role=tooltip>WeChat: 13538128621</span></li></ul></div><div><div class=site-foot__col-title>サイト</div><ul><li><a href=/ja/>研究</a></li><li><a href=/ja/publications/>論文</a></li><li><a href=/ja/patents/>特許</a></li><li><a href=/ja/projects/>プロジェクトと製品</a></li><li><a href=/ja/playground/>実験室</a></li><li><a href=/book/ja/>マシンビジョン</a></li><li><a href=https://github.com/WillPanSUTD/mvbook target=_blank rel=noopener>教科書リポジトリ (GitHub) ↗</a></li><li><a href=/ja/cv/>CV</a></li></ul></div></div><div class=site-foot__bottom><span>© 2026 パン・ウェイ · Wei Pan</span>
-<span>— 最終更新 2026-12</span></div></footer></body></html>
+</code></pre>
+      </section>
+      <script>
+        document.querySelector("[data-copy-bib]")?.addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          const label = btn.textContent;
+          const code = document.querySelector(".cite-bib");
+          try {
+            await navigator.clipboard.writeText(code.innerText);
+            btn.textContent = btn.dataset.copied;
+          } catch (err) {
+            const sel = getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+          setTimeout(() => { btn.textContent = label; }, 2000);
+        });
+      </script>
+    
+  
+
+  <div class="meta-grid">
+    <div>
+      <div class="meta-grid-label">種別</div><div class="meta-grid-val">会議論文</div>
+    </div>
+    
+    <div>
+      <div class="meta-grid-label">トピック</div>
+      <div class="meta-grid-val">幾何処理</div>
+    </div>
+    
+    <div>
+      <div class="meta-grid-label">掲載先</div>
+      <div class="meta-grid-val">IEEE International Conference on Multimedia and Expo (ICME) 2023</div>
+    </div>
+    <div>
+      <div class="meta-grid-label">年</div>
+      <div class="meta-grid-val">2023</div>
+    </div>
+    
+    <div>
+      <div class="meta-grid-label">DOI</div>
+      <div class="meta-grid-val"><a href="https://doi.org/10.1109/icme55011.2023.00345">10.1109/icme55011.2023.00345</a></div>
+    </div>
+    
+  </div>
+</article>
+
+  </main>
+  <footer class="site-foot">
+  <div class="site-foot__inner">
+    <div>
+      <h4>お問い合わせ</h4>
+      <p>3Dビジョン、計算幾何、産業用イメージング、実装可能なアルゴリズムについての共同研究や相談は、メールでご連絡ください。</p>
+      <a class="site-foot__flags" href="https://info.flagcounter.com/JmIx" target="_blank" rel="noopener"><img src="https://s11.flagcounter.com/count2/JmIx/bg_FAF9F5/txt_525252/border_FAF9F5/columns_4/maxflags_12/viewers_0/labels_0/pageviews_1/flags_0/percent_0/" alt="Flag Counter" width="260" loading="lazy"></a>
+    </div>
+    <div>
+      <div class="site-foot__col-title">メール</div>
+      <ul>
+        <li><a href="mailto:vpan@foxmail.com">vpan@foxmail.com</a></li>
+      </ul>
+      <div class="site-foot__col-title" style="margin-top: var(--space-8)">プロフィール</div>
+      <ul class="site-foot__social">
+        <li><a href="https://scholar.google.com/citations?user=GerbS1IAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a></li>
+        <li><a href="https://orcid.org/0000-0002-0933-2453" target="_blank" rel="noopener" aria-label="ORCID" title="ORCID"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM7.369 4.378c.525 0 .947.431.947.947s-.422.947-.947.947a.95.95 0 0 1-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562 0h3.9c3.712 0 5.344 2.653 5.344 5.025 0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272 0 4.022-2.484 4.022-3.722 0-2.016-1.284-3.722-4.097-3.722h-2.222z"/></svg></a></li>
+        <li><a href="https://github.com/WillPanSUTD" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></li>
+        <li><a href="https://www.linkedin.com/in/pan-wei-9bb46546/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a></li>
+        <li><a href="https://www.instagram.com/willpan_willpan/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a></li>
+        <li class="site-foot__wechat"><button type="button" aria-label="WeChat: 13538128621"><svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z"/></svg></button><span class="site-foot__tip" role="tooltip">WeChat: 13538128621</span></li>
+      </ul>
+    </div>
+    <div>
+      <div class="site-foot__col-title">サイト</div><ul>
+        <li><a href="/ja/">研究</a></li>
+        <li><a href="/ja/publications/">論文</a></li>
+        <li><a href="/ja/patents/">特許</a></li>
+        <li><a href="/ja/projects/">プロジェクトと製品</a></li>
+        <li><a href="/ja/playground/">実験室</a></li>
+        <li><a href="/book/ja/">マシンビジョン</a></li>
+        <li><a href="https://github.com/WillPanSUTD/mvbook" target="_blank" rel="noopener">教科書リポジトリ (GitHub) ↗</a></li>
+        <li><a href="/ja/cv/">CV</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="site-foot__bottom">
+    
+    <span>© 2026 パン・ウェイ · Wei Pan</span>
+    <span>— 最終更新 2026-12</span>
+  </div>
+</footer>
+
+</body>
+</html>
