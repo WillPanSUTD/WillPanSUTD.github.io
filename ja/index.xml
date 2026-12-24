@@ -204,12 +204,17 @@
 &lt;img src="https://willpan.xyz/playground/burr-maker/burr-disassembly.webp" alt="BurrMaker のスライド分解アニメーション（ステップ 3/10）：部品 P05 が &amp;#43;X 方向に 12.0 mm スライドし、内部の噛み合わせ溝が露出する様子。" loading="lazy">
 &lt;/a>&lt;figcaption>スライド分解アニメーション（ステップ 3/10）：部品 &lt;code>P05&lt;/code> が &lt;code>+X&lt;/code> 方向へ &lt;code>12.0 mm&lt;/code> スライドし、Level 5 組木の解錠手順を直感的に確認できます。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/burr-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/burr-maker/algo-pipeline.svg" alt="BurrMaker の 4 段階アルゴリズム図：24 姿勢ボクセル化、6 軸ブロッキンググラフ（DESIA）、内部空洞彫り込み＋BFS 厳密検証（L ≥ 2）、公差補正付き STL 生成。" loading="lazy">
+&lt;/a>&lt;figcaption>BurrMaker の生成パイプライン：24 姿勢ボクセル化から 6 軸方向ブロッキンググラフ・BFS 状態空間検証（&lt;code>L ≥ 2&lt;/code>）・公差補正 STL 出力まで。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>ボクセル化と 24 方向グリッド整列&lt;/strong>：入力 3D メッシュ（または写真からの再構成モデル）を &lt;code>N³&lt;/code> ソリッドボクセル格子（&lt;code>4³–7³&lt;/code>）へ離散化し、24 通りの直交姿勢から最適な向きを選択します。&lt;/li>
-&lt;li>&lt;strong>方向別ブロッキンググラフと再帰分割（DESIA）&lt;/strong>：&lt;code>±X / ±Y / ±Z&lt;/code> の 6 軸方向について部品間の干渉グラフを構築し、各段階で唯一のキー部品だけが自由移動でき、残りの部品群が互いにロックされるよう連結ピースを順次生成します。&lt;/li>
-&lt;li>&lt;strong>内部空洞の彫り込みと BFS 厳密検証（高次 &lt;code>L ≥ 2&lt;/code>）&lt;/strong>：高次モードでは内部ボクセルに最小限の隠し空洞を配置し、複数部品の並進状態グラフ上で &lt;strong>幅優先探索（BFS）&lt;/strong> を実行して「完全インターロック」かつ「最初の部品が外れるまで最短 &lt;code>L ≥ 2&lt;/code> 手必要」であることを数学的に保証します。&lt;/li>
-&lt;li>&lt;strong>3D プリント公差の自動付与&lt;/strong>：接触面を設定&lt;strong>クリアランス&lt;/strong>（既定 &lt;code>0.20 mm&lt;/code>）ぶん縮小し、エッジへ &lt;code>0.40 mm&lt;/code> 面取りを施して FDM 造形時の固着を防止。全ピースを &lt;code>z = 0&lt;/code> 平面に自動レイアウトして STL 出力します。&lt;/li>
+&lt;li>&lt;strong>ボクセル化と 24 方向グリッド整列（&lt;code>V ⊂ {0,1}^(N³)&lt;/code>）&lt;/strong>：入力メッシュを &lt;code>N³&lt;/code> ソリッドボクセル格子（&lt;code>4³–7³&lt;/code>）へ離散化し、24 姿勢から形状特徴と連結性を保てる最適な向きを選択します。&lt;/li>
+&lt;li>&lt;strong>6 軸ブロッキンググラフと再帰分割（&lt;code>DESIA&lt;/code>）&lt;/strong>：&lt;code>±X / ±Y / ±Z&lt;/code> の各方向で部品間の干渉を表す有向グラフ &lt;code>DBG(d)&lt;/code> を構築し、出次数 0 の唯一キー部品だけが自由移動でき、残りの部品群が閉路で相互ロックされるよう &lt;code>K&lt;/code> ピースを再帰的に成長させます。&lt;/li>
+&lt;li>&lt;strong>内部空洞の彫り込みと BFS 状態空間検証（高次 &lt;code>L ≥ 2&lt;/code>）&lt;/strong>：外観を変えずに内部ボクセルへ最小限の空洞を設け、複数部品の並進状態グラフ上で &lt;strong>幅優先探索（BFS）&lt;/strong> を実行して「完全インターロック」かつ「最初の部品が外れるまで最短 &lt;code>L ≥ 2&lt;/code> 手必要」であることを数学的に保証します。&lt;/li>
+&lt;li>&lt;strong>3D プリント公差・面取りの自動付与&lt;/strong>：接触面を設定クリアランス（既定 &lt;code>0.20 mm&lt;/code>）だけ内側にオフセットし、全エッジへ &lt;code>0.40 mm&lt;/code> の 45° 面取りを施して FDM の固着を防止。全ピースを &lt;code>z = 0&lt;/code> 平面に配置して STL・手順書 PDF を出力します。&lt;/li>
 &lt;/ol>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/playground/burr-maker/burr-highlevel.webp" target="_blank" rel="noopener">
@@ -257,12 +262,17 @@
 &lt;img src="https://willpan.xyz/playground/paper-maker/paper-2d-sheets.webp" alt="PaperMaker の 2D 展開シート画面（1/3 ページ・A4）：フルカラーのネコ胸像展開図、赤カット線、破線山折り、一点鎖線谷折り、番号付き糊代、50 mm 実寸スケールを表示。" loading="lazy">
 &lt;/a>&lt;figcaption>2D 展開シートプレビュー（1/3 ページ・A4）：カット線・山折り・谷折り・&lt;code>#N&lt;/code> 糊代番号・50 mm 実寸スケール付きの 1:1 展開図。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/paper-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/paper-maker/algo-pipeline.svg" alt="PaperMaker の 4 段階アルゴリズム図：QEM 削減と離散ガウス曲率分割（K_v = 2π − Σθᵢ）、双対全域木による無重複等距離展開、二面角による山・谷折り判定と糊代生成、1:1 実寸配置。" loading="lazy">
+&lt;/a>&lt;figcaption>PaperMaker の展開パイプライン：QEM／離散ガウス曲率分割、重なりゼロ双対全域木展開、山・谷折りと糊代合成、1:1 シート配置。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>QEM ポリゴン削減と離散ガウス曲率分割&lt;/strong>：&lt;em>ローポリ展開&lt;/em>では二次誤差評価（QEM）の辺縮約でシルエットを保ちつつ目標面数へ削減します。&lt;em>可展ストリップ&lt;/em>では頂点ごとの離散ガウス曲率（&lt;code>K_v = 2π − Σθ_i&lt;/code>）を算出し、低曲率領域を可展帯としてクラスタリングします。&lt;/li>
-&lt;li>&lt;strong>重なりゼロの等距離展開&lt;/strong>：双対面隣接グラフ上の重み付き全域木に沿って辺長と内角を厳密に保ったまま平面へ展開し、2D 自己交差や 1 パーツ面数上限が生じる箇所で自動的にシームを切断して別パーツへ分割します。&lt;/li>
-&lt;li>&lt;strong>二面角による山折り・谷折り判定と干渉回避糊代&lt;/strong>：共有内辺の符号付き二面角から&lt;strong>山折り（破線）&lt;/strong>・**谷折り（一点鎖線）**を判定し、外周シーム対へ &lt;code>#N&lt;/code> 番号と周辺干渉を回避した台形糊代を自動付与します。&lt;/li>
-&lt;li>&lt;strong>1:1 実寸パッキング&lt;/strong>：仕上がり高さ（&lt;code>mm&lt;/code>）に合わせて全パーツを実寸スケーリングし、50 mm キャリブレーションバー付きで &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>Letter&lt;/code> 用紙へ自動配置します。&lt;/li>
+&lt;li>&lt;strong>QEM ポリゴン削減と離散ガウス曲率分割（&lt;code>K_v = 2π − Σθᵢ&lt;/code>）&lt;/strong>：&lt;em>ローポリ展開&lt;/em>では二次誤差 &lt;code>vᵀQv&lt;/code> を最小化する QEM 辺縮約で輪郭を保ちながら目標面数へ削減します。&lt;em>可展ストリップ&lt;/em>では角欠損による離散ガウス曲率 &lt;code>K_v = 2π − Σθᵢ&lt;/code> を評価し、曲率の小さい領域を曲げやすい可展帯へクラスタリングします。&lt;/li>
+&lt;li>&lt;strong>双対全域木による無重複等距離展開&lt;/strong>：双対面隣接グラフ &lt;code>G*&lt;/code> 上の重み付き全域木に沿って各三角形を辺長・内角そのままに 2D 展開し、自己交差や面数上限が生じる辺を自動的にカットシームへ昇格させて別パーツに分割します。&lt;/li>
+&lt;li>&lt;strong>二面角の山折り・谷折り判定と干渉回避糊代&lt;/strong>：共有内辺の符号付き二面角 &lt;code>φ_e&lt;/code> から**山折り（赤破線）&lt;strong>と&lt;/strong>谷折り（青一点鎖線）**を判定し、外周シーム対へ &lt;code>#N&lt;/code> 番号と周辺多角形に干渉しないよう自動トリミングした台形糊代を付与します。&lt;/li>
+&lt;li>&lt;strong>1:1 実寸パッキング&lt;/strong>：目標高さ（&lt;code>mm&lt;/code>）に厳密スケーリングして &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>Letter&lt;/code> へ配置し、50 mm キャリブレーションバーを併記して印刷・カッティング時の寸法精度を保証します。&lt;/li>
 &lt;/ol>
 &lt;h2 id="参考ソフトウェアとオープンソースエコシステム">参考ソフトウェアとオープンソースエコシステム&lt;/h2>
 &lt;ul>
@@ -308,11 +318,17 @@
 &lt;img src="https://willpan.xyz/playground/pixel-maker/pixel-stitch-2d.webp" alt="PixelMaker DMC クロスステッチモードの 48x48（14 ct アイーダ、16 色）記号図案。PDF 図案・Tajima .DST ミシンデータ・刺繍糸 BOM 出力に対応。" loading="lazy">
 &lt;/a>&lt;figcaption>DMC クロスステッチモード：48×48（14 ct、16 色）記号図案と必要糸長 BOM。印刷用 PDF と Tajima &lt;code>.DST&lt;/code> ミシンファイルを直接出力。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/pixel-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/pixel-maker/algo-pipeline.svg" alt="PixelMaker の 4 段階アルゴリズム図：構造保持ピクセル化、CIE Lab 空間での CIEDE2000 配色マッチング、誤差拡散・Bayer ディザリング、4 クラフト別出力。" loading="lazy">
+&lt;/a>&lt;figcaption>PixelMaker のパイプライン：構造保持ピクセル化、CIE Lab &lt;code>ΔE2000&lt;/code> 知覚配色、適応ディザリング、クラフト別 CAM 出力。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>構造保持ピクセル化&lt;/strong>：コントラスト・彩度補正ののち、&lt;strong>エッジ保持&lt;/strong>（勾配重み付きサンプリング）・&lt;strong>スーパーピクセル統合&lt;/strong>・標準平均のいずれかで物理グリッド（&lt;code>29–72&lt;/code> マス）へ縮小し、輪郭や目元の視認性を維持します。&lt;/li>
-&lt;li>&lt;strong>CIEDE2000 知覚色空間マッチングとディザリング&lt;/strong>：入力色と実物パレット（LEGO / Perler / Hama / DMC）を CIE Lab 空間へ変換し、最大色数制約のもとで &lt;strong>CIEDE2000（&lt;code>ΔE2000&lt;/code>）&lt;/strong> 最小色を選択。必要に応じて &lt;strong>Floyd–Steinberg&lt;/strong>・&lt;strong>Atkinson&lt;/strong>・&lt;strong>Bayer 4×4&lt;/strong> ディザリングで滑らかな階調を再現します。&lt;/li>
-&lt;li>&lt;strong>クラフト別構造合成・データ出力&lt;/strong>：&lt;em>レゴモザイク&lt;/em>はベースプレート分割と LDraw/BrickLink 部品表を生成；&lt;em>両面レゴ&lt;/em>は表裏の画素間に互い違いの連結ブリックを配置して自立剛性を確保；&lt;em>アイロンビーズ&lt;/em>は 5.0 mm 実寸で &lt;code>29×29&lt;/code> プレートを出力；&lt;em>クロスステッチ&lt;/em>は背景白抜き・必要糸長計算に加え &lt;strong>Tajima &lt;code>.DST&lt;/code>&lt;/strong> ミシンデータへ直接エンコードします。&lt;/li>
+&lt;li>&lt;strong>構造保持ピクセル化（&lt;code>I → G(W × H)&lt;/code>）&lt;/strong>：コントラスト・彩度補正後、通常の平均縮小で失われやすい目元や輪郭を守るため、勾配重み付き &lt;strong>エッジ保持&lt;/strong>、領域一貫性を保つ &lt;strong>スーパーピクセル統合&lt;/strong>、標準平均の 3 手法から選んで &lt;code>29–72&lt;/code> グリッドへ変換します。&lt;/li>
+&lt;li>&lt;strong>CIEDE2000 知覚色空間マッチング（&lt;code>arg min ΔE2000&lt;/code>）&lt;/strong>：画素と実物パレット（LEGO / Perler 48 / Hama Midi 40 / DMC 刺繍糸）を &lt;strong>CIE L*a*b*&lt;/strong> 空間へ変換し、人間の色覚特性を反映した &lt;strong>CIEDE2000（&lt;code>ΔE2000&lt;/code>）&lt;/strong> 最小色で量子化します。最大色数制限時は頻度重み付きで最適パレットを選定し、平均 &lt;code>ΔE2000&lt;/code> を表示します。&lt;/li>
+&lt;li>&lt;strong>誤差拡散・組織的ディザリング&lt;/strong>：量子化残差 &lt;code>e = c − Q(c)&lt;/code> を拡散しない「くっきり」モードのほか、&lt;strong>Floyd–Steinberg&lt;/strong>（&lt;code>7/16, 3/16, 5/16, 1/16&lt;/code>）・&lt;strong>Atkinson&lt;/strong>・&lt;strong>Bayer 4×4&lt;/strong> 行列から選んで滑らかなグラデーションを再現します。&lt;/li>
+&lt;li>&lt;strong>クラフト別構造合成と CAM 出力&lt;/strong>：&lt;em>レゴモザイク&lt;/em>はベースプレート分割と LDraw/BrickLink 部品表を生成；&lt;em>両面レゴ&lt;/em>は表裏の画素間に互い違いの連結ブリックを配置して自立剛性を確保；&lt;em>アイロンビーズ&lt;/em>は実寸 &lt;code>5.0 mm&lt;/code> ピッチの &lt;code>29×29&lt;/code> PDF を作成；&lt;em>DMC クロスステッチ&lt;/em>は背景白抜き・必要糸長計算に加え &lt;strong>Tajima &lt;code>.DST&lt;/code>&lt;/strong> ミシンデータへ直接出力します。&lt;/li>
 &lt;/ol>
 &lt;h2 id="関連オープンソースツールとエコシステム">関連オープンソースツールとエコシステム&lt;/h2>
 &lt;ul>
@@ -351,12 +367,17 @@
 &lt;img src="https://willpan.xyz/playground/luban-maker/luban-2d-sheets.webp" alt="LuBanMaker の 2D カットシート画面：赤のレーザー切断パス（#d01012）と青の刻印スロット番号（#0055bf）が A4 シートに自動配置されている。" loading="lazy">
 &lt;/a>&lt;figcaption>2D カットシートプレビュー：切断線（赤 &lt;code>#d01012&lt;/code>）と刻印 ID（青 &lt;code>#0055bf&lt;/code>）を色分けし、シート利用率とともに自動ネスティング。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/luban-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/luban-maker/algo-pipeline.svg" alt="LuBanMaker の 4 モダリティ計算ファブリケーション幾何パイプライン図：カーフ補正付き Waffle 直交スロット、中空化 Stack 輪郭＋貫通ダボ、造形範囲 3D Split＋ダボピン、Lithophane 厚み場と赤・青色分けレーザー配置。" loading="lazy">
+&lt;/a>&lt;figcaption>LuBanMaker の 4 造形モード幾何パイプライン：カーフ補正 Waffle、中空化 Stack、水密 Split＋ダボ、Lithophane 厚み場と 2D ネスティング。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>平面スライスと直交スロット生成（&lt;code>Waffle&lt;/code> / &lt;code>Stack&lt;/code>）&lt;/strong>：姿勢合わせした 3D メッシュを平行面（&lt;code>Stack&lt;/code>）または X/Y 直交面群（&lt;code>Waffle&lt;/code>）で切断して閉じた 2D 輪郭を抽出。&lt;em>Waffle&lt;/em> モードでは全 X/Y リブ交線を求め、&lt;strong>レーザーカーフ補正&lt;/strong>（例：&lt;code>0.15 mm&lt;/code>）を織り込んだ半深さ差し込み溝とペア刻印 ID を自動生成します。&lt;/li>
-&lt;li>&lt;strong>造形領域分割と位置合わせダボ配置（&lt;code>Split&lt;/code>）&lt;/strong>：プリンタの造形サイズに合わせて水密メッシュを平面分割・キャップ閉合し、各接合面にクリアランス付きの円柱ダボと受け穴を自動配置します。&lt;/li>
-&lt;li>&lt;strong>輝度→厚みハイトフィールド変換（&lt;code>Lithophane&lt;/code>）&lt;/strong>：写真の明暗を透過光減衰に基づく壁厚（暗部は厚く、明部は薄く）へ写像し、そのまま造形できる水密シェルを構築します。&lt;/li>
-&lt;li>&lt;strong>2D シートネスティングと色分け CAM 出力&lt;/strong>：すべての 2D パーツを &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>300×200&lt;/code>/&lt;code>600×400 mm&lt;/code> シートへ自動配置し、切断線（赤 &lt;code>#d01012&lt;/code>）と刻印 ID（青 &lt;code>#0055bf&lt;/code>）を分離出力します。&lt;/li>
+&lt;li>&lt;strong>直交スライスとカーフ補正スロット（&lt;code>Waffle&lt;/code>）&lt;/strong>：姿勢合わせした水密メッシュを X/Y 直交平面群で切断して 2D リブ輪郭を抽出し、すべての X/Y 交線に対して&lt;strong>レーザーカーフ補正&lt;/strong>（&lt;code>slot = thickness − kerf&lt;/code>、例：&lt;code>0.15 mm&lt;/code>）を織り込んだ半深さ溝とペア刻印 ID を生成します。&lt;/li>
+&lt;li>&lt;strong>平行輪郭スライスと中空化（&lt;code>Stack&lt;/code>）&lt;/strong>：板厚間隔 &lt;code>Z_k = k · t&lt;/code> で平行輪郭を抽出し、層間の接着重なりを保ちながら内部をオフセット中空化して材料を節約し、位置決め用の貫通ダボ穴を付与します。&lt;/li>
+&lt;li>&lt;strong>造形領域分割と位置合わせダボ（&lt;code>Split&lt;/code>）&lt;/strong>：プリンタ造形範囲に収まるようメッシュを平面分割・キャップ閉合し、各接合面にクリアランス付きの円柱ダボと受け穴を自動配置します。&lt;/li>
+&lt;li>&lt;strong>透過減衰ハイトフィールド（&lt;code>Lithophane&lt;/code>）と 2D ネスティング&lt;/strong>：ランベルト・ベール減衰則（&lt;code>I ∝ e^(−μd)&lt;/code>）に基づき写真輝度を壁厚 &lt;code>d(x,y) = d_min + (1 − L)Δd&lt;/code> へ変換して水密シェルを生成。全 2D パーツは &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>300×200&lt;/code>/&lt;code>600×400 mm&lt;/code> シートへ配置し、赤カット線（&lt;code>#d01012&lt;/code>）・青刻印（&lt;code>#0055bf&lt;/code>）を分離出力します。&lt;/li>
 &lt;/ol>
 &lt;h2 id="lujie-chen-教授と-luban-研究へのオマージュ">Lujie Chen 教授と LuBan 研究へのオマージュ&lt;/h2>
 &lt;p>LuBanMaker の設計思想は、&lt;strong>Lujie Chen 教授（SUTD）&lt;/strong> と &lt;strong>Lawrence (Larry) Sass 教授（MIT）&lt;/strong> による &lt;strong>ジェネレーティブ CAD（Generative Computer-Aided Design）&lt;/strong> および &lt;strong>超大型ラピッドプロトタイピング（&lt;em>&amp;ldquo;Make It BIG&amp;rdquo;&lt;/em>）&lt;/strong> の研究系譜に直結しています。&lt;/p>
@@ -409,11 +430,17 @@
 &lt;img src="https://willpan.xyz/playground/brick-portrait/portrait-studio.webp" alt="BrickPortrait ステップ 2 の 3D スタジオ画面：ネームプレート付き黄色パーカーの 3D フィギュア、顔・髪・服装コントロール、94 パーツ / 65.3 g / 9 ステッカーの検証バッジ、A4 ステッカー PDF や LDraw ダウンロード。" loading="lazy">
 &lt;/a>&lt;figcaption>ステップ 2（3D スタジオ）：UV 顔ステッカー・髪型・服装を編集し、構造チェックのうえで A4 印刷シートと LDraw ファイルを書き出せます。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/brick-portrait/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/brick-portrait/algo-pipeline.svg" alt="BrickPortrait の 4 段階アルゴリズム図：MediaPipe 468 顔ランドマーク解析、パラメトリック LDraw ブロック構造と重心検証、300 DPI 実寸 UV デカール投影、A4 1:1 シートとステップ手順の同期出力。" loading="lazy">
+&lt;/a>&lt;figcaption>BrickPortrait のパイプライン：MediaPipe 顔解析、モジュール式ブロック組立と安定性検証、300 DPI UV デカール投影、同期 A4/LDraw 出力。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>顔ランドマーク解析と属性マッピング&lt;/strong>：&lt;strong>MediaPipe Face Landmarker&lt;/strong> で正面写真の目・眉・鼻・口・輪郭比率と肌色・髪色を抽出し、連続的な顔特徴をデフォルメされたブロックフィギュアの離散パラメータへ変換します。&lt;/li>
-&lt;li>&lt;strong>パラメトリック・ブロック構造生成と安定性検証&lt;/strong>：標準 LDraw パーツを用いて台座・胴体・頭部コア・髪型／アクセサリ層を自動構築し、&lt;strong>Single Connected&lt;/strong>（単一連結）と &lt;strong>Balanced Stand&lt;/strong>（重心バランス）を検証します。&lt;/li>
-&lt;li>&lt;strong>300 DPI UV デカール合成と 1:1 配置&lt;/strong>：タイル実寸（mm）に合わせて 300 DPI の顔・服装 UV ステッカーを描画し、A4 原寸大印刷シートへ番号付きで配置したうえでステップ別組み立て手順と同期します。&lt;/li>
+&lt;li>&lt;strong>顔ランドマーク解析と属性マッピング（&lt;code>MediaPipe 468&lt;/code>）&lt;/strong>：&lt;strong>MediaPipe Face Landmarker&lt;/strong> で目・眉・鼻・口・輪郭比率と姿勢、さらに肌色・髪色・服色を抽出し、連続特徴をデフォルメされたブロックフィギュアの離散パラメータへ変換します。&lt;/li>
+&lt;li>&lt;strong>パラメトリック・ブロック構造生成と安定性検証&lt;/strong>：標準 LDraw パーツで台座・胴体・頭部コア・髪型／アクセサリを構築し、編集のたびに &lt;strong>Single Connected&lt;/strong>（単一連結）と &lt;strong>Balanced Stand&lt;/strong>（重心投影バランス）および推定重量を検証します。&lt;/li>
+&lt;li>&lt;strong>300 DPI 実寸 UV デカール投影&lt;/strong>：&lt;code>8.0 mm&lt;/code> 単位のブロックでは表現しきれない瞳や眼鏡・衣装柄を、タイル実寸（面取り余白控除済み）に合わせた &lt;strong>300 DPI&lt;/strong> UV テクスチャとして描画・貼付します。&lt;/li>
+&lt;li>&lt;strong>A4 1:1 シート配置と手順同期&lt;/strong>：全デカールとネームプレートに &lt;code>S1, S2, …&lt;/code> 番号を振って &lt;strong>A4 原寸大 PDF&lt;/strong> へ配置し、3D ステップ組み立てガイドおよび &lt;code>.ldr&lt;/code> / BrickLink &lt;code>.xml&lt;/code> と完全同期します。&lt;/li>
 &lt;/ol>
 &lt;h2 id="参考文献公式ページオープンソース引用">参考文献・公式ページ・オープンソース引用&lt;/h2>
 &lt;p>本教育用デモは以下の学術論文・公式ページ・オープンソースツールを参照・引用しています。&lt;/p>
@@ -453,11 +480,17 @@
 &lt;img src="https://willpan.xyz/playground/brick-maker/brick-verify.webp" alt="BrickMaker ステップ 3 の検証画面：360 ピースの黄色い LEGO アヒルモデル、4 つの構造・予算安全バッジ、モデル要約（74 ステップ・457 g）、LDraw 部品表、各種書き出しボタンを表示。" loading="lazy">
 &lt;/a>&lt;figcaption>ステップ 3（検証）：360 ピースの自立する LEGO アヒル。単一連結・重心マージン +42.6 mm・クラッチ荷重 30%・予算適合を検証し、&lt;code>.ldr&lt;/code> と BrickLink XML を出力。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/brick-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/brick-maker/algo-pipeline.svg" alt="BrickMaker の 4 段階アルゴリズム図：LEGO 異方性グリッド（8.0×8.0×9.6 mm）ボクセル化と中空化、奇偶層交互シーム統合、層間スタッド連結グラフ修復、重心マージン・クラッチ力平衡検証。" loading="lazy">
+&lt;/a>&lt;figcaption>BrickMaker のソルバーパイプライン：異方性ボクセル化・中空化、交互シーム統合、連結グラフ修復、重心バランス・クラッチ力検証。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>異方性ボクセル化と内部中空化&lt;/strong>：入力 3D メッシュを LEGO 実寸グリッド（スタッド間隔 &lt;code>8.0 mm&lt;/code> × ブロック高 &lt;code>9.6 mm&lt;/code> またはプレート高 &lt;code>3.2 mm&lt;/code>）へサンプリングし、オーバーハング支持を保ちながら内部中空化（壁厚 &lt;code>0 / 8 / 16 mm&lt;/code>）でパーツ数と重量を削減します。&lt;/li>
-&lt;li>&lt;strong>色量子化と交互シーム統合&lt;/strong>：各ボクセルを標準 LDraw 色へ量子化し、各層内で隣接セルを標準矩形ブロック（&lt;code>1×2&lt;/code>・&lt;code>1×4&lt;/code>・&lt;code>2×2&lt;/code>・&lt;code>2×4&lt;/code> 等）へ統合。奇数層・偶数層で継ぎ目方向を交差させ、強固なインターロック結合を作ります。&lt;/li>
-&lt;li>&lt;strong>連結グラフ修復・重心バランス・クラッチ力検証&lt;/strong>：層間スタッド結合グラフで孤立塊や弱い関節点を修復し、重心投影マージン（&lt;code>mm&lt;/code>）と結合部ピーク荷重（クラッチ力比率）を検証したうえで下からの組み立て手順を出力します。&lt;/li>
+&lt;li>&lt;strong>異方性ボクセル化と内部中空化（&lt;code>8.0 × 8.0 × 9.6 / 3.2 mm&lt;/code>）&lt;/strong>：入力 3D メッシュを LEGO 実寸グリッドへサンプリングし、オーバーハング支持を保ちつつ内部を中空化（壁厚 &lt;code>0 / 8 / 16 mm&lt;/code>）して重量とパーツ数を削減します。&lt;/li>
+&lt;li>&lt;strong>色量子化と交互シーム統合&lt;/strong>：表面ボクセルを標準 LDraw 色へ量子化し、各層内で &lt;code>1×2&lt;/code>・&lt;code>1×4&lt;/code>・&lt;code>2×2&lt;/code>・&lt;code>2×4&lt;/code> などの標準ブロックへ統合。奇数層・偶数層で統合方向を交互に変え、下層の継ぎ目をまたぐインターロック結合を形成します。&lt;/li>
+&lt;li>&lt;strong>スタッド連結グラフと弱結合修復（&lt;code>|CC(G_stud)| = 1&lt;/code>）&lt;/strong>：層間スタッド結合グラフから孤立塊や単点支持の関節点を検出し、近傍ブロックを局所的に再分割・再統合して予算内で単一強連結な構造へ収束させます。&lt;/li>
+&lt;li>&lt;strong>重心バランスとクラッチ力検証（&lt;code>CoM ∈ Base · τ &amp;lt; F_max&lt;/code>）&lt;/strong>：全パーツの重心を接地ポリゴンへ投影して転倒マージン（&lt;code>+δ mm&lt;/code>）を算出し、接合部のピーク荷重が LEGO クラッチ力上限内であることを確認したうえで下からの組み立て順・&lt;code>.ldr&lt;/code>・BrickLink &lt;code>.xml&lt;/code> を出力します。&lt;/li>
 &lt;/ol>
 &lt;h2 id="既存のオープンソースツール">既存のオープンソースツール&lt;/h2>
 &lt;p>BrickMaker から書き出した &lt;code>.ldr&lt;/code> ファイルをさらに編集したり、フォトリアルなレンダリングや印刷用マニュアルを作ったりしたい場合、以下のツール群が定番です。&lt;/p>
@@ -575,11 +608,17 @@
 &lt;img src="https://willpan.xyz/playground/zome-maker/zomecode-diff.webp" alt="左：12x12 プリセット間の厳密最小ストラット編集数ヒートマップ。右：単純 Levenshtein 距離、厳密 ZomeDiff、剛体物理ステップ数の比較。" loading="lazy">
 &lt;/a>&lt;figcaption>12×12 プリセット間の厳密最小組み替え距離行列（左）および文字列編集距離と &lt;code>ZomeDiff&lt;/code>・物理ステップ数の比較（右）。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="生成アルゴリズムの概要">生成アルゴリズムの概要&lt;/h2>
+&lt;h2 id="生成アルゴリズムの詳細">生成アルゴリズムの詳細&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/zome-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/zome-maker/algo-pipeline.svg" alt="ZomeMaker の 4 段階アルゴリズム図：黄金体 Q(φ)³ による 62 穴厳密座標、キット在庫制約ラティス近似、ZomeCode 373 語彙の文法・62 穴・3D 干渉・在庫マスク付きデコードとデッドロック回避、60 回転厳密 ZomeDiff。" loading="lazy">
+&lt;/a>&lt;figcaption>ZomeMaker の計算パイプライン：黄金体 &lt;code>ℚ(φ)³&lt;/code> 厳密演算、キット制約ラティス近似、デッドロック回避 &lt;code>ZomeCode&lt;/code> 制約デコード、60 回転厳密 &lt;code>ZomeDiff&lt;/code>。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>黄金体上の厳密格子表現（&lt;code>ℚ(φ)³&lt;/code>）&lt;/strong>：すべてのボール座標とストラット方向を &lt;code>a + bφ&lt;/code>（&lt;code>φ = (1 + √5)/2&lt;/code>）の厳密代数形式で表現し、正二十面体 62 方向（青 30・黄 20・赤 12＋キラル緑 60）での閉ループ丸め誤差を完全に排除します。&lt;/li>
-&lt;li>&lt;strong>離散ラティス近似とキット在庫最適化&lt;/strong>：入力 3D 形状（または写真からの再構成メッシュ）に対し、目標高さ・キット在庫上限（&lt;em>Creator 1 / Creator 3 / Unlimited&lt;/em>）・自立バランスを満たしながら表面誤差を抑えた合法 Zometool 構造を合成します。&lt;/li>
-&lt;li>&lt;strong>デッドロック回避順序計画と ZomeCode 制約デコード&lt;/strong>：閉ループ内で最後のストラットが曲げずに組めなくなるデッドロックを回避する組み立て順を計画し、&lt;strong>ZomeCode&lt;/strong>（60 回転正規化・62 穴＋3D カプセル干渉マスク・厳密幾何ハッシング &lt;code>ZomeDiff&lt;/code>）と連携します。&lt;/li>
+&lt;li>&lt;strong>黄金体上の厳密格子表現（&lt;code>p = a + bφ ∈ ℚ(φ)³&lt;/code>）&lt;/strong>：浮動小数点座標では正二十面体チェーンの丸め誤差が蓄積して閉ループが閉じなくなります。すべてのボール座標とストラットを &lt;code>a + bφ&lt;/code>（&lt;code>φ = (1 + √5)/2&lt;/code>）の厳密代数形式で表現し、62 穴（青 30・黄 20・赤 12）とキラル緑 60 方向で誤差ゼロの閉合を保証します。&lt;/li>
+&lt;li>&lt;strong>キット在庫制約付きラティス近似（&lt;code>min err(S, G) s.t. BOM&lt;/code>）&lt;/strong>：入力 3D メッシュ（または写真再構成モデル）に対し、目標高さ・手持ちキット上限（&lt;em>Creator 1 / Creator 3 / Unlimited&lt;/em>）・自立バランスを満たしながら表面誤差を抑えた合法 Zometool 構造を生成します。&lt;/li>
+&lt;li>&lt;strong>デッドロック回避順序計画と &lt;code>ZomeCode&lt;/code> 制約デコード&lt;/strong>：閉ループ内で最後のストラットが曲げずに挿せなくなるデッドロックを回避する手順を計画。さらに &lt;strong>ZomeCode&lt;/strong> の 60 回転正規化および毎ステップの文法・62 穴・3D カプセル干渉・在庫マスク（&lt;code>ConstrainedZomeDecoder&lt;/code>）により 100% 物理組立可能な生成を保証します。&lt;/li>
+&lt;li>&lt;strong>60 回転厳密 &lt;code>ZomeDiff&lt;/code> 最小組み替え計画&lt;/strong>：2 形状 &lt;em>A&lt;/em> → &lt;em>B&lt;/em> 間で 60 回転×厳密 &lt;code>ℚ(φ)³&lt;/code> 幾何ハッシング（平均 ~36 ms）により最大共通骨格（MCS）を求め、Mode-1/2/3 剛体サブアセンブリの一時リフト・挿入・再装着による最小デッドロック回避手順を導出します。&lt;/li>
 &lt;/ol>
 &lt;h2 id="既存のオープンソースツール">既存のオープンソースツール&lt;/h2>
 &lt;p>Zometool のデジタル設計やモジュール型トラス構造をさらに掘り下げたい場合、以下のオープンソースツールが定番です。&lt;/p>

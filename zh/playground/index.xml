@@ -21,12 +21,17 @@
 &lt;img src="https://willpan.xyz/playground/burr-maker/burr-disassembly.webp" alt="鲁班锁工坊拆解演示第 3/10 步：展示 P05 沿 &amp;#43;X 方向平移 12.0 mm 滑出，清晰露出内部暗榫卡槽。" loading="lazy">
 &lt;/a>&lt;figcaption>动态滑动拆解演示（第 3/10 步）：零件 &lt;code>P05&lt;/code> 沿 &lt;code>+X&lt;/code> 方向平移 &lt;code>12.0 mm&lt;/code>，直观展示 5 阶鲁班锁内部暗榫依次解锁的几何过程。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/burr-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/burr-maker/algo-pipeline.svg" alt="BurrMaker 四阶段算法流程图：24 姿态 N³ 体素化、6 轴方向阻塞图递归互锁剖分（DESIA）、内部暗腔雕刻与 BFS 状态空间深度验证（L ≥ 2），以及带 0.20 mm 间隙与 0.40 mm 倒角的 3D 打印 STL 合成。" loading="lazy">
+&lt;/a>&lt;figcaption>BurrMaker 生成算法管线：从 24 向体素离散化、6 轴方向阻塞图（DESIA）与 BFS 状态空间验证（&lt;code>L ≥ 2&lt;/code>）到打印公差 STL 自动排板。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>体素化与 24 向离散网格对齐&lt;/strong>：将输入三维网格（或照片重建模型）离散采样到 &lt;code>N³&lt;/code> 实心体素网格（&lt;code>4³–7³&lt;/code>），并支持 24 种正交摆放姿态对齐，在低分辨率下保留关键外形轮廓。&lt;/li>
-&lt;li>&lt;strong>方向阻塞图与递归互锁剖分（DESIA）&lt;/strong>：沿 &lt;code>±X / ±Y / ±Z&lt;/code> 六个主轴方向构建零件间的有向阻塞图（Directional Blocking Graph）。在&lt;em>递归互锁&lt;/em>模式下，算法逐块生长连通体素件，确保每移除一块钥匙件后，剩余子集 &lt;code>{P_i, …, P_K}&lt;/code> 中依然仅存在唯一可无碰撞滑出的下一块钥匙件，其余组件全部相互锁死。&lt;/li>
-&lt;li>&lt;strong>内部暗腔雕刻与 BFS 状态空间验证（高阶 &lt;code>L ≥ 2&lt;/code>）&lt;/strong>：在&lt;em>高阶互锁&lt;/em>模式下，求解器有针对性地在内部体素中雕刻极少数隐藏暗腔（Hidden Voids），并在多零件平移状态图上运行&lt;strong>广度优先搜索（BFS）&lt;/strong>，严格验证两项硬约束——整体完全互锁、且将第一块零件彻底分离所需的最短平移步数满足 &lt;code>L ≥ 2&lt;/code>（例如 5 阶经典锁需 &lt;code>L = 5&lt;/code>、全程 10 步）。&lt;/li>
-&lt;li>&lt;strong>面向 3D 打印的公差几何生成&lt;/strong>：导出 STL 前自动将配合面内缩设定&lt;strong>滑动间隙&lt;/strong>（默认 &lt;code>0.20 mm&lt;/code>），对棱边施加 &lt;code>0.40 mm&lt;/code> 倒角以避免 FDM 首层溢料（象脚效应）卡死，并将全部零件自动平放排布至 &lt;code>z = 0&lt;/code> 打印平面。&lt;/li>
+&lt;li>&lt;strong>体素化与 24 向离散网格对齐（&lt;code>V ⊂ {0,1}^(N³)&lt;/code>）&lt;/strong>：将输入三维网格（或照片重建模型）离散采样到 &lt;code>N³&lt;/code> 实心体素网格（&lt;code>4³–7³&lt;/code>），并在 24 种正交摆放姿态（6 个着地底面 × 4 个偏航角）中对齐，使耳朵、拱门或细长特征在低分辨率体素下依然保持连通且不出现脆弱单格颈部。&lt;/li>
+&lt;li>&lt;strong>6 轴方向阻塞图与递归互锁剖分（&lt;code>DESIA&lt;/code>）&lt;/strong>：对任意 &lt;code>K&lt;/code> 块连通体素剖分 &lt;code>{P₁, …, P_K}&lt;/code>，分别沿 &lt;code>±X / ±Y / ±Z&lt;/code> 六个主轴构建&lt;strong>有向阻塞图（Directional Blocking Graph, DBG）&lt;/strong>——若零件 &lt;code>P_i&lt;/code> 沿方向 &lt;code>d&lt;/code> 平移立即被 &lt;code>P_j&lt;/code> 挡住，则连有向边 &lt;code>P_i → P_j&lt;/code>。只有当某块零件在 &lt;code>DBG(d)&lt;/code> 中出度为 0 时才可沿方向 &lt;code>d&lt;/code> 自由平移。&lt;em>递归互锁&lt;/em>逐块生长体素零件，保证在每一步剩余子集 &lt;code>{P_i, …, P_K}&lt;/code> 中&lt;strong>仅存在唯一一把钥匙件&lt;/strong>具有无阻塞平移路径，其余零件则通过阻塞环路相互锁死。&lt;/li>
+&lt;li>&lt;strong>内部暗腔雕刻与 BFS 状态空间验证（高阶 &lt;code>L ≥ 2&lt;/code>）&lt;/strong>：纯实心剖分通常只能得到 1 阶拼图（钥匙件一推即出）。为了生成&lt;strong>高阶互锁&lt;/strong>结构，求解器在不破坏外轮廓的前提下，在内部体素中雕刻极少数隐藏暗腔（&lt;code>V_void&lt;/code>）以腾出内部错位空间，随后在多零件整数平移状态图 &lt;code>S = (t₁, …, t_K)&lt;/code> 上从初始装配态 &lt;code>S₀&lt;/code> 启动&lt;strong>广度优先搜索（BFS）&lt;/strong>，严格验证「整体零松动互锁」且「将第一块零件完全分离所需最短步数满足 &lt;code>L ≥ 2&lt;/code>」（例如 5 阶经典六柱锁需 &lt;code>L = 5&lt;/code>、全程 10 步）。&lt;/li>
+&lt;li>&lt;strong>面向 3D 打印的公差几何与倒角生成&lt;/strong>：零间隙理论体素模型在 FDM/SLA 打印机上极易卡死。导出 STL 前，算法自动将所有内部配合面内缩设定&lt;strong>滑动间隙&lt;/strong>（默认 &lt;code>0.20 mm&lt;/code>），对棱边施加 &lt;code>0.40 mm&lt;/code> 45° 倒角以抵消首层溢料（象脚效应），并将全部零件自动平放排布至 &lt;code>z = 0&lt;/code> 打印平面，同时生成分步 PDF 拆解说明书。&lt;/li>
 &lt;/ol>
 &lt;figure class="rfig">
 &lt;a class="rfig-zoom" href="https://willpan.xyz/playground/burr-maker/burr-highlevel.webp" target="_blank" rel="noopener">
@@ -74,12 +79,17 @@
 &lt;img src="https://willpan.xyz/playground/paper-maker/paper-2d-sheets.webp" alt="纸艺折模工坊 2D 切割图纸预览界面：展示猫咪胸像第 1/3 张 A4 全彩展开图，含红色切割外轮廓、虚线山折、点划线谷折、编号粘接耳与底部 50 mm 1:1 校准尺。" loading="lazy">
 &lt;/a>&lt;figcaption>2D 切割图纸预览（第 1/3 页，A4）：全彩 1:1 展开图，区分红色切割线、虚线山折、蓝色点划线谷折、&lt;code>#N&lt;/code> 配对粘接耳与 50 mm 比例校准尺。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/paper-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/paper-maker/algo-pipeline.svg" alt="PaperMaker 四阶段算法流程图：QEM 控面简化与离散高斯曲率分割（K_v = 2π − Σθᵢ）、对偶生成树零重叠等距展开、有符号二面角山/谷折线分类与自动裁剪粘接耳、1:1 A4/A3/Letter 排版与 50 mm 校准标尺。" loading="lazy">
+&lt;/a>&lt;figcaption>PaperMaker 展开管线：QEM / 离散高斯曲率分割、零重叠对偶生成树展开、山/谷折线与防碰撞粘接耳合成及 1:1 排布。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>QEM 控面简化与离散高斯曲率分割&lt;/strong>：在&lt;em>低模纸艺&lt;/em>模式下，利用二次误差度量（QEM）迭代折叠边，在保留外形轮廓的前提下精确收敛到目标面数预算；在&lt;em>可展条带&lt;/em>模式下，逐顶点计算离散高斯曲率（&lt;code>K_v = 2π − Σθ_i&lt;/code>），将低曲率相邻区域聚合成近似可展的平滑条带。&lt;/li>
-&lt;li>&lt;strong>零重叠等距展开&lt;/strong>：沿对偶面邻接图构建加权生成树，逐片将三角形等距映射至二维平面（严格保持边长与内角不变）；当待展开面与已有平面多边形发生二维自交或达到单片面数上限时，自动切开新接缝并开启新分片。&lt;/li>
-&lt;li>&lt;strong>二面角折线分类与防碰撞粘接耳&lt;/strong>：依据共享内边的有符号二面角自动区分&lt;strong>山折线（虚线）&lt;strong>与&lt;/strong>谷折线（点划线）&lt;/strong>；对每组配对切割边赋予唯一 &lt;code>#N&lt;/code> 编号，生成斜切梯形粘接耳并自动裁剪避免与邻近纸片干涉。&lt;/li>
-&lt;li>&lt;strong>1:1 物理尺寸板面排布&lt;/strong>：将全部展开分片按目标成品高度（&lt;code>mm&lt;/code>）等比缩放后排入 &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>Letter&lt;/code> 页面，并附加 50 mm 校准标尺，确保打印或裁切机 1:1 精准输出。&lt;/li>
+&lt;li>&lt;strong>QEM 控面简化与离散高斯曲率分割（&lt;code>K_v = 2π − Σθᵢ&lt;/code>）&lt;/strong>：在&lt;em>低模纸艺&lt;/em>模式下，利用二次误差度量（QEM）迭代最小化 &lt;code>vᵀQv&lt;/code>（顶点到相邻平面的平方距离和）执行边折叠，在精确收敛到目标面数预算（&lt;code>60 / 110 / 200&lt;/code>）的同时保持关键棱角与流形拓扑；在&lt;em>可展条带&lt;/em>模式下，逐顶点计算角亏离散高斯曲率 &lt;code>K_v = 2π − Σθᵢ&lt;/code>（可展柱面/锥面上 &lt;code>K_v ≈ 0&lt;/code>），将低曲率相邻面片聚合成低畸变、易弯折的平滑条带。&lt;/li>
+&lt;li>&lt;strong>对偶生成树零重叠等距展开&lt;/strong>：只有沿切割边将曲面剖开为拓扑圆盘后，三角网格才能无拉伸地铺平。求解器在对偶面邻接图 &lt;code>G*&lt;/code> 上构造加权生成树 &lt;code>T&lt;/code>（优先保留平缓折角、减少总切缝长度），按刚体二维等距变换逐片铺开三角形；每当新面片在 2D 平面中与已展开区域发生自交或超出单片面数上限时，立即将该边转为切割接缝并开启新分片，保证 100% 零重叠。&lt;/li>
+&lt;li>&lt;strong>二面角折线分类与防碰撞粘接耳&lt;/strong>：依据每条内部共享边的有符号二面角 &lt;code>φ_e&lt;/code> 自动判别向外凸折的&lt;strong>山折线（红色虚线）&lt;strong>与向内凹折的&lt;/strong>谷折线（蓝色点划线）&lt;/strong>；对切开的配对边界赋予唯一 &lt;code>#N&lt;/code> 编号，在一侧生成斜切梯形粘接耳并针对邻近多边形自动裁剪避让，防止剪折时粘接耳互相顶撞。&lt;/li>
+&lt;li>&lt;strong>1:1 物理尺寸排布与校准&lt;/strong>：将全部展开分片按目标成品高度（&lt;code>mm&lt;/code>）严格等比缩放，自动排入 &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>Letter&lt;/code> 页面并绘制 &lt;code>50 mm&lt;/code> 实体比例校准尺，确保家用打印机、Cricut 刻字机与激光切割机都能精准复现设计尺寸。&lt;/li>
 &lt;/ol>
 &lt;h2 id="参考软件与开源工具生态">参考软件与开源工具生态&lt;/h2>
 &lt;ul>
@@ -125,11 +135,17 @@
 &lt;img src="https://willpan.xyz/playground/pixel-maker/pixel-stitch-2d.webp" alt="像素工坊 DMC 十字绣模式界面：展示 48x48 14 ct 绣布符号绣图（2,304 针、16 种 DMC 绣线），支持导出矢量 SVG、符号绣图 PDF、Tajima .DST 绣花机文件与绣线用量 BOM。" loading="lazy">
 &lt;/a>&lt;figcaption>DMC 十字绣模式：48×48（14 ct 绣布、16 种 DMC 色号）符号绣图与绣线支数清单，支持直接导出打印 PDF 与 Tajima &lt;code>.DST&lt;/code> 绣花机格式。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/pixel-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/pixel-maker/algo-pipeline.svg" alt="PixelMaker 四阶段算法流程图：边缘增强与超像素网格采样、CIE Lab 空间 CIEDE2000 感知配色（LEGO/Perler/Hama/DMC）、Floyd-Steinberg / Atkinson / Bayer 4x4 色彩抖动，以及四大手作工艺制造文件合成。" loading="lazy">
+&lt;/a>&lt;figcaption>PixelMaker 生成管线：保边/超像素降采样、CIE Lab &lt;code>ΔE2000&lt;/code> 感知色卡匹配、自适应抖动与四类实体手作制造输出。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>保边与超像素化降采样&lt;/strong>：在对比度与饱和度归一化后，提供&lt;strong>边缘增强&lt;/strong>（梯度加权采样）、&lt;strong>超像素聚合&lt;/strong>（区域一致性归并）与标准面积采样三种策略，确保照片压缩到极低分辨率（&lt;code>29–72&lt;/code> 格）时仍保留清晰五官与主体轮廓。&lt;/li>
-&lt;li>&lt;strong>CIEDE2000 感知配色与色彩抖动&lt;/strong>：将像素与实体材料色卡（LEGO / Perler / Hama / DMC）全部转换至 CIE Lab 空间，在最大色数约束下以人眼感知均匀的 &lt;strong>CIEDE2000（&lt;code>ΔE2000&lt;/code>）&lt;/strong> 距离求解最优色号，并可叠加 &lt;strong>Floyd–Steinberg&lt;/strong>、&lt;strong>Atkinson&lt;/strong> 或 &lt;strong>Bayer 4×4&lt;/strong> 有序抖动以平滑再现渐变色调。&lt;/li>
-&lt;li>&lt;strong>面向工艺的实体结构与加工文件合成&lt;/strong>：&lt;em>乐高马赛克&lt;/em>自动按 &lt;code>8×8/16×16/32×32&lt;/code> 底板分区并映射 LDraw/BrickLink 零件码；&lt;em>双面乐高照片墙&lt;/em>在正反两幅像素面之间求解交错桥接砖布局以保证自立刚性；&lt;em>拼拼豆豆&lt;/em>按 5.0 mm 实寸间距分页输出 &lt;code>29×29&lt;/code> 模板；&lt;em>DMC 十字绣&lt;/em>支持边界连通白底自动留空、绣线米数/支数统计以及 &lt;strong>Tajima &lt;code>.DST&lt;/code>&lt;/strong> 针迹编码导出。&lt;/li>
+&lt;li>&lt;strong>保边与超像素化降采样（&lt;code>I → G(W × H)&lt;/code>）&lt;/strong>：在对比度与饱和度调整之后，普通面积平均容易把眼睛高光、细线条和嘴唇轮廓糊成浑浊灰块。因此工坊提供&lt;strong>边缘增强&lt;/strong>（在网格单元内按梯度权重优先保留高对比特征）、&lt;strong>超像素聚合&lt;/strong>（先将颜色与空间一致的邻域归并再采样）与标准采样三种模式，在 &lt;code>29–72&lt;/code> 格极低分辨率下依然保持传神五官与干净边界。&lt;/li>
+&lt;li>&lt;strong>CIEDE2000 感知色卡匹配（&lt;code>arg min ΔE2000&lt;/code>）&lt;/strong>：在 sRGB 空间直接算欧氏距离与人眼色感偏差极大（尤其在肤色、灰阶与蓝绿过渡区）。工坊将目标像素与真实材料色卡（官方 LEGO、Perler 48 色、Hama Midi 40 色、DMC 绣线）全部映射至 &lt;strong>CIE L*a*b*&lt;/strong> 空间，最小化修正了色相旋转与明度非均匀性的 &lt;strong>CIEDE2000（&lt;code>ΔE2000&lt;/code>）&lt;/strong> 指标；若启用最大色数上限，还会按频次加权筛选最优子调色板并实时报告平均 &lt;code>ΔE2000&lt;/code> 色差。&lt;/li>
+&lt;li>&lt;strong>自适应误差扩散与有序抖动&lt;/strong>：每个像素量化后会产生残余色差 &lt;code>e = c − Q(c)&lt;/code>。追求卡通色块干净时可选&lt;strong>无抖动&lt;/strong>；需要平滑渐变时可选 &lt;strong>Floyd–Steinberg&lt;/strong>（按 &lt;code>7/16, 3/16, 5/16, 1/16&lt;/code> 向右下方扩散误差）、&lt;strong>Atkinson&lt;/strong>（仅扩散 &lt;code>6/8&lt;/code> 误差以保持更高明暗对比度）或 &lt;strong>Bayer 4×4&lt;/strong> 阈值矩阵有序抖动。&lt;/li>
+&lt;li>&lt;strong>面向四大工艺的结构与加工文件合成&lt;/strong>：&lt;em>乐高马赛克&lt;/em>按 &lt;code>8×8/16×16/32×32&lt;/code> 底板分区并映射标准 LDraw/BrickLink 零件码；&lt;em>双面乐高照片墙&lt;/em>在正反两幅像素面之间求解交错桥接砖布局确保自立墙体刚性互锁；&lt;em>拼拼豆豆&lt;/em>按 &lt;code>5.0 mm&lt;/code> 实体珠距分页生成 &lt;code>29×29&lt;/code> 原大垫底 PDF；&lt;em>DMC 十字绣&lt;/em>支持边界连通白底自动留空、按色号汇总绣线米数与支数，并直接编码导出 &lt;strong>Tajima &lt;code>.DST&lt;/code>&lt;/strong> 绣花机针迹文件。&lt;/li>
 &lt;/ol>
 &lt;h2 id="相关开源工具与生态">相关开源工具与生态&lt;/h2>
 &lt;ul>
@@ -168,12 +184,17 @@
 &lt;img src="https://willpan.xyz/playground/luban-maker/luban-2d-sheets.webp" alt="鲁班造物 2D 切割排版界面：红色激光切割轮廓路径（#d01012）与蓝色雕刻插槽编号（#0055bf）自动排布在 A4 板材上，并显示板材利用率统计。" loading="lazy">
 &lt;/a>&lt;figcaption>2D 切割排版预览：红色激光切割轮廓（&lt;code>#d01012&lt;/code>）与蓝色雕刻装配编号（&lt;code>#0055bf&lt;/code>）分色输出，自动排版并统计板材利用率。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/luban-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/luban-maker/algo-pipeline.svg" alt="LuBanMaker 四模态计算制造几何管线图：正交网格 X/Y 切片与割缝补偿卡槽（slot = t − k）、分层堆叠抽壳与贯通定位销、3D 超幅面水密分块与定位销配孔，以及透光浮雕厚度场映射与红/蓝分色激光排料。" loading="lazy">
+&lt;/a>&lt;figcaption>LuBanMaker 四大制造模态的底层几何管线：割缝补偿正交开槽、抽壳分层堆叠、水密大件分块配销以及透光浮雕高度场与 2D 排料。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>平面截面切片与正交互锁开槽（&lt;code>Waffle&lt;/code> 与 &lt;code>Stack&lt;/code>）&lt;/strong>：用平行平面（&lt;code>Stack&lt;/code>）或 X/Y 正交平面簇（&lt;code>Waffle&lt;/code>）对校准姿态后的水密 3D 网格求交提取闭合二维轮廓；在&lt;em>正交网格&lt;/em>模式下，逐对求解 X/Y 肋板交线段，自动切出带&lt;strong>激光割缝补偿&lt;/strong>（如 &lt;code>0.15 mm&lt;/code>）的半深互锁卡槽，并生成一一对应的槽位雕刻编号。&lt;/li>
-&lt;li>&lt;strong>超幅面网格布尔分块与定位销生成（&lt;code>Split&lt;/code>）&lt;/strong>：按目标 3D 打印机成型尺寸沿分割平面切分水密网格，对切口自动封盖保持子块流形水密，并在相邻接缝面上自动布置带打印间隙的圆柱定位销与配对插孔。&lt;/li>
-&lt;li>&lt;strong>亮度-厚度物理高度场映射（&lt;code>Lithophane&lt;/code>）&lt;/strong>：将照片灰度按透光衰减规律映射为壁厚高度场（暗部更厚遮光、亮部更薄透光），直接缝合为可 3D 打印的水密浮雕或背光灯罩曲面。&lt;/li>
-&lt;li>&lt;strong>2D 板材排料与分色激光路径输出&lt;/strong>：将全部切片与肋板自动排布到 &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>300×200&lt;/code>/&lt;code>600×400 mm&lt;/code> 板材幅面，并按红色切割线（&lt;code>#d01012&lt;/code>）与蓝色雕刻编号（&lt;code>#0055bf&lt;/code>）分层导出 SVG/DXF/PDF。&lt;/li>
+&lt;li>&lt;strong>正交平面切片与激光割缝补偿开槽（&lt;code>Waffle&lt;/code>）&lt;/strong>：用 X、Y 两组正交平面簇对校准姿态后的水密 3D 网格求交，提取全部闭合二维肋板多边形；随后逐对求解每条 X/Y 肋板交线段，在交线上下各切出半深互锁卡槽，并按设定激光光斑直径精确缩窄槽宽（&lt;code>slot = thickness − kerf&lt;/code>，如 &lt;code>k = 0.15 mm&lt;/code>）以抵消烧蚀缝隙，使木板或亚克力切割后紧配咬合，同时在每个槽口自动标注配对雕刻编号。&lt;/li>
+&lt;li>&lt;strong>平行轮廓切片与内部抽壳（&lt;code>Stack&lt;/code>）&lt;/strong>：按板材厚度 &lt;code>t&lt;/code> 沿高度 &lt;code>Z_k = k · t&lt;/code> 均匀提取平行闭合轮廓；算法在保证相邻层有足够粘接搭接面的前提下对内部区域向内偏移抽壳以大幅省料减重，并打通贯通定位销孔防止堆叠错位。&lt;/li>
+&lt;li>&lt;strong>超幅面网格布尔分块与定位销生成（&lt;code>Split&lt;/code>）&lt;/strong>：按目标 3D 打印机成型空间（&lt;code>BuildBox&lt;/code>）对超大模型执行平面切分（&lt;code>V = ⋃ V_i&lt;/code>），对每个切面自动三角化封盖以维持子块水密流形，并在相邻接合面上自动布置带打印间隙的圆柱定位销与配对插孔。&lt;/li>
+&lt;li>&lt;strong>透光衰减高度场（&lt;code>Lithophane&lt;/code>）与 2D 分色排料&lt;/strong>：依据光在半透明耗材中的朗伯-比尔衰减规律（&lt;code>I ∝ e^(−μd)&lt;/code>），将照片灰度 &lt;code>L(x,y)&lt;/code> 线性/伽马映射为物理壁厚 &lt;code>d(x,y) = d_min + (1 − L)Δd&lt;/code>（暗部更厚遮光、亮部更薄透光）并缝合为水密外壳；所有 2D 板材件则自动排入 &lt;code>A4&lt;/code>/&lt;code>A3&lt;/code>/&lt;code>300×200&lt;/code>/&lt;code>600×400 mm&lt;/code> 幅面，并分离红色切割层（&lt;code>#d01012&lt;/code>）与蓝色雕刻编号层（&lt;code>#0055bf&lt;/code>）。&lt;/li>
 &lt;/ol>
 &lt;h2 id="致敬陈陆捷教授prof-lujie-chen与-luban-研究脉络">致敬陈陆捷教授（Prof. Lujie Chen）与 LuBan 研究脉络&lt;/h2>
 &lt;p>LuBanMaker 背后的核心思路，直接承袭自我的博士导师 &lt;strong>陈陆捷教授（Prof. Lujie Chen，新加坡科技设计大学 SUTD）&lt;/strong> 与 &lt;strong>Lawrence (Larry) Sass 教授（MIT）&lt;/strong> 长期深耕的 &lt;strong>衍生式计算机辅助设计（Generative CAD）&lt;/strong> 与 &lt;strong>超大幅面数字制造（&lt;em>&amp;ldquo;Make It BIG&amp;rdquo;&lt;/em>）&lt;/strong> 研究体系。&lt;/p>
@@ -226,11 +247,17 @@
 &lt;img src="https://willpan.xyz/playground/brick-portrait/portrait-studio.webp" alt="BrickPortrait 第 2 步 3D 捏人工坊界面：左侧展示带定制铭牌的明黄卫衣 3D 积木人仔，右侧提供五官/发型/服饰参数面板、94 颗粒 / 65.3 g / 9 张贴纸结构校验以及 A4 贴纸 PDF / LDraw / BrickLink XML 下载入口。" loading="lazy">
 &lt;/a>&lt;figcaption>第 2 步（3D 捏人）：实时定制面部 UV 贴纸、积木发型与服饰，完成连通与站立平衡校验并导出 1:1 贴纸 PDF 与 &lt;code>.ldr&lt;/code> 文件。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/brick-portrait/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/brick-portrait/algo-pipeline.svg" alt="BrickPortrait 四阶段算法流程图：MediaPipe 468 人脸关键点与肤发色采样、参数化 LDraw 模块化积木壳体装配与重心/单连通校验、300 DPI 实体毫米级 UV 贴纸渲染，以及同步编号的 A4 1:1 贴纸页与分步拼搭输出。" loading="lazy">
+&lt;/a>&lt;figcaption>BrickPortrait 生成管线：MediaPipe 人脸特征解析、模块化积木壳体与重心校验、300 DPI 毫米级 UV 贴纸投影及同步 A4/LDraw 输出。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>人脸关键点与特征属性映射&lt;/strong>：利用 &lt;strong>MediaPipe Face Landmarker&lt;/strong> 提取正面照片的归一化五官比例（眉眼间距、鼻唇位置、脸型轮廓与头部姿态）及肤色/发色主色调，将连续视觉特征映射为离散的 Q 版积木人仔参数组合。&lt;/li>
-&lt;li>&lt;strong>参数化积木壳体装配与结构校验&lt;/strong>：按标准 LDraw 零件体系程序化生成底座铭牌、双腿、躯干、头部积木内核与立体发型/配饰层，并自动执行**单一连通（Single Connected）&lt;strong>与&lt;/strong>底座重心平衡（Balanced Stand）**检验。&lt;/li>
-&lt;li>&lt;strong>300 DPI UV 贴纸合成与 1:1 排版&lt;/strong>：按真实光面砖毫米尺寸在 300 DPI 分辨率下渲染面部五官、眼镜与服饰贴纸 UV 纹理，自动排入 A4 1:1 可打印贴纸页，并将贴纸编号与分步拼搭顺序严格同步。&lt;/li>
+&lt;li>&lt;strong>人脸关键点与特征属性解析（&lt;code>MediaPipe 468 Landmarks&lt;/code>）&lt;/strong>：运行 &lt;strong>MediaPipe Face Landmarker&lt;/strong> 提取正面人像的归一化眼距、眉形弧度、鼻唇比例、下颌轮廓与头部朝向，同时过滤高光采样肤色、发色与服饰主色，将连续视觉特征映射为离散 Q 版积木人仔初始参数，便于用户在 3D 工坊中实时精调。&lt;/li>
+&lt;li>&lt;strong>参数化积木壳体装配与稳定性校验&lt;/strong>：按标准 LDraw 零件体系程序化搭建底座铭牌、双腿、躯干、头部积木内核与立体发型/配饰层；每次调整均实时校验层间凸点&lt;strong>单一连通（Single Connected）&lt;strong>并将整件重心投影至底座支撑面验证&lt;/strong>站立平衡（Balanced Stand）&lt;/strong>，同步估算零件数与克重。&lt;/li>
+&lt;li>&lt;strong>300 DPI 物理毫米级 UV 贴纸渲染&lt;/strong>：普通积木 &lt;code>8.0 mm&lt;/code> 的凸点粒度远不足以刻画瞳孔、睫毛、镜框与领口图案；系统将精细五官与穿搭图层直接渲染到头/躯干正面与侧面的光面砖 UV 贴片上，严格按 &lt;code>300 DPI&lt;/code> 与实体砖面尺寸（扣除倒角边距）输出无失真高清贴图。&lt;/li>
+&lt;li>&lt;strong>A4 1:1 贴纸排版与分步拼搭同步&lt;/strong>：将全部贴纸与定制底座铭牌自动排入 &lt;strong>A4 1:1 可打印 PDF&lt;/strong>，赋予 &lt;code>S1, S2, …&lt;/code> 编号并与 3D 分步拼搭步骤、LDraw &lt;code>.ldr&lt;/code> 及 BrickLink &lt;code>.xml&lt;/code> 零件单精确绑定。&lt;/li>
 &lt;/ol>
 &lt;h2 id="论文官网与开源工具引用">论文、官网与开源工具引用&lt;/h2>
 &lt;p>本学习演示原型受以下学术论文、官方产品网页与开源项目启发并致谢：&lt;/p>
@@ -270,11 +297,17 @@
 &lt;img src="https://willpan.xyz/playground/brick-maker/brick-verify.webp" alt="BrickMaker 第 3 步验证界面：展示 360 块颗粒组成的黄色乐高小鸭子 3D 模型、四项绿色结构与预算校验徽章、模型摘要、LDraw 零件号清单及导出按钮。" loading="lazy">
 &lt;/a>&lt;figcaption>第 3 步（验证）：360 块颗粒拼成的可站立小黄鸭，通过单连通、重心裕度 +42.6 mm、30% 咬合力峰值与预算校验，支持直接导出 &lt;code>.ldr&lt;/code> 与 BrickLink XML。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/brick-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/brick-maker/algo-pipeline.svg" alt="BrickMaker 四阶段算法流程图：乐高各向异性网格（8.0×8.0×9.6 mm）体素化与壳体抽空、奇偶层交错接缝砖块合并、层间凸点连接图单连通修复，以及重心支撑裕度与凸点咬合力静力学平衡校核。" loading="lazy">
+&lt;/a>&lt;figcaption>BrickMaker 求解管线：各向异性乐高体素化与抽空、层间错缝砖块合并、凸点连接图连通修复以及重心平衡与咬合力校核。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>各向异性体素化与壳体抽空&lt;/strong>：按乐高实体尺寸网格（水平凸点间距 &lt;code>8.0 mm&lt;/code> × 标准砖层高 &lt;code>9.6 mm&lt;/code> 或薄板 &lt;code>3.2 mm&lt;/code>）对输入 3D 模型进行各向异性体素采样，并按壁厚（&lt;code>0 / 8 / 16 mm&lt;/code>）可选抽空内部以降低零件数与自重，同时保留悬挑支撑。&lt;/li>
-&lt;li>&lt;strong>色板量化与层间错缝合并&lt;/strong>：将体素色彩量化至标准 LDraw 实色表（精确 / 平滑合并 / 单色），在每一层内将相邻同色体素合并为标准大块砖（&lt;code>1×2&lt;/code>、&lt;code>1×4&lt;/code>、&lt;code>2×2&lt;/code>、&lt;code>2×4&lt;/code> 等），并在奇偶层交替排布接缝方向以强化咬合互锁。&lt;/li>
-&lt;li>&lt;strong>连接图修复、静力平衡与咬合力校核&lt;/strong>：构建层间凸点连接图以合并孤立块并消除薄弱割点，将整体重心投影至底面支撑多边形计算稳固裕度（&lt;code>mm&lt;/code>），估算各连接处峰值弯矩/拉力占标准凸点咬合力的比例，最终生成自下而上的无碰撞分步拼搭序列。&lt;/li>
+&lt;li>&lt;strong>各向异性体素化与内部壳体抽空（&lt;code>8.0 × 8.0 × 9.6 / 3.2 mm&lt;/code>）&lt;/strong>：按乐高实体几何网格（水平凸点间距 &lt;code>8.0 mm&lt;/code> × 标准砖层高 &lt;code>9.6 mm&lt;/code> 或精细薄板 &lt;code>3.2 mm&lt;/code>）对校准朝向的 3D 网格采样；开启内部抽空（&lt;code>8&lt;/code> 或 &lt;code>16 mm&lt;/code> 壁厚）后，算法在保留顶盖与悬挑支撑的前提下掏空深层实体体素，大幅降低颗粒数与整机重量。&lt;/li>
+&lt;li>&lt;strong>色板量化与奇偶层错缝合并&lt;/strong>：将表面体素量化至标准 LDraw 官方实色号（精确配色 / 平滑合并 / 单色高强度），并在每层内将相邻同色体素合并为 &lt;code>1×2&lt;/code>、&lt;code>1×4&lt;/code>、&lt;code>2×2&lt;/code>、&lt;code>2×4&lt;/code> 等标准长砖；奇偶层交替切换主合并方向，确保上层砖跨接下层接缝，杜绝贯穿多层的竖向薄弱断裂面。&lt;/li>
+&lt;li>&lt;strong>层间凸点连接图与薄弱割点修复（&lt;code>|CC(G_stud)| = 1&lt;/code>）&lt;/strong>：以颗粒为节点、层间至少一处凸点-底管咬合为边构建连接图，自动定位悬空孤立块与仅靠单点连接的割点瓶颈，通过局部重新拆砖与跨缝重拼将整体收敛为单一强连通结构，同时满足套件库存预算（&lt;em>Classic 790&lt;/em> 或自定义）。&lt;/li>
+&lt;li>&lt;strong>重心静力平衡与咬合力校核（&lt;code>CoM ∈ Base · τ &amp;lt; F_max&lt;/code>）&lt;/strong>：将全部颗粒质量汇总并把总重心投影至接地凸点凸包内以计算倾倒裕度（&lt;code>+δ mm&lt;/code>），再估算悬臂及薄弱接缝处的峰值弯矩/拉力占乐高标准凸点咬合力的百分比，验证通过后输出自下而上的无碰撞分步拼搭序列、LDraw &lt;code>.ldr&lt;/code> 与 BrickLink &lt;code>.xml&lt;/code>。&lt;/li>
 &lt;/ol>
 &lt;h2 id="现成的开源工具与生态">现成的开源工具与生态&lt;/h2>
 &lt;p>如果你想继续编辑 BrickMaker 导出的 &lt;code>.ldr&lt;/code> 文件、做照片级渲染或排版可打印说明书，数字乐高社区有非常成熟的开源工具链：&lt;/p>
@@ -392,11 +425,17 @@
 &lt;img src="https://willpan.xyz/playground/zome-maker/zomecode-diff.webp" alt="左图为 12x12 预设形状对精确最少杆件改动步数热力图；右图对比朴素 Token Levenshtein 编辑距离、精确 ZomeDiff 最少杆改动步数与刚体物理改建步骤数。" loading="lazy">
 &lt;/a>&lt;figcaption>12×12 预设形状对精确最少杆改动矩阵（左）与朴素字符串编辑距离 vs. 精确 &lt;code>ZomeDiff&lt;/code> 及刚体物理步数对比（右）。&lt;/figcaption>
 &lt;/figure>
-&lt;h2 id="核心生成算法简介">核心生成算法简介&lt;/h2>
+&lt;h2 id="核心生成算法解析">核心生成算法解析&lt;/h2>
+&lt;figure class="rfig">
+&lt;a class="rfig-zoom" href="https://willpan.xyz/playground/zome-maker/algo-pipeline.svg" target="_blank" rel="noopener">
+&lt;img src="https://willpan.xyz/playground/zome-maker/algo-pipeline.svg" alt="ZomeMaker 四阶段算法流程图：黄金数域 Q(φ)³ 62 向精确晶格表示、套件库存约束下的离散骨架拟合、ZomeCode 373 词语法/62 孔位/3D 胶囊间隙/库存约束解码与零死锁排序，以及 60 旋转精确几何哈希 ZomeDiff 最少物理改建规划。" loading="lazy">
+&lt;/a>&lt;figcaption>ZomeMaker 核心算法管线：黄金数域 &lt;code>ℚ(φ)³&lt;/code> 零漂移代数、套件约束晶格拟合、零死锁 &lt;code>ZomeCode&lt;/code> 约束解码与 60 旋转精确 &lt;code>ZomeDiff&lt;/code>。&lt;/figcaption>
+&lt;/figure>
 &lt;ol>
-&lt;li>&lt;strong>黄金数域精确晶格（&lt;code>ℚ(φ)³&lt;/code>）&lt;/strong>：将所有连接球坐标与撑杆向量严格表示为 &lt;code>a + bφ&lt;/code>（&lt;code>φ = (1 + √5)/2&lt;/code>）的精确代数形式，覆盖 Zometool 62 向正二十面体对称轴（30 蓝 / 20 黄 / 12 红及 60 手性绿杆方向），彻底杜绝闭环累积浮点漂移。&lt;/li>
-&lt;li>&lt;strong>离散骨架逼近与套件库存约束求解&lt;/strong>：在目标高度、实体套件库存上限（&lt;em>Creator 1 / Creator 3 / Unlimited&lt;/em>）与着地平衡约束下，将输入三维网格（或照片重建模型）离散拟合为表面误差受控的合法 Zometool 晶格。&lt;/li>
-&lt;li>&lt;strong>零死锁装配排序与 ZomeCode 约束解码&lt;/strong>：求解无碰撞、无闭环死锁的逐杆插装顺序（避免末端撑杆必须掰弯才能装入），并结合 &lt;strong>ZomeCode&lt;/strong> 的 60 旋转规范化、62 孔位 + 3D 胶囊间隙实时掩码（&lt;code>ConstrainedZomeDecoder&lt;/code>）与精确几何哈希 &lt;code>ZomeDiff&lt;/code> 实现最少物理改建规划。&lt;/li>
+&lt;li>&lt;strong>黄金数域精确晶格（&lt;code>p = a + bφ ∈ ℚ(φ)³&lt;/code>）&lt;/strong>：普通浮点坐标在正二十面体晶格上连续拼接几十步后会因舍入误差导致闭环无法合拢。ZomeMaker 将所有球坐标与杆向量严格表示为 &lt;code>a + bφ&lt;/code>（&lt;code>φ = (1 + √5)/2&lt;/code>）的零浮点精确代数形式，完整覆盖 &lt;strong>62 向正二十面体插孔&lt;/strong>（30 蓝 2 重 / 20 黄 3 重 / 12 红 5 重）及 2-对-1 寄宿于蓝孔上的 &lt;strong>60 手性绿杆方向&lt;/strong>，从数学上保证闭环零漂移精确咬合。&lt;/li>
+&lt;li>&lt;strong>套件库存约束下的离散骨架拟合（&lt;code>min err(S, G) s.t. BOM&lt;/code>）&lt;/strong>：以目标 3D 网格（或 Hunyuan3D 照片重建模型）为参考，求解器在离散 Zometool 晶格上逼近三维外形，同时联合满足目标高度（&lt;code>15–60 cm&lt;/code>）、实体套件库存上限（&lt;em>Creator 1&lt;/em>：60 球 / 186 杆；&lt;em>Creator 3&lt;/em>：180 球 / 558 杆；或 &lt;em>Unlimited&lt;/em>）与着地自稳定平衡约束。&lt;/li>
+&lt;li>&lt;strong>零死锁插装排序与 &lt;code>ZomeCode&lt;/code> 约束解码&lt;/strong>：由于刚性撑杆必须沿轴线插入插孔，若先锁死闭合框架再塞入最后一根杆会产生&lt;strong>拼搭死锁&lt;/strong>。系统自动求解无需掰弯结构即可顺畅安装的零死锁顺序；同时 &lt;strong>ZomeCode&lt;/strong> 以带自动吸附（&lt;code>SNAP&lt;/code>）的后剪枝边 DFS 编码结构、毫秒内折叠 60 种真旋转对称（&lt;em>I&lt;/em> ⊂ SO(3)），并在解码每一步实时屏蔽语法错误、62 孔位冲突、3D 胶囊穿模与库存超限（&lt;code>ConstrainedZomeDecoder&lt;/code> 实现 100% 物理可拼装）。&lt;/li>
+&lt;li>&lt;strong>60 旋转精确 &lt;code>ZomeDiff&lt;/code> 最少物理改建&lt;/strong>：给定两个模型 &lt;em>A&lt;/em> → &lt;em>B&lt;/em>，&lt;code>ZomeDiff&lt;/code> 在 60 种旋转群元素上执行精确 &lt;code>ℚ(φ)³&lt;/code> 几何哈希投票（均耗时 ~36 ms）求出全局最优最大公共骨架（MCS），再借助 Mode-1/2/3 刚体子装配临时掀离-插入-复位规划最少无死锁改建步数。&lt;/li>
 &lt;/ol>
 &lt;h2 id="现成的开源工具与生态">现成的开源工具与生态&lt;/h2>
 &lt;p>如果你想自己玩 Zometool 数字建模、自定义 3D 打印连接件或探索同类模块化桁架工具，下面这些现成的开源项目非常值得一看：&lt;/p>
